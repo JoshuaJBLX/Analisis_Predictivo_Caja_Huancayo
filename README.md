@@ -99,12 +99,12 @@ También están disponibles en la aplicación, en `/docs`.
 |---|---|
 | Código, pruebas, lint, typecheck y build | Verificados: 27 pruebas, 0 errores |
 | Supabase remoto | Proyecto pausado; migraciones **no aplicadas**; solo código local validado en Postgres temporal |
-| GitHub | Repo local **inicializado** con commit inicial y remoto configurado a `https://github.com/JoshuaJBLX/Analisis_Predictivo_Caja_Huancayo.git`; **sin repo remoto ni push** |
+| GitHub | Repo creado en `https://github.com/JoshuaJBLX/Analisis_Predictivo_Caja_Huancayo.git`; commit `f6fc03f` publicado en `main` (**push autorizado y ejecutado**) |
 | Vercel | **No desplegado**; configuración documentada en `docs/DESPLEGAMIENTO.md` |
 | Claves de IA | No incluidas; la IA degrada con aviso |
 | Secretos | Solo en `.env.local`, ignorado por Git |
 
-**No se creó ningún repositorio remoto ni se ejecutó ningún despliegue sin autorización.**
+**El repositorio remoto y el push se hicieron con autorización explícita. Vercel y las migraciones de Supabase siguen sin ejecutarse.**
 
 ---
 

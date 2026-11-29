@@ -2,7 +2,7 @@
 
 > **Prototipo académico · Universidad Continental · No es un canal oficial de Caja Huancayo · Datos simulados.**
 
-**Estado real del entregable:** el código está listo y verificado en local. **Ya hay un repositorio Git local con un commit inicial y el remoto configurado, pero no se creó el repositorio en GitHub, no se hizo `push`, no se aplicaron migraciones a Supabase y no se desplegó en Vercel.** `gh` no está instalado. Los pasos siguientes requieren tu autorización explícita antes de ejecutar cualquier `git push` o despliegue.
+**Estado real del entregable:** el código está listo y verificado en local. **El repositorio en GitHub ya existe y el `push` a `main` se ejecutó con autorización explícita; no se aplicaron migraciones a Supabase y no se desplegó en Vercel.** `gh` no está instalado. Los pasos restantes requieren tu autorización antes de cualquier despliegue.
 
 ---
 
@@ -30,25 +30,25 @@ git commit -m "Fase 5: implementar autenticacion y portales por rol"
 git commit -m "Fase 6: agregar IA opcional, exportacion Power BI y documentacion final"
 ```
 
-> El commit inicial ya realizado se llama «Entregar prototipo RiesgoScore Huancayo: fases 1-6 y documentación final». **No se ejecutó `git push`.**
-
-**No ejecutar sin confirmación:**
+> El commit inicial se llama «Entregar prototipo RiesgoScore Huancayo: fases 1-6 y documentación final». El `push` se ejecutó con autorización explícita:
 
 ```bash
 git push -u origin main
+git status -sb
+git ls-remote origin refs/heads/main
 ```
+
+La comprobación confirma que `main` y `origin/main` apuntan al mismo commit `f6fc03f`.
 
 ---
 
-## 2. Crear el repo en GitHub (manual)
+## 2. Repositorio en GitHub (ya creado)
 
-1. Entra a `https://github.com/new` con la cuenta `JoshuaJBLX`.
-2. Nombre del repositorio: `Analisis_Predictivo_Caja_Huancayo` (debe coincidir con la URL indicada).
-3. Descripción sugerida: *Prototipo académico de riesgo crediticio · Universidad Continental · datos simulados*.
-4. **Público o privado:** decide con el docente. El código no contiene secretos, pero contiene datos simulados y documentación de fuentes públicas.
-5. **No marques** “Initialize this repository with a README”, `.gitignore` ni licencia: el repo local ya los tiene y eso evita conflictos al hacer push.
-6. Crea el repositorio y verifica que la URL HTTPS sea exactamente la del paso 1.
-7. Si el repo ya existiera, omite la creación y comprueba que el remoto local apunte a él.
+El repositorio `JoshuaJBLX/Analisis_Predictivo_Caja_Huancayo` ya existe y es público. Para verificarlo:
+
+1. Abre `https://github.com/JoshuaJBLX/Analisis_Predictivo_Caja_Huancayo`.
+2. Comprueba que la rama `main` contiene el commit `f6fc03f` y los archivos `README.md`, `docs/` y `app/`.
+3. Si más adelante creas otro repositorio, no marques “Initialize this repository with a README” para evitar conflictos al hacer push.
 
 ---
 
@@ -148,8 +148,8 @@ Si el build falla por `NODE_VERSION`, configura Node 20.9 o superior en **Projec
 |---|---|
 | Código local y pruebas | **Listo** |
 | Repositorio Git local | **Inicializado**, con un commit inicial y remoto `origin` configurado |
-| Repositorio GitHub remoto | **No creado** |
-| Commits y push | Commit inicial **ejecutado**; `push` **no ejecutado** |
+| Repositorio GitHub remoto | **Creado** (público, rama `main`) |
+| Commits y push | **Ejecutados**: commit `f6fc03f` publicado en `origin/main` |
 | Migraciones en Supabase remoto | **No aplicadas** (proyecto pausado) |
 | Despliegue en Vercel | **No ejecutado** |
 
