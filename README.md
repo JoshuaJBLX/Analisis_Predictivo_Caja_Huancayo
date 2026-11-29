@@ -15,7 +15,7 @@ Requiere **Node 20.9+** (probado con v25.8.1).
 ```bash
 npm install
 cp .env.example .env.local
-# Edite .env.local: AUTH_SECRET y DEMO_PASSWORD (contraseña de las cuentas demo)
+# Edite .env.local: AUTH_SECRET (32+ caracteres aleatorios) y DEMO_PASSWORD (contraseña de las cuentas demo)
 npm run dev
 ```
 
@@ -69,7 +69,7 @@ data/           base.json local (ignorado por Git)
 docs/           Documentación versionada
 lib/            Adaptadores, ML, generador, IA y exportación
 ml/             Notebook, script y artefactos oficiales + golden
-supabase/       Migraciones 0001–0003 (solo código local)
+supabase/       Migraciones 0001–0004 (solo código local)
 tests/          Pruebas unitarias y de consistencia
 ```
 
@@ -99,7 +99,7 @@ También están disponibles en la aplicación, en `/docs`.
 |---|---|
 | Código, pruebas, lint, typecheck y build | Verificados: 34 pruebas, 0 errores |
 | Supabase remoto | Proyecto pausado; migraciones **no aplicadas**; solo código local validado en Postgres temporal |
-| GitHub | Repo creado en `https://github.com/JoshuaJBLX/Analisis_Predictivo_Caja_Huancayo.git`; commit `f6fc03f` publicado en `main` (**push autorizado y ejecutado**) |
+| GitHub | Repo creado en `https://github.com/JoshuaJBLX/Analisis_Predictivo_Caja_Huancayo.git`; commit `216dd6b` publicado en `main` (**push autorizado y ejecutado**) |
 | Vercel | **No desplegado**; configuración documentada en `docs/DESPLEGAMIENTO.md` |
 | Claves de IA | No incluidas; la IA degrada con aviso |
 | Secretos | Solo en `.env.local`, ignorado por Git |

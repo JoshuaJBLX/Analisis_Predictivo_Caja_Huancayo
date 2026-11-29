@@ -38,7 +38,7 @@ git status -sb
 git ls-remote origin refs/heads/main
 ```
 
-La comprobación confirma que `main` y `origin/main` apuntan al mismo commit `f6fc03f`.
+La comprobación confirma que `main` y `origin/main` apuntan al mismo commit `216dd6b`.
 
 ---
 
@@ -47,7 +47,7 @@ La comprobación confirma que `main` y `origin/main` apuntan al mismo commit `f6
 El repositorio `JoshuaJBLX/Analisis_Predictivo_Caja_Huancayo` ya existe y es público. Para verificarlo:
 
 1. Abre `https://github.com/JoshuaJBLX/Analisis_Predictivo_Caja_Huancayo`.
-2. Comprueba que la rama `main` contiene el commit `f6fc03f` y los archivos `README.md`, `docs/` y `app/`.
+2. Comprueba que la rama `main` contiene el commit `216dd6b` y los archivos `README.md`, `docs/` y `app/`.
 3. Si más adelante creas otro repositorio, no marques “Initialize this repository with a README” para evitar conflictos al hacer push.
 
 ---
@@ -149,7 +149,7 @@ Si el build falla por `NODE_VERSION`, configura Node 20.9 o superior en **Projec
 | Código local y pruebas | **Listo** |
 | Repositorio Git local | **Inicializado**, con un commit inicial y remoto `origin` configurado |
 | Repositorio GitHub remoto | **Creado** (público, rama `main`) |
-| Commits y push | **Ejecutados**: commit `f6fc03f` publicado en `origin/main` |
+| Commits y push | **Ejecutados**: commit `216dd6b` publicado en `origin/main` |
 | Migraciones en Supabase remoto | **No aplicadas** (proyecto pausado) |
 | Despliegue en Vercel | **No ejecutado** |
 
