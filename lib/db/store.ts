@@ -13,8 +13,14 @@ const TABLAS: (keyof Database)[] = [
 ];
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const llave = process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-export const modoSupabase = Boolean(url && llave);
+const llave = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const llaveAnon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+// Nunca degradar a la clave anon: las mutaciones del servidor usan service_role.
+if (url && !llave) throw new Error("SUPABASE_SERVICE_ROLE_KEY es obligatoria cuando se configura NEXT_PUBLIC_SUPABASE_URL");
+if (url && !llaveAnon) throw new Error("NEXT_PUBLIC_SUPABASE_ANON_KEY es obligatoria para el modo Supabase");
+
+export const modoSupabase = Boolean(url && llave && llaveAnon);
 export const clienteSupabase: SupabaseClient | null = modoSupabase
   ? createClient(url!, llave!, { auth: { persistSession: false, autoRefreshToken: false } })
   : null;

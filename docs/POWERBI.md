@@ -33,7 +33,7 @@ El exportador valida antes de comprimir: claves primarias no vacías y únicas, 
 
 | Archivo | Clave | Notas |
 |---|---|---|
-| `dim_fecha.csv` | `fecha` | Continua desde `2025-01-01` hasta hoy; incluye `anio`, `mes`, `nombre_mes`, `trimestre`, `semana_iso`, `dia_semana`, `es_fin_de_mes`, `orden` |
+| `dim_fecha.csv` | `fecha` | Continua desde `2025-01-01` hasta la última fecha de los hechos (incluye vencimientos futuros); incluye `anio`, `anio_iso`, `mes`, `nombre_mes`, `trimestre`, `semana_iso` (ISO-8601), `dia_semana`, `es_fin_de_mes`, `orden` |
 | `dim_cliente.csv` | `cliente_id` | `codigo`, `region`, `origen`, `fecha_registro`, `segmento`, `edad`, `anios_residencia`, `vivienda`, `orden`. **No incluye DNI ni nombres.** |
 | `dim_producto.csv` | `producto_id` | `codigo`, `nombre`, `tipo_sbs`, `tea_min`, `tea_max`, `origen` |
 | `dim_frecuencia.csv` | `frecuencia` | `dias_entre_cuotas` (30/15/7/1) |
@@ -51,7 +51,7 @@ Además se incluye `LEEME.txt` con la fecha de exportación, el grano de cada ta
 ## 3. Importación en Power BI Desktop
 
 1. **Obtener datos → Múltiples archivos de texto/CSV** y seleccionar todos los CSV del ZIP.
-2. En Power Query, verificar que `fecha` se detecte como **Date** y los montos como **Decimal**. El separador es coma y el decimal es punto (UTF-8).
+2. En Power Query, verificar que `fecha` se detecte como **Date** y los montos como **Decimal**. Los CSV son UTF-8 con BOM, separador coma, decimal punto y fin de línea CRLF. Antes de importar, valida que todas las FK existan: la exportación falla si alguna llave está vacía, duplicada o ausente en su dimensión.
 3. Crear una tabla de fechas marcada como *Date table* usando `dim_fecha.csv`; ordenar `mes` por `orden` y `nombre_mes` por `orden` en las opciones de *Sort by column*.
 4. Establecer relaciones **1:\*** (una dimensión → muchos hechos) sobre las claves indicadas:
 
@@ -92,11 +92,12 @@ DIVIDE(
     COUNTROWS( fact_cuotas )
 )
 
-Coincidencia ML vs LLM (sobre solicitudes) % =
-DIVIDE( SUM( fact_solicitudes[coincide_llm] ), COUNTROWS( fact_solicitudes ) )
+Coincidencia ML vs LLM (tri-estado) % =
+VAR ConOpinion = FILTER( fact_solicitudes, fact_solicitudes[coincide_llm] >= 0 )
+RETURN DIVIDE( SUMX( ConOpinion, fact_solicitudes[coincide_llm] ), COUNTROWS( ConOpinion ) )
 ```
 
-El CSV codifica `coincide_llm` como 1/0 y no distingue «sin opinión» de «opinión distinta». Para el porcentaje estricto (solo solicitudes con opinión guardada) usa el panel `/admin`, que consulta directamente `opiniones_ia`.
+`coincide_llm` es **tri-estado**: `1` coincide, `0` difiere, `-1` sin opinión válida. El denominador excluye `-1`; por eso el KPI de Power BI coincide con el panel `/admin`, que muestra «Acuerdo IA ↔ ML» calculado sobre `opiniones_ia` con veredicto y sin error.
 
 > `Mora simulada %` usa la definición S-19; **no es el indicador SBS**. Etiqueta el visual como «Mora simulada (S-19), no comparable con SBS» y muestra por separado el 4,44 % real citado en `FUENTES.md`.
 

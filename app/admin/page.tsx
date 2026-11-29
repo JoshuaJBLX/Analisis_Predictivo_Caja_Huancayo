@@ -29,6 +29,11 @@ export default async function AdminPage() {
     .map(([tabla, filas]) => ({ tabla, total: Array.isArray(filas) ? filas.length : 0 }))
     .sort((a, b) => a.tabla.localeCompare(b.tabla));
   const bitacora = db.bitacora.slice().sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 8);
+  const opinionesValidas = db.opiniones_ia.filter((o) =>
+    o.entidad_tipo === "solicitud" && o.coincide_con_ml !== null && !o.error);
+  const acuerdoIA = opinionesValidas.length
+    ? opinionesValidas.filter((o) => o.coincide_con_ml === true).length / opinionesValidas.length
+    : null;
 
   const proveedores = [
     process.env.OPENROUTER_API_KEY ? "OpenRouter" : null,
@@ -47,6 +52,13 @@ export default async function AdminPage() {
           <Kpi etiqueta="Clientes simulados" valor={numero(db.clientes.length)} nota={`${numero(db.cuotas.length)} cuotas`} icono={<DatabaseIcon size={17} />} />
           <Kpi etiqueta="Mora simulada" valor={porcentaje(ultimoKpi?.mora_simulada ?? 0, 2, true)} nota="KPI generado, no oficial" icono={<TrendingUp size={17} />} tono="rojo" />
           <Kpi etiqueta="Corridas" valor={numero(db.corridas_generador.length)} nota="Generación de cartera" icono={<Activity size={17} />} tono="violeta" />
+          <Kpi
+            etiqueta="Acuerdo IA ↔ ML"
+            valor={acuerdoIA === null ? "—" : porcentaje(acuerdoIA, 1)}
+            nota={`${numero(opinionesValidas.length)} opiniones con veredicto · tri-estado -1/0/1 en el ZIP`}
+            icono={<Bot size={17} />}
+            tono="azul"
+          />
           <Kpi etiqueta="Bitácora" valor={numero(db.bitacora.length)} nota="Eventos registrados" icono={<FileClock size={17} />} tono="ambar" />
         </div>
 

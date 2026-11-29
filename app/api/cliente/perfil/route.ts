@@ -11,8 +11,12 @@ export async function POST(request: Request) {
     const base = await leerBase();
     const cliente = base.clientes.find((c) => c.id === acceso.sesion.cliente_id);
     if (!cliente) return NextResponse.json({ error: "Cliente no encontrado" }, { status: 404 });
+    const { features_categoricas, categorias_por_feature } = artefactoLogistica();
     const esquema = z.object(Object.fromEntries(
-      artefactoLogistica().features_categoricas.map((f) => [f, z.string().min(1).max(120)]),
+      features_categoricas.map((f) => [f, z.string().refine(
+        (valor) => (categorias_por_feature[f] ?? []).includes(valor),
+        { message: `Categoría no válida para ${f}` },
+      )]),
     ));
     const datos = esquema.parse(await request.json());
     await mutarBase((db) => {

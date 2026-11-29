@@ -72,6 +72,9 @@ function procesarDia(db: Database, fecha: string): void {
       if (cliente.fecha_registro > fecha) continue;
       const billetera = db.billeteras.find((b) => b.cliente_id === cliente.id);
       if (!billetera) continue;
+      // La generación de corridas ya creó estos eventos hasta hoy: no duplicar.
+      if (db.movimientos.some((m) => m.billetera_id === billetera.id && m.fecha === fecha &&
+          m.tipo === (esIngreso ? "ingreso" : "egreso"))) continue;
       const montoBase = esIngreso ? cliente.ingreso_mensual_soles : cliente.egreso_mensual_soles;
       const monto = Math.round(montoBase * (0.94 + prng() * 0.12));
       const mov: Movimiento = {
@@ -92,6 +95,8 @@ function procesarDia(db: Database, fecha: string): void {
     if (cuota.estado === "pagada" || cuota.estado === "pagada_tarde") continue;
     const prestamo = db.prestamos.find((p) => p.id === cuota.prestamo_id);
     if (!prestamo || prestamo.fecha_desembolso > fecha) continue;
+    // Nunca pagar ni marcar vencida una cuota antes de su fecha de vencimiento.
+    if (fecha < cuota.fecha_vencimiento) continue;
     const vencidaHoy = cuota.fecha_vencimiento === fecha && cuota.estado === "pendiente";
     const yaVencida = cuota.estado === "vencida";
     if (!vencidaHoy && !yaVencida) continue;

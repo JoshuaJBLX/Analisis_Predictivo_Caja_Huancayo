@@ -39,7 +39,7 @@ Si no hay cartera generada, entra como admin y usa **Generar cartera** y luego *
 |---|---|
 | `npm run dev` | Servidor de desarrollo |
 | `npm run build` / `npm start` | Build de producción y servidor |
-| `npm test` | 7 archivos / 27 pruebas con Vitest |
+| `npm test` | 8 archivos / 34 pruebas con Vitest |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | ESLint |
 | `npm run ml:export` | Regenera artefactos desde `01_Datos/SouthGermanCredit.asc` (Python 3.13 + scikit-learn 1.9.1) |
@@ -97,7 +97,7 @@ También están disponibles en la aplicación, en `/docs`.
 
 | Elemento | Estado |
 |---|---|
-| Código, pruebas, lint, typecheck y build | Verificados: 27 pruebas, 0 errores |
+| Código, pruebas, lint, typecheck y build | Verificados: 34 pruebas, 0 errores |
 | Supabase remoto | Proyecto pausado; migraciones **no aplicadas**; solo código local validado en Postgres temporal |
 | GitHub | Repo creado en `https://github.com/JoshuaJBLX/Analisis_Predictivo_Caja_Huancayo.git`; commit `f6fc03f` publicado en `main` (**push autorizado y ejecutado**) |
 | Vercel | **No desplegado**; configuración documentada en `docs/DESPLEGAMIENTO.md` |

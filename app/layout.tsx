@@ -37,7 +37,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           <div className="bg-dorado px-4 py-2 text-center text-xs font-medium text-fondo ring-1 ring-inset ring-dorado/40 sm:text-sm">
             <span className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
               <AlertTriangle size={15} aria-hidden />
-              PROTOTIPO ACADÉMICO · Clientes y movimientos SIMULADOS · No es un canal oficial de Caja Huancayo
+              PROTOTIPO ACADÉMICO · Universidad Continental · Clientes y movimientos SIMULADOS · No es un canal oficial de Caja Huancayo
             </span>
           </div>
 
@@ -103,7 +103,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           <footer className="border-t border-borde bg-superficie">
             <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-6 text-xs text-texto-suave">
               <p>
-                RiesgoScore Huancayo · prototipo académico. Cifras reales y supuestos están rotulados; la operación es simulada.
+                RiesgoScore Huancayo · prototipo académico de Universidad Continental. Cifras reales y supuestos están rotulados; la operación es simulada.
               </p>
               <nav aria-label="Documentación" className="flex flex-wrap gap-3">
                 <Link href="/docs" className="text-celeste hover:underline">Documentación</Link>

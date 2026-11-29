@@ -4,14 +4,41 @@ import type { Database } from "@/lib/types";
 
 type Fila = Record<string, string | number | boolean | null>;
 
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+
+function filaFecha(cursor: string, orden: number): Fila {
+  const d = new Date(`${cursor}T00:00:00Z`);
+  return {
+    fecha: cursor, anio: d.getUTCFullYear(), mes: d.getUTCMonth() + 1,
+    nombre_mes: MESES[d.getUTCMonth()], trimestre: Math.floor(d.getUTCMonth() / 3) + 1,
+    semana_iso: semanaIso(cursor), anio_iso: d.getUTCFullYear(),
+    dia_semana: d.getUTCDay(),
+    es_fin_de_mes: d.getUTCDate() === new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate() ? 1 : 0,
+    orden,
+  };
+}
+
+/** Número de semana ISO-8601 (lunes como primer día, semana 1 con el primer jueves). */
+function semanaIso(fecha: string): number {
+  const d = new Date(`${fecha}T00:00:00Z`);
+  const jueves = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  jueves.setUTCDate(jueves.getUTCDate() + 4 - (jueves.getUTCDay() || 7));
+  const inicioAnio = new Date(Date.UTC(jueves.getUTCFullYear(), 0, 1));
+  return Math.ceil(((jueves.getTime() - inicioAnio.getTime()) / 86_400_000 + 1) / 7);
+}
+
 function csv(filas: Fila[]): string {
   if (filas.length === 0) return "";
   const columnas = Object.keys(filas[0]);
   const escapar = (v: string | number | boolean | null) => {
-    const s = v === null ? "" : String(v);
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    if (v === null) return "";
+    // Solo las cadenas pueden ser interpretadas como fórmula por Excel.
+    let s = typeof v === "string" ? v : String(v);
+    if (typeof v === "string" && /^[\s]*[=+\-@\t\r]/.test(s)) s = `'${s}`;
+    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  return [columnas.join(","), ...filas.map((f) => columnas.map((c) => escapar(f[c] ?? null)).join(","))].join("\n") + "\n";
+  const cuerpo = [columnas.join(","), ...filas.map((f) => columnas.map((c) => escapar(f[c] ?? null)).join(","))].join("\r\n");
+  return `\uFEFF${cuerpo}\r\n`;
 }
 
 function validarLlaves(nombre: string, filas: Fila[], clave: string): void {
@@ -38,15 +65,7 @@ export async function exportarEstrella(db: Database): Promise<ResultadoExportaci
   let cursor = parametros.fecha_inicio;
   let n = 0;
   while (cursor <= fechaHoy && n < 5000) {
-    const d = new Date(`${cursor}T00:00:00Z`);
-    const nombres = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
-    dimFecha.push({
-      fecha: cursor, anio: d.getUTCFullYear(), mes: d.getUTCMonth() + 1,
-      nombre_mes: nombres[d.getUTCMonth()], trimestre: Math.floor(d.getUTCMonth() / 3) + 1,
-      semana_iso: Math.ceil((d.getUTCDate() + new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)).getUTCDay()) / 7),
-      dia_semana: d.getUTCDay(), es_fin_de_mes: d.getUTCDate() === new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate() ? 1 : 0,
-      orden: ++n,
-    });
+    dimFecha.push(filaFecha(cursor, ++n));
     cursor = sumarDias(cursor, 1);
   }
   const dimCliente: Fila[] = db.clientes.map((c, i) => ({
@@ -63,9 +82,9 @@ export async function exportarEstrella(db: Database): Promise<ResultadoExportaci
     frecuencia: f.codigo, dias_entre_cuotas: f.dias_entre_cuotas, orden: i + 1,
   }));
   const dimBanda: Fila[] = [
-    { banda: "Bajo", orden: 1, regla: "prob < 0,15", accion: "Aprobación ágil" },
-    { banda: "Medio", orden: 2, regla: "0,15 ≤ prob < 0,50", accion: "Evaluación reforzada" },
-    { banda: "Alto", orden: 3, regla: "prob ≥ 0,50", accion: "Garantía o rechazo" },
+    { banda: "Bajo", orden: 1, regla: "prob ≤ 0,15", accion: "Aprobación ágil" },
+    { banda: "Medio", orden: 2, regla: "0,15 < prob ≤ 0,50", accion: "Evaluación reforzada" },
+    { banda: "Alto", orden: 3, regla: "prob > 0,50", accion: "Garantía o rechazo" },
   ];
   const dimSegmento: Fila[] = [
     { segmento: "S1 · Créditos grandes y largos", orden: 1, descripcion: "Plazos largos y montos altos", estrategia: "Limitar plazo, pedir garante" },
@@ -95,13 +114,20 @@ export async function exportarEstrella(db: Database): Promise<ResultadoExportaci
     movimiento_id: m.id, cliente_id: db.billeteras.find((b) => b.id === m.billetera_id)?.cliente_id ?? "",
     fecha: m.fecha, tipo: m.tipo, monto: m.monto, medio: m.medio, saldo_resultante: m.saldo_resultante,
   }));
-  const factSolicitudes: Fila[] = db.solicitudes.map((s) => ({
-    solicitud_id: s.id, cliente_id: s.cliente_id, producto_id: s.producto_id,
-    fecha: s.created_at.slice(0, 10), monto: s.monto, plazo_meses: s.plazo_meses,
-    frecuencia: s.frecuencia, prob_riesgo_bruta: s.prob_riesgo_bruta,
-    prob_calibrada: s.prob_calibrada, banda: s.banda, segmento: s.segmento,
-    estado: s.estado, coincide_llm: db.opiniones_ia.some((o) => o.entidad_id === s.id && o.coincide_con_ml) ? 1 : 0,
-  }));
+  const factSolicitudes: Fila[] = db.solicitudes.map((s) => {
+    // Tri-estado: 1 coincide, 0 difiere, -1 sin opinión válida (no cuenta en el KPI).
+    const opinion = db.opiniones_ia
+      .filter((o) => o.entidad_tipo === "solicitud" && o.entidad_id === s.id && !o.error &&
+        o.coincide_con_ml !== null && o.coincide_con_ml !== undefined)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+    return {
+      solicitud_id: s.id, cliente_id: s.cliente_id, producto_id: s.producto_id,
+      fecha: s.created_at.slice(0, 10), monto: s.monto, plazo_meses: s.plazo_meses,
+      frecuencia: s.frecuencia, prob_riesgo_bruta: s.prob_riesgo_bruta,
+      prob_calibrada: s.prob_calibrada, banda: s.banda, segmento: s.segmento,
+      estado: s.estado, coincide_llm: opinion ? (opinion.coincide_con_ml ? 1 : 0) : -1,
+    };
+  });
   const factKpi: Fila[] = db.kpi_diario.map((k) => ({
     id: k.id, fecha: k.fecha, mora_simulada: k.mora_simulada,
     saldo_vigente: k.saldo_vigente, saldo_atrasado: k.saldo_atrasado,
@@ -109,6 +135,17 @@ export async function exportarEstrella(db: Database): Promise<ResultadoExportaci
     cuotas_pagadas_tiempo: k.cuotas_pagadas_tiempo, cuotas_en_riesgo: k.cuotas_en_riesgo,
     recordatorios: k.recordatorios, pagos_tras_recordatorio: k.pagos_tras_recordatorio,
   }));
+
+  // Los vencimientos pueden ser posteriores a hoy: extender dim_fecha para que
+  // TODAS las fechas de los hechos tengan su fila dimensional.
+  const fechaMaxima = [factCuotas, factPrestamos, factMovimientos, factSolicitudes, factKpi]
+    .flat()
+    .reduce((max, f) => (String(f.fecha ?? "") > max ? String(f.fecha) : max), fechaHoy);
+  let cursorExtra = sumarDias(fechaHoy, 1);
+  while (cursorExtra <= fechaMaxima && dimFecha.length < 10000) {
+    dimFecha.push(filaFecha(cursorExtra, dimFecha.length + 1));
+    cursorExtra = sumarDias(cursorExtra, 1);
+  }
 
   validarLlaves("fact_cuotas", factCuotas, "cuota_id");
   validarLlaves("fact_prestamos", factPrestamos, "prestamo_id");
@@ -122,14 +159,68 @@ export async function exportarEstrella(db: Database): Promise<ResultadoExportaci
     ["dim_estado_cuota", dimEstadoCuota, "estado_cuota"], ["dim_region", dimRegion, "region"],
   ] as [string, Fila[], string][]) validarLlaves(nombre, filas, clave);
 
-  const clientes = new Set(dimCliente.map((d) => String(d.cliente_id)));
-  const productos = new Set(dimProducto.map((d) => String(d.producto_id)));
-  for (const f of factPrestamos) {
-    if (!clientes.has(String(f.cliente_id)) || !productos.has(String(f.producto_id))) {
-      throw new Error("fact_prestamos: llave foránea inexistente");
+  // Validación genérica de TODAS las llaves foráneas antes de escribir el ZIP.
+  const conjuntos = new Map<string, Set<string>>([
+    ["cliente_id", new Set(dimCliente.map((d) => String(d.cliente_id)))],
+    ["producto_id", new Set(dimProducto.map((d) => String(d.producto_id)))],
+    ["prestamo_id", new Set(factPrestamos.map((d) => String(d.prestamo_id)))],
+    ["solicitud_id", new Set(factSolicitudes.map((d) => String(d.solicitud_id)))],
+    ["fecha", new Set(dimFecha.map((d) => String(d.fecha)))],
+    ["frecuencia", new Set(dimFrecuencia.map((d) => String(d.frecuencia)))],
+    ["banda", new Set(dimBanda.map((d) => String(d.banda)))],
+    ["segmento", new Set(dimSegmento.map((d) => String(d.segmento)))],
+    ["estado_cuota", new Set(dimEstadoCuota.map((d) => String(d.estado_cuota)))],
+  ]);
+  const referencias: [string, string, string][] = [
+    ["fact_cuotas", "prestamo_id", "prestamo_id"],
+    ["fact_cuotas", "cliente_id", "cliente_id"],
+    ["fact_cuotas", "fecha", "fecha"],
+    ["fact_cuotas", "estado_cuota", "estado_cuota"],
+    ["fact_prestamos", "cliente_id", "cliente_id"],
+    ["fact_prestamos", "producto_id", "producto_id"],
+    ["fact_prestamos", "solicitud_id", "solicitud_id"],
+    ["fact_prestamos", "fecha", "fecha"],
+    ["fact_prestamos", "frecuencia", "frecuencia"],
+    ["fact_prestamos", "banda", "banda"],
+    ["fact_prestamos", "segmento", "segmento"],
+    ["fact_movimientos", "cliente_id", "cliente_id"],
+    ["fact_movimientos", "fecha", "fecha"],
+    ["fact_solicitudes", "cliente_id", "cliente_id"],
+    ["fact_solicitudes", "producto_id", "producto_id"],
+    ["fact_solicitudes", "fecha", "fecha"],
+    ["fact_solicitudes", "frecuencia", "frecuencia"],
+    ["fact_solicitudes", "banda", "banda"],
+    ["fact_solicitudes", "segmento", "segmento"],
+    ["fact_kpi_diario", "fecha", "fecha"],
+  ];
+  const tablas: Record<string, Fila[]> = {
+    fact_cuotas: factCuotas, fact_prestamos: factPrestamos, fact_movimientos: factMovimientos,
+    fact_solicitudes: factSolicitudes, fact_kpi_diario: factKpi,
+  };
+  for (const [tabla, campo, dim] of referencias) {
+    const validos = conjuntos.get(dim);
+    if (!validos) throw new Error(`Validación FK: dimensión ${dim} inexistente`);
+    for (const fila of tablas[tabla]) {
+      const valor = String(fila[campo] ?? "");
+      if (!validos.has(valor)) throw new Error(`${tabla}.${campo}: llave foránea inexistente (${valor})`);
     }
   }
 
+  const conteoFilas: Record<string, number> = {
+    "fact_cuotas.csv": factCuotas.length,
+    "fact_prestamos.csv": factPrestamos.length,
+    "fact_movimientos.csv": factMovimientos.length,
+    "fact_solicitudes.csv": factSolicitudes.length,
+    "fact_kpi_diario.csv": factKpi.length,
+    "dim_fecha.csv": dimFecha.length,
+    "dim_cliente.csv": dimCliente.length,
+    "dim_producto.csv": dimProducto.length,
+    "dim_frecuencia.csv": dimFrecuencia.length,
+    "dim_banda.csv": dimBanda.length,
+    "dim_segmento.csv": dimSegmento.length,
+    "dim_estado_cuota.csv": dimEstadoCuota.length,
+    "dim_region.csv": dimRegion.length,
+  };
   const archivos: Record<string, string> = {
     "fact_cuotas.csv": csv(factCuotas),
     "fact_prestamos.csv": csv(factPrestamos),
@@ -149,7 +240,9 @@ export async function exportarEstrella(db: Database): Promise<ResultadoExportaci
       `Hechos: fact_cuotas (grano cuota), fact_prestamos (préstamo), fact_movimientos (movimiento), fact_solicitudes (solicitud), fact_kpi_diario (día).\n` +
       `Dimensiones: dim_fecha (continua ${parametros.fecha_inicio} a ${fechaHoy}), dim_cliente, dim_producto, dim_frecuencia, dim_banda, dim_segmento, dim_estado_cuota, dim_region.\n` +
       `Todas las relaciones son 1:* desde la dimensión al hecho. Ordenar columnas "orden" por columna.\n` +
-      `La mora simulada usa una definición simplificada; ver docs/KPIS.md.\n`,
+      `La mora simulada usa una definición simplificada; ver docs/KPIS.md.\n` +
+      `coincide_llm es tri-estado: 1 coincide, 0 difiere, -1 sin opinión válida (excluir del denominador del KPI).\n` +
+      `dim_fecha incluye semana_iso y anio_iso (ISO-8601) y fechas futuras de vencimiento.\n`,
   };
   const zip = new JSZip();
   for (const [nombre, contenido] of Object.entries(archivos)) zip.file(nombre, contenido);
@@ -157,9 +250,7 @@ export async function exportarEstrella(db: Database): Promise<ResultadoExportaci
   return {
     nombre: `powerbi_export_${fechaHoy.replace(/-/g, "")}.zip`,
     archivos: Object.keys(archivos),
-    filas: Object.fromEntries(Object.entries(archivos)
-      .filter(([k]) => k.endsWith(".csv"))
-      .map(([k, v]) => [k, v.split("\n").filter((linea) => linea.length > 0).length - 1])),
+    filas: conteoFilas,
     buffer,
   };
 }

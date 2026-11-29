@@ -11,6 +11,14 @@ Este documento explica cómo crear los tres usuarios demo y cómo comprobar que:
 
 Las consultas ya fueron probadas en un Postgres local con un shim de `auth`/roles antes de escribir este archivo. **No se aplicaron a ningún proyecto Supabase remoto**: el proyecto está pausado y el trabajo es solo código local.
 
+Aplica las migraciones en orden: `0001_esquema.sql`, `0002_semilla.sql`, `0003_sincronizar_parametros.sql` y `0004_endurecer_permisos.sql`. La `0004` sustituye el `UPDATE` de tabla completa sobre `perfiles` por un `GRANT UPDATE (nombre_visible)`: un cliente autenticado **no puede** cambiar su `rol` ni su `cliente_id` (segunda barrera además de RLS). Prueba adicional:
+
+```sql
+-- Con la sesión del cliente demo (no como postgres):
+update public.perfiles set cliente_id = 2 where user_id = auth.uid();
+-- Debe fallar: permission denied for table perfiles (o para la columna cliente_id).
+```
+
 ---
 
 ## 0. Regla de contraseñas

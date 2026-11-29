@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
 import { asegurarInicializado, id, leerBase, modoSupabase, mutarBase } from "@/lib/db/store";
-import { firmarSesion, hashContrasena, verificarContrasena, verificarSesion } from "@/lib/seguridad";
+import { esRol, firmarSesion, hashContrasena, verificarContrasena, verificarSesion } from "@/lib/seguridad";
 import type { Rol, Sesion, UsuarioLocal } from "@/lib/types";
 
 const COOKIE = "rs_sesion";
@@ -34,9 +34,11 @@ export async function obtenerSesion(): Promise<Sesion | null> {
     return {
       user_id: data.user.id,
       email: data.user.email ?? "",
-      rol: (perfil?.rol as Rol) ?? "cliente",
-      nombre: (perfil?.nombre as string) ?? data.user.email ?? "Usuario",
-      cliente_id: perfil?.cliente_id as string | undefined,
+      rol: esRol(perfil?.rol) ? perfil.rol : "cliente",
+      nombre: typeof (perfil as { nombre_visible?: unknown } | null)?.nombre_visible === "string"
+        ? (perfil as { nombre_visible: string }).nombre_visible
+        : typeof perfil?.nombre === "string" ? perfil.nombre : data.user.email ?? "Usuario",
+      cliente_id: typeof perfil?.cliente_id === "string" ? perfil.cliente_id : undefined,
     };
   }
   const jar = await cookies();

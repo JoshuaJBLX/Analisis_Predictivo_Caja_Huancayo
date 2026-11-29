@@ -66,8 +66,10 @@ export function artefactoMetricas(): ArtefactoMetricas {
 }
 
 export function bandaDe(prob: number, a = artefactoLogistica()): Banda {
-  if (prob < a.bandas.bajo_max) return "Bajo";
-  if (prob < a.bandas.medio_max) return "Medio";
+  // Convención acordada en docs/KPIS.md y docs/ARQUITECTURA.md:
+  // Bajo p ≤ 0,15 · Medio 0,15 < p ≤ 0,50 · Alto p > 0,50.
+  if (prob <= a.bandas.bajo_max) return "Bajo";
+  if (prob <= a.bandas.medio_max) return "Medio";
   return "Alto";
 }
 

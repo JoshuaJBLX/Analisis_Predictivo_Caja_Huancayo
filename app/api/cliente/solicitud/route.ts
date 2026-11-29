@@ -27,7 +27,7 @@ export async function POST(request: Request) {
       if (datos.monto < producto.monto_min_soles || datos.monto > producto.monto_max_soles) return { error: "Monto fuera del rango del producto" };
       if (datos.plazo_meses < producto.plazo_min_meses || datos.plazo_meses > producto.plazo_max_meses) return { error: "Plazo fuera del rango del producto" };
       const dias: Record<string, number> = { Mensual: 30, Quincenal: 15, Semanal: 7, Diaria: 1 };
-      const nCuotas = datos.n_cuotas ?? Math.max(1, Math.round((datos.plazo_meses * 30) / (dias[datos.frecuencia] ?? 30)));
+      const nCuotas = Math.min(240, datos.n_cuotas ?? Math.max(1, Math.round((datos.plazo_meses * 30) / (dias[datos.frecuencia] ?? 30))));
       const tea = redondear(producto.tea_min, 4);
       const montoRef = montoAReferenciaUCI(datos.monto, producto.codigo);
       const perfil = { ...perfilDesdeCliente(cliente, datos.plazo_meses, montoRef), edad: cliente.edad };
@@ -35,6 +35,7 @@ export async function POST(request: Request) {
       const top = factoresTop(perfil);
       const frec = params.frecuencias.find((f) => f.codigo === datos.frecuencia);
       if (frec && datos.plazo_meses < frec.plazo_min_meses) return { error: "Plazo mínimo no cumplido para la frecuencia" };
+      if (frec && datos.plazo_meses > frec.plazo_max_meses) return { error: "Plazo máximo excedido para la frecuencia" };
       const solicitud = {
         id: id(), cliente_id: cliente.id, producto_id: producto.id,
         monto: datos.monto, plazo_meses: datos.plazo_meses, frecuencia: datos.frecuencia,

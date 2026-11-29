@@ -3,6 +3,8 @@ import { autorizar, errorServidor } from "@/lib/api";
 import { leerBase } from "@/lib/db/store";
 import { resumenCartera } from "@/lib/llm/servicio";
 
+export const maxDuration = 30;
+
 export async function POST() {
   try {
     const acceso = await autorizar(["analista", "admin"]);

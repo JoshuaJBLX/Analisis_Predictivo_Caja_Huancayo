@@ -4,7 +4,7 @@ import { ponerAlDia } from "@/lib/generador/ponerAlDia";
 
 export async function POST() {
   try {
-    const acceso = await autorizar();
+    const acceso = await autorizar(["admin"]);
     if ("respuesta" in acceso) return acceso.respuesta;
     return NextResponse.json(await ponerAlDia());
   } catch (error) {

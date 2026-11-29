@@ -178,7 +178,7 @@ export function FormularioGeneracion({
           <h2 className="text-lg font-semibold text-texto">Confirma la generación</h2>
           <p className="mt-2 text-sm text-texto-suave">
             Se creará una cartera simulada de {numero(nClientes)} clientes con semilla {semilla} y pi{" "}
-            {porcentaje(Number(pi), 1)}. La operación reemplaza los datos simulados actuales y se registra en la bitácora.
+            {porcentaje(Number(pi), 1)}. La operación agrega una nueva corrida; los datos anteriores se conservan y se registran en la bitácora.
           </p>
           {estimacion?.aviso && <div className="mt-3"><Aviso tipo="alerta">{estimacion.aviso}</Aviso></div>}
           <Mensaje texto={error} />

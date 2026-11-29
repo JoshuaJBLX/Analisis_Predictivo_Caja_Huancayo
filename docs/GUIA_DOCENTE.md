@@ -72,7 +72,7 @@ Abre `http://localhost:3000`. Si no hay cartera generada, el portal cliente most
 2. En `/admin`, revisa estado del sistema, conteos por tabla, KPIs y bitácora. Pulsa **Poner al día** para proyectar la cartera hasta hoy (es idempotente: repetirlo no duplica filas).
 3. En `/admin/generar`, indica cantidad (50–300), semilla y `pi_objetivo`. Pulsa **Revisar estimación** para ver filas y tamaño aproximado calculados en servidor, y luego **Confirmar generación**.
    - Cambiar la semilla reproduce otra cartera; la semilla original es `40129`.
-   - Advertencia: la generación **reemplaza** los datos simulados actuales.
+   - Advertencia: la generación **agrega** una nueva corrida; no borra ni reemplaza los datos simulados anteriores.
 4. En `/admin/modelos`, muestra:
    - métricas oficiales intactas: AUC CV `0,804 ± 0,037`, AUC prueba `0,731`, umbral `0,15`, matriz `107/103/18/72`, bandas `415/332/253`;
    - tabla comparativa de algoritmos;
@@ -90,7 +90,7 @@ Abre `http://localhost:3000`. Si no hay cartera generada, el portal cliente most
 4. Finalmente ejecuta:
 
 ```bash
-npm test        # 7 archivos, 27 pruebas
+npm test        # 8 archivos, 34 pruebas
 npm run typecheck
 npm run lint
 npm run build

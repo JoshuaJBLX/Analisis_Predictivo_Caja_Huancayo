@@ -81,7 +81,9 @@ export function AccionesModelo({ modelos, semillaInicial }: { modelos: ModeloVis
         <p className="mt-1 text-sm text-texto-suave">
           Entrena una regresión logística sobre el dataset UCI con la misma partición estratificada. El resultado se
           guarda como <code className="rounded bg-superficie px-1">reentrenado_simulado</code> y nunca sobrescribe los
-          artefactos oficiales.
+          artefactos oficiales. <strong>Consistencia:</strong> las métricas oficiales (AUC CV 0,804 ± 0,037; AUC prueba
+          0,731; matriz 107/103/18/72) permanecen intactas; activar un modelo reentrenado solo cambia la versión
+          declarada del sistema, las predicciones siguen usando los artefactos oficiales del C2.
         </p>
         <div className="mt-4 flex flex-wrap items-end gap-3">
           <div className="min-w-48 flex-1">

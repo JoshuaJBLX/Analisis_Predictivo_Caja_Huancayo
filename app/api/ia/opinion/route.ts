@@ -6,6 +6,8 @@ import { segundaOpinion } from "@/lib/llm/servicio";
 
 const esquema = z.object({ entidad_id: z.string().uuid(), entidad_tipo: z.enum(["cliente", "solicitud"]) });
 
+export const maxDuration = 30;
+
 export async function POST(request: Request) {
   try {
     const acceso = await autorizar(["analista", "admin"]);

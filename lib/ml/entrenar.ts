@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { crearPrng } from "@/lib/generador/prng";
+import { crearPrng, mezclar } from "@/lib/generador/prng";
 import { artefactoLogistica } from "@/lib/ml/artifacts";
 import type { PerfilML } from "@/lib/ml/predict";
 
@@ -42,7 +42,7 @@ function splitEstratificado<T extends { mal_pagador: number }>(filas: T[], semil
   const train: T[] = [];
   const test: T[] = [];
   for (const grupo of clases) {
-    const mezcla = [...grupo].sort(() => prng() - 0.5);
+    const mezcla = mezclar(prng, grupo);
     const nTest = Math.round(mezcla.length * 0.3);
     test.push(...mezcla.slice(0, nTest));
     train.push(...mezcla.slice(nTest));

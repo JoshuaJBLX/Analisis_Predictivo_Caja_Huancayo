@@ -4,6 +4,7 @@ import { autorizar, errorServidor } from "@/lib/api";
 import { hoyLima } from "@/lib/config";
 import { id, mutarBase } from "@/lib/db/store";
 import { cronograma } from "@/lib/generador/amortizacion";
+import { Bernoulli, crearPrng, semillaDesde } from "@/lib/generador/prng";
 
 const esquema = z.object({
   solicitud_id: z.string().uuid(),
@@ -35,7 +36,10 @@ export async function POST(request: Request) {
           plazo_meses: solicitud.plazo_meses, frecuencia: solicitud.frecuencia,
           n_cuotas: solicitud.n_cuotas, fecha_desembolso: hoyLima(), estado: "vigente" as const,
           banda: solicitud.banda, segmento: solicitud.segmento,
-          destino_latente: "pagador" as const, created_at: new Date().toISOString(),
+          // Variable latente simulada solo en servidor, sorteada con la probabilidad calibrada.
+          destino_latente: Bernoulli(crearPrng(semillaDesde(`destino-${solicitud.id}`)), solicitud.prob_calibrada)
+            ? "moroso" as const : "pagador" as const,
+          created_at: new Date().toISOString(),
         };
         db.prestamos.push(prestamo);
         for (const c of plan) {

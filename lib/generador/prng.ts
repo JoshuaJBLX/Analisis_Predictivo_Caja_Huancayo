@@ -29,6 +29,16 @@ export function seleccionar<T>(prng: Prng, lista: T[]): T {
   return lista[Math.floor(prng() * lista.length)];
 }
 
+/** Fisher-Yates: orden aleatorio sin el sesgo de sort(() => prng() - 0.5). */
+export function mezclar<T>(prng: Prng, lista: readonly T[]): T[] {
+  const copia = [...lista];
+  for (let i = copia.length - 1; i > 0; i--) {
+    const j = Math.floor(prng() * (i + 1));
+    [copia[i], copia[j]] = [copia[j], copia[i]];
+  }
+  return copia;
+}
+
 export function Bernoulli(prng: Prng, p: number): boolean {
   return prng() < p;
 }

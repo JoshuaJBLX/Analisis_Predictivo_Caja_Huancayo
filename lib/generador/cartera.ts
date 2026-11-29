@@ -1,9 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { hoyLima, obtenerParametros, sumarDias } from "@/lib/config";
-import { id, modoSupabase, mutarBase } from "@/lib/db/store";
+import { estadoDelSistema, id, modoSupabase, mutarBase } from "@/lib/db/store";
 import { cronograma, redondear } from "@/lib/generador/amortizacion";
-import { crearPrng, entero, ponderado, seleccionar, type Prng } from "@/lib/generador/prng";
+import { crearPrng, entero, mezclar, ponderado, seleccionar, type Prng } from "@/lib/generador/prng";
 import { recalcularKpisHistorico } from "@/lib/generador/kpis";
 import { artefactoLogistica } from "@/lib/ml/artifacts";
 import { calcularCuota, calibrar, predecir, segmentar } from "@/lib/ml/predict";
@@ -82,7 +82,7 @@ export async function generarCorrida(opciones: OpcionesCorrida): Promise<Corrida
   return mutarBase((db) => {
     const corridaId = id();
     const prngGlobal = crearPrng(semilla);
-    const orden = perfiles.map((_, i) => i).sort(() => prngGlobal() - 0.5).slice(0, opciones.n_clientes);
+    const orden = mezclar(prngGlobal, perfiles.map((_, i) => i)).slice(0, opciones.n_clientes);
     const todosLosMovimientos: { mov: Movimiento; fecha: string }[] = [];
 
     for (let idx = 0; idx < orden.length; idx++) {
@@ -93,17 +93,20 @@ export async function generarCorrida(opciones: OpcionesCorrida): Promise<Corrida
       const frecuencia = seleccionar(dado, producto.frecuencias_permitidas);
       const infoFreq = frecuencias.get(frecuencia);
       const diasCuota = infoFreq?.dias_entre_cuotas ?? 30;
+      // S-10: tope de plazo por frecuencia (Diaria ≤ 3 meses, Semanal ≤ 12 meses).
+      const topeFrecuencia = Math.max(1, infoFreq?.plazo_max_meses ?? 120);
       const registroOffset = entero(dado, 0, Math.max(0, diasTotales - 120));
       const fechaRegistro = sumarDias(inicioCartera, registroOffset);
       const diasParaPrestamos = Math.max(30, diasEntre(fechaRegistro, hoy) - 10);
-      const plazoMax = Math.min(producto.plazo_max_meses, Math.max(1, Math.floor(diasParaPrestamos / 30)));
+      const plazoMax = Math.min(producto.plazo_max_meses, topeFrecuencia, Math.max(1, Math.floor(diasParaPrestamos / 30)));
       const plazo = Math.min(
         plazoMax,
         Math.max(producto.plazo_min_meses, Math.round(producto.plazo_min_meses + dado() * (plazoMax - producto.plazo_min_meses))),
       );
       const nCuotas = Math.max(1, Math.min(120, Math.floor((plazo * 30) / diasCuota)));
       const monto = montoDesdeUCI(fila.monto_dm, montosUCI, producto);
-      const tea = redondear(producto.tea_min + dado() * (producto.tea_max - producto.tea_min), 4);
+      // S-14 (docs/SUPUESTOS.md): punto medio del rango real de TEA del tarifario V18.
+      const tea = redondear((producto.tea_min + producto.tea_max) / 2, 4);
       const cuotaEstimada = redondear(calcularCuota(monto, tea, frecuencia, nCuotas));
       const edad = Math.max(18, Math.round(fila.edad + (entero(dado, -2, 2))));
       const nHistorico = fila.n_creditos_banco === "1" ? 1 : fila.n_creditos_banco === "2 a 3" ? 2 : 3;
@@ -314,6 +317,13 @@ export async function generarCorrida(opciones: OpcionesCorrida): Promise<Corrida
         if (perfil) perfil.cliente_id = primero.id;
       }
     }
+
+    // La corrida ya dejó la cartera al día: evitar que ponerAlDia replayee los
+    // movimientos mensuales de los últimos meses y los duplique.
+    const estado = estadoDelSistema(db);
+    estado.ultima_fecha_procesada = hoy;
+    estado.lock = false;
+    estado.lock_adquirido_en = undefined;
 
     recalcularKpisHistorico(db, inicioCartera, hoy);
 

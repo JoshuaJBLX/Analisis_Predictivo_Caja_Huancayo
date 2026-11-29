@@ -67,7 +67,7 @@ El proyecto Supabase está **pausado**. La aplicación funciona sin él; esta se
    supabase migration list
    ```
 
-   Alternativa sin CLI: SQL Editor → pegar `0001_esquema.sql`, ejecutar; luego `0002_semilla.sql`; luego `0003_sincronizar_parametros.sql`.
+   Alternativa sin CLI: SQL Editor → pegar `0001_esquema.sql`, ejecutar; luego `0002_semilla.sql`; luego `0003_sincronizar_parametros.sql`; finalmente `0004_endurecer_permisos.sql` (corrección de GRANTs sobre `perfiles`).
 
 4. Verificación rápida en SQL Editor:
 
@@ -97,17 +97,17 @@ El proyecto Supabase está **pausado**. La aplicación funciona sin él; esta se
 
 | Variable | Valor | Entornos |
 |---|---|---|
-| `AUTH_SECRET` | Cadena aleatoria de al menos 32 caracteres | Production / Preview |
+| `AUTH_SECRET` | **Obligatoria**. Cadena aleatoria de al menos 32 caracteres (`openssl rand -hex 32`). Sin ella la app falla al iniciar sesión: no hay fallback inseguro | Production / Preview |
 | `DEMO_PASSWORD` | Contraseña elegida para las tres cuentas demo | Production / Preview |
 | `NEXT_PUBLIC_SUPABASE_URL` | Solo si usas Supabase | Production / Preview |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Solo si usas Supabase | Production / Preview |
-| `SUPABASE_SERVICE_ROLE_KEY` | Solo si usas Supabase; **nunca marcar como public** | Production / Preview |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | **Obligatoria si** se configura la URL | Production / Preview |
+| `SUPABASE_SERVICE_ROLE_KEY` | **Obligatoria si** se configura la URL; **nunca marcar como public**. El servidor no degrada a `anon` | Production / Preview |
 | `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | Opcional; sin clave, la IA degrada | Production / Preview |
 | `GEMINI_API_KEY`, `GEMINI_MODEL`, `LLM_MODO_DOBLE` | Opcional | Production / Preview |
 | `NEXT_PUBLIC_APP_URL` | `https://<dominio-de-vercel>` | Production |
 | `ZONA_HORARIA` | `America/Lima` | Todos |
 
-4. Si no configuras Supabase, **deja las tres variables vacías**: la app usará `data/base.json`. En Vercel ese modo tiene una limitación importante: el filesystem de la función es efímero y **los cambios no persisten entre invocaciones**. Para una demo pública con operaciones de escritura, configura Supabase.
+4. Si no configuras Supabase, **deja las tres variables vacías**: la app usará `data/base.json`. En Vercel ese modo tiene una limitación importante: el filesystem de la función es efímero y **los cambios no persisten entre invocaciones** (además, puede ser de solo lectura). La app seguirá sirviendo la semilla incluida y las mutaciones pueden fallar con error 500. Para una demo pública con operaciones de escritura, configura Supabase. El lock de `ponerAlDia` es por proceso: con varias instancias simultáneas usa una única instancia o Supabase.
 
 5. Despliega. Espera a que el build termine y abre la URL.
 

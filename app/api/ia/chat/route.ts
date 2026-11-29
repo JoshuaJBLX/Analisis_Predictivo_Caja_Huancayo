@@ -6,6 +6,8 @@ import { ejecutarIntencion, redactarRespuesta } from "@/lib/llm/servicio";
 
 const esquema = z.object({ mensaje: z.string().min(3).max(300) });
 
+export const maxDuration = 30;
+
 export async function POST(request: Request) {
   try {
     const acceso = await autorizar(["analista", "admin"]);

@@ -49,7 +49,7 @@ flowchart LR
 |---|---|---|
 | Configuración | `config/parametros.json`, `lib/config.ts` | Un solo JSON con cada número envuelto como `{ valor, origen, fuente|justificacion }`. El adaptador lo aplana para el generador y la UI sin perder trazabilidad. |
 | Persistencia | `lib/db/store.ts`, `lib/types.ts`, `data/base.json` | Mismo contrato `Database` para los dos modos.Lectura/escritura atómica y con bloqueo en modo local; adaptador Supabase con `service_role` en modo remoto. |
-| Autenticación | `lib/auth.ts`, `lib/seguridad.ts`, `app/api/auth/*` | Cookie HTTP-only firmada con `jose`; contraseñas con salt + PBKDF2. Protección en layouts y rutas API (no en middleware). |
+| Autenticación | `lib/auth.ts`, `lib/seguridad.ts`, `app/api/auth/*` | Cookie HTTP-only firmada con `jose`; contraseñas con salt + **scrypt** (`node:crypto`). Sin `AUTH_SECRET` la app falla explícitamente: no hay secreto por defecto. Protección en layouts y rutas API (no en middleware). |
 | ML | `lib/ml/artifacts.ts`, `predict.ts`, `entrenar.ts` | Logística del C2 (sigmoide + calibración), K-Means por centroides, reentrenamiento demostrativo que **no sobrescribe** los artefactos oficiales. |
 | Generador | `lib/generador/{prng,amortizacion,cartera,kpis,ponerAlDia}.ts` | PRNG determinista por semilla, cronograma francés, cartera 2025→hoy, KPIs diarios y proyección idempotente. |
 | IA | `lib/llm/{proveedores,servicio}.ts`, `app/api/ia/*` | Opinión convalidable, resumen y chat. Degrada con aviso si no hay clave: el ML sigue funcionando. |
@@ -85,7 +85,7 @@ Copia `.env.example` a `.env.local` y completa solo lo necesario:
 
 | Variable | Uso | Secretos |
 |---|---|---|
-| `AUTH_SECRET` | Firma de la cookie local | Sí, cambiar en producción |
+| `AUTH_SECRET` | Firma de la cookie local | **Obligatoria** (mín. 32 caracteres aleatorios; sin fallback) |
 | `DEMO_PASSWORD` | Crea los tres usuarios demo **solo si existe** | Sí, definida por el docente; no aparece en el repo |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Cliente Supabase | Públicas |
 | `SUPABASE_SERVICE_ROLE_KEY` | Generador, puesta al día, columna protegida | **Solo servidor**; nunca con prefijo `NEXT_PUBLIC_` |
@@ -118,7 +118,7 @@ ml/scripts/          Exportador de artefactos desde el C2
 ml/artifacts/        JSON oficiales consumidos por TypeScript
 ml/golden/          Predicciones de referencia (1 000 créditos UCI)
 supabase/migrations 0001 esquema · 0002 semilla · 0003 sincronización
-tests/              7 archivos / 27 pruebas (Vitest)
+tests/              8 archivos / 34 pruebas (Vitest)
 ```
 
 ---
@@ -138,7 +138,7 @@ Ejecutado el 2026-11-29 en Node v25.8.1:
 
 | Comando | Resultado |
 |---|---|
-| `npm test` | 7 archivos, 27 pruebas pasadas |
+| `npm test` | 8 archivos, 34 pruebas pasadas |
 | `npm run typecheck` | sin errores |
 | `npm run lint` | sin errores ni avisos |
 | `npm run build` | compilación correcta, 38 rutas generadas |
