@@ -1,0 +1,64 @@
+table real_anual_caja
+	lineageTag: 7626be49-d1e4-12de-9ff1-1065bff8f9ce
+
+	measure 'Colocaciones' = SUM(real_anual_caja[colocaciones_mm])
+		formatString: #,##0
+		lineageTag: ba3dc2c5-ab79-88eb-1074-68b293a6d7ca
+
+	measure 'Colocaciones dic-25' = "S/ " & FORMAT(CALCULATE([Colocaciones], real_anual_caja[anio] = 2025), "#,##0") & " MM"
+		lineageTag: 2db43d0e-2d54-0e6e-6017-406a84cd185f
+
+	measure 'Deudores dic-25' = FORMAT(CALCULATE(SUM(real_anual_caja[deudores]), real_anual_caja[anio] = 2025), "#,##0")
+		lineageTag: ef4d573e-afe7-de1a-2f76-d46d55ce4c16
+
+	column anio
+		dataType: int64
+		lineageTag: d98d973c-a0b0-f2de-94ec-27feb941351d
+		summarizeBy: none
+		sourceColumn: anio
+
+		annotation SummarizationSetBy = User
+
+	column colocaciones_mm
+		dataType: int64
+		lineageTag: 29a0a58f-60be-f2d2-c4e1-ad5509ad8b9f
+		summarizeBy: none
+		sourceColumn: colocaciones_mm
+
+		annotation SummarizationSetBy = User
+
+	column deudores
+		dataType: int64
+		lineageTag: b8ff5fda-da31-4d3d-9cf6-f1dc3192265d
+		summarizeBy: none
+		sourceColumn: deudores
+
+		annotation SummarizationSetBy = User
+
+	column utilidad_mm
+		dataType: double
+		lineageTag: 8f91fb78-4d1e-2d3a-e330-37946dce2761
+		summarizeBy: none
+		sourceColumn: utilidad_mm
+
+		annotation SummarizationSetBy = User
+
+	column mora_pct
+		dataType: double
+		lineageTag: 2c426503-c7be-ce08-7dc7-be5d1c5272c4
+		summarizeBy: none
+		sourceColumn: mora_pct
+
+		annotation SummarizationSetBy = User
+
+	partition real_anual_caja = m
+		mode: import
+		source =
+				let
+				    Origen = Csv.Document(File.Contents(RutaDatos & "real_anual_caja.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Encabezados = Table.PromoteHeaders(Origen, [PromoteAllScalars=true]),
+				    Tipos = Table.TransformColumnTypes(Encabezados, {{"anio", Int64.Type}, {"colocaciones_mm", Int64.Type}, {"deudores", Int64.Type}, {"utilidad_mm", type number}, {"mora_pct", type number}}, "en-US")
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

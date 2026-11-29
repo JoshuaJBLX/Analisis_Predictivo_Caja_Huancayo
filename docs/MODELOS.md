@@ -1,0 +1,413 @@
+# Modelos y artefactos de Machine Learning
+
+Este documento describe el **modelo oficial** del proyecto (la regresión logística del C2), la segmentación con K-Means, la comparación con otros algoritmos y el **formato exacto** de los artefactos que consume TypeScript.
+
+Todas las cifras fueron reproducidas por `ml/scripts/exportar_artefactos.py` con Python 3.13 y scikit-learn 1.9.1. El script **verifica antes de escribir** que las cifras del C2 coincidan; si hay diferencia, se detiene y reporta el valor obtenido vs. el esperado.
+
+---
+
+## 1. Flujo completo
+
+1. **Datos:** `01_Datos/SouthGermanCredit.asc` (South German Credit, UCI; 1 000 créditos). El script no usa internet; el notebook `ml/EF_Modelos_y_Exportacion.ipynb` solo usa la URL como respaldo si no existe el archivo local.
+2. **Decodificación:** 15 variables categóricas se traducen de códigos a etiquetas en español con el diccionario oficial de UCI. La variable objetivo se invierte: `mal_pagador = 1` si el crédito no se pagó.
+3. **Limpieza ética:** se excluyen `famges` (sexo/estado civil) y `gastarb` (trabajador extranjero).
+4. **Categorías raras:** se agrupan las que tienen menos de 30 créditos:
+   - `proposito`: `Negocio`, `Radio / TV`, `Vacaciones`, `Electrodomésticos` → `Poco frecuentes`.
+   - `n_creditos_banco`: `4 a 5`, `6 o más` → `4 o más`.
+   - `tipo_empleo`: `No calificado no residente / desempleado`, `No calificado residente` → `No calificado`.
+5. **Split:** 70 % entrenamiento (700) / 30 % prueba (300), estratificado, `random_state=40129`.
+6. **Preprocesamiento:** `ColumnTransformer` con `OneHotEncoder(handle_unknown='ignore')` para categóricas y `StandardScaler()` para numéricas.
+7. **Validación:** `StratifiedKFold(n_splits=5, shuffle=True, random_state=40129)`.
+8. **Umbral de negocio:** se elige entre 0,05 y 0,95 con pasos de 0,05 usando `cross_val_predict` **solo en entrenamiento** y minimizando `5·FN + 1·FP`. Resultado: **0,15**.
+9. **Probabilidad sin trampa:** los 700 créditos de entrenamiento usan `p_cv` (validación cruzada) y los 300 de prueba usan `p_te` (modelo ajustado). Así se exportan los 1 000 créditos.
+10. **Segmentación:** K-Means con `k=3` sobre `plazo_meses`, `log(monto_dm)` y `edad`, estandarizados.
+
+---
+
+## 2. Variables
+
+### 2.1 Categóricas (15)
+
+`estado_cuenta`, `historial_crediticio`, `proposito`, `ahorro`, `antiguedad_empleo`, `cuota_sobre_ingreso`, `otros_deudores`, `anios_residencia`, `patrimonio`, `otros_planes_pago`, `vivienda`, `n_creditos_banco`, `tipo_empleo`, `dependientes`, `telefono`.
+
+### 2.2 Numéricas (3)
+
+`plazo_meses`, `monto_dm`, `edad`.
+
+### 2.3 Objetivo
+
+`mal_pagador`: `1` = no pagó, `0` = pagó. Tasa general: **30 %** (300 de 1 000).
+
+---
+
+## 3. Modelo 1 · Regresión logística
+
+### 3.1 Cómo funciona
+
+La regresión logística calcula un **logit** lineal y lo convierte en probabilidad con la sigmoide:
+
+```
+logit = intercepto + Σ coeficiente[j] · valor_transformado[j]
+p(mal_pagador = 1) = 1 / (1 + exp(-logit))
+```
+
+- Un **coeficiente positivo** aumenta el riesgo; uno negativo lo reduce.
+- El **odds ratio** es `exp(coeficiente)`. Por ejemplo, un coeficiente de 1,01 corresponde aproximadamente a `exp(1,01) ≈ 2,75` veces las odds de no pago, manteniendo constantes las demás variables transformadas.
+- Como se usan **todas las categorías one-hot sin eliminar una de referencia** y la regularización L2 resuelve la colinealidad, los odds ratios se interpretan con cautela: son efecto regularizado del indicador, no un contraste causal frente a una categoría base eliminada.
+- Para un perfil nuevo, TypeScript debe reconstruir el vector de 60 columnas (`columnas` del JSON) en ese orden exacto, estandarizar las numéricas con `escalador`, aplicar los coeficientes y la sigmoide.
+
+### 3.2 Hiperparámetros del modelo oficial
+
+| Elemento | Valor |
+|---|---|
+| Estimador | `LogisticRegression(max_iter=3000)` |
+| `penalty` | `l2` (por defecto) |
+| `C` | `1.0` (por defecto, configuración C2) |
+| `solver` | `lbfgs` (por defecto) |
+| `class_weight` | `None` |
+| Preprocesamiento | `OneHotEncoder(handle_unknown='ignore')` + `StandardScaler()` |
+| CV | `StratifiedKFold(5, shuffle=True, random_state=40129)` |
+| Umbral | `0,15` |
+| Costos | `FN = 5`, `FP = 1` |
+
+### 3.3 Métricas oficiales (C2)
+
+| Métrica | Valor |
+|---|---|
+| AUC validación cruzada | **0,804 ± 0,037** (0,803887 ± 0,037230 sin redondear) |
+| AUC prueba | **0,731** (0,730741) |
+| Umbral elegido en entrenamiento | **0,15** |
+| Matriz de confusión en prueba | **VN 107 · FP 103 · FN 18 · VP 72** |
+| Recall (sensibilidad) | 0,800 → 72 de 90 malos pagadores detectados |
+| Precisión | 0,411 |
+| F1 | 0,543 |
+| Exactitud | 0,597 |
+| Costo de errores | 193 (`18·5 + 103·1`) |
+| Costo si se aprueba a todos | 450 |
+| Ahorro | 57,1 % |
+
+Con el umbral estándar 0,50: VN 170 · FP 40 · FN 46 · VP 44, recall 0,489, precisión 0,524, costo 270. El umbral de costo sacrifica exactitud para frenar malos pagadores.
+
+### 3.4 Bandas de riesgo
+
+| Banda | Regla exacta | Créditos | Mal pago real |
+|---|---|---:|---:|
+| Bajo | `p <= 0,15` | 415 | 10,8 % |
+| Medio | `0,15 < p <= 0,50` | 332 | 31,0 % |
+| Alto | `p > 0,50` | 253 | 60,1 % |
+
+> Nota para TypeScript: el notebook usa `pd.cut(p, [-0.01, 0.15, 0.50, 1.01])` con `right=True`. Por eso el límite pertenece a la banda **inferior**: exactamente 0,15 es Bajo y exactamente 0,50 es Medio. En la práctica las probabilidades exactas en el límite son raras, pero `golden_predicciones.csv` es la referencia autorizada.
+
+---
+
+## 4. Modelo 2 · K-Means
+
+### 4.1 Cómo funciona
+
+K-Means busca `k` centroides que minimizan la **inercia** o WCSS (suma de distancias al cuadrado de cada punto a su centroide). El **coeficiente de silueta** mide qué tan separados están los grupos: va de −1 a 1 y valores más altos son mejores.
+
+- Variables: `plazo_meses`, `log_monto`, `edad`, estandarizadas con `StandardScaler()`.
+- `log_monto = log(monto_dm)` controla la cola larga de montos.
+- El codo de la inercia y la silueta máxima (0,349) coinciden en **k = 3**.
+- Los nombres de negocio se asignan **después** de agrupar, ordenando los clusters por tasa real de mal pago: el de mayor riesgo es S1.
+
+### 4.2 Hiperparámetros
+
+| Parámetro | Valor |
+|---|---|
+| `n_clusters` | 3 |
+| `n_init` | 10 |
+| `init` | `k-means++` |
+| `max_iter` | 300 |
+| `random_state` | 40129 |
+
+### 4.3 Segmentos
+
+| Segmento | Créditos | Plazo medio | Monto medio | Edad media | Mal pago |
+|---|---:|---:|---:|---:|---:|
+| S1 · Créditos grandes y largos | 287 | 35 meses | 6 374 DM | 34 años | 40 % |
+| S2 · Jóvenes con créditos pequeños | 516 | 15 meses | 1 922 DM | 30 años | 28 % |
+| S3 · Adultos con créditos pequeños | 197 | 15 meses | 2 284 DM | 53 años | 20 % |
+
+Inercia: **1360,517**. Silueta: **0,349**.
+
+Para asignar un perfil nuevo: calcular `log(monto)`, estandarizar las tres variables con la `escalador` de `kmeans.json`, calcular la distancia euclidiana a cada uno de los 3 centroides y tomar el `segmento` del más cercano.
+
+---
+
+## 5. Comparación de algoritmos
+
+Mismo split, mismo preprocesamiento, misma CV y umbral propio de mínimo costo elegido solo en entrenamiento.
+
+| Modelo | AUC CV ± desv | AUC prueba | Umbral | Recall | Precisión | F1 | Exactitud | Costo |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Regresión logística | 0,804 ± 0,037 | 0,731 | 0,15 | 0,800 | 0,411 | 0,543 | 0,597 | 193 |
+| Árbol de decisión | 0,597 ± 0,035 | 0,587 | 0,05 | 0,489 | 0,400 | 0,440 | 0,627 | 296 |
+| Random Forest | 0,799 ± 0,049 | 0,731 | 0,30 | 0,756 | 0,444 | 0,560 | 0,643 | 195 |
+| Gradient Boosting | 0,787 ± 0,035 | 0,750 | 0,20 | 0,800 | 0,442 | 0,569 | 0,637 | 181 |
+
+**Lectura en español sencillo:**
+
+- El **árbol de decisión** es el más débil (AUC CV 0,597); memoriza reglas simples y pierde poder de ordenamiento.
+- **Random Forest** iguala el AUC de prueba de la logística (0,731) y tiene mejor exactitud y F1, pero su umbral de costo es 0,30 y es mucho menos explicable: no da coeficientes ni odds ratios.
+- **Gradient Boosting** tiene el AUC de prueba más alto (0,750) y el menor costo (181), con la misma sensibilidad (0,800). Aun así, su ventaja es pequeña y viene con más complejidad y menor interpretabilidad.
+- La **regresión logística** se mantiene como modelo oficial porque da una probabilidad directa y calibrable, permite explicar cada decisión con coeficientes y contribuciones, es estable con solo 1 000 casos y su desempeño es comparable al de modelos más complejos. El equipo puede cambiar de modelo más adelante si obtiene más datos y valida la ganancia.
+
+### 5.1 Hiperparámetros usados en la comparación
+
+| Modelo | Hiperparámetros |
+|---|---|
+| Regresión logística | `penalty='l2'`, `C=1.0`, `solver='lbfgs'`, `max_iter=3000`, `class_weight=None` |
+| Árbol de decisión | `criterion='gini'`, `max_depth=None`, `min_samples_leaf=1`, `class_weight=None`, `random_state=40129` |
+| Random Forest | `n_estimators=300`, `criterion='gini'`, `max_depth=None`, `min_samples_leaf=1`, `class_weight=None`, `n_jobs=-1`, `random_state=40129` |
+| Gradient Boosting | `n_estimators=100`, `learning_rate=0.1`, `max_depth=3`, `subsample=1.0`, `random_state=40129` |
+| K-Means | `n_clusters=3`, `n_init=10`, `init='k-means++'`, `max_iter=300`, `random_state=40129` |
+
+### 5.2 Búsqueda pequeña de `C` y `class_weight`
+
+Se probaron `C ∈ {0,1; 1,0; 10,0}` y `class_weight ∈ {None, 'balanced'}` con la misma CV. Para cada combinación se calculó AUC y el mejor umbral por costo en entrenamiento.
+
+| C | class_weight | AUC CV media | Umbral por costo | Costo CV mínimo | ¿Config C2? |
+|---:|---|---:|---:|---:|---|
+| 0,1 | None | 0,809 | 0,20 | 349 | No |
+| 0,1 | balanced | 0,808 | 0,35 | 346 | No |
+| 1,0 | None | 0,804 | 0,15 | 362 | **Sí** |
+| 1,0 | balanced | 0,801 | 0,35 | 356 | No |
+| 10,0 | None | 0,801 | 0,15 | 364 | No |
+| 10,0 | balanced | 0,798 | 0,25 | 359 | No |
+
+`C=0,1` obtiene un AUC CV ligeramente mayor, pero **por defecto se conserva la configuración del C2** (`C=1,0`, `class_weight=None`) para no cambiar las cifras ya presentadas. La búsqueda queda registrada para futura decisión del grupo.
+
+### 5.3 Desbalance: umbral por costo vs. `class_weight='balanced'`
+
+| Estrategia | Umbral | Recall | Precisión | F1 | Costo prueba |
+|---|---:|---:|---:|---:|---:|
+| C2: `class_weight=None` + umbral por costo | 0,15 | 0,800 | 0,411 | 0,543 | 193 |
+| `balanced` + umbral 0,50 | 0,50 | 0,500 | 0,700 | 0,512 | 195 |
+| `balanced` + umbral por costo | 0,35 | 0,778 | 0,435 | 0,558 | 191 |
+
+`class_weight='balanced'` cambia los pesos de la función de pérdida y, con umbral 0,50, sube la precisión pero deja pasar la mitad de los malos pagadores. Ajustar el umbral con la matriz de costos es una palanca más directa: en este ejercicio ambas estrategias tienen costo muy parecido (191 vs. 193) y se mantiene la del C2 por consistencia.
+
+---
+
+## 6. Limitaciones
+
+- Los datos son créditos de un banco alemán de **1973-1975**, en marcos alemanes, con **30 % de malos pagadores** (sobrerrepresentación). Las probabilidades sirven para **ordenar** riesgo, no para estimar la mora de Caja Huancayo.
+- Con 1 000 filas, el AUC de prueba (0,731) y la desviación de la CV (±0,037) muestran incertidumbre; conviene reentrenar con datos propios de la Caja.
+- La matriz de costos `FN=5, FP=1` es una suposición de negocio. Si el costo real cambia, hay que recalcular el umbral.
+- El one-hot conserva **todas** las categorías; con L2 los coeficientes no son contrates causales frente a una categoría base. Usarlos como explicación local es válido dentro del modelo, no como evidencia causal.
+- K-Means usa solo tres variables numéricas; los nombres de segmentos se asignan **después** de ver la tasa de mal pago, por lo que el agrupamiento en sí no supervisó esa etiqueta.
+- Se excluyeron `famges` y `gastarb` por ética; esa decisión puede quitar señal predictiva, pero evita discriminación por sexo/estado civil o nacionalidad.
+- El límite de las bandas sigue `pd.cut(..., right=True)`; TypeScript debe replicar esa regla si quiere coincidencia exacta en los 1 000 casos.
+
+---
+
+## 7. Formato exacto de los artefactos
+
+Todos los JSON se escriben en **UTF-8 sin BOM**, con punto decimal, `indent=2` y una línea final. Los números son `float` de JavaScript/JSON (no cadenas). Los arrays conservan el orden indicado.
+
+### 7.1 `ml/artifacts/logistica.json`
+
+```ts
+type Logistica = {
+  version: 1;                              // number
+  features_categoricas: string[];          // 15 nombres, en orden de entrada al OneHotEncoder
+  features_numericas: string[];            // ["plazo_meses", "monto_dm", "edad"]
+  categorias_por_feature: Record<string, string[]>;
+  // 15 claves, una por categórica, en el mismo orden que features_categoricas.
+  // Cada valor es la lista de categorías en el orden de OneHotEncoder.categories_
+  // (después de agrupar raras). Estas listas son la fuente de las columnas one-hot.
+
+  columnas: string[];                      // 60 nombres EN ORDEN EXACTO
+  // = para cada categórica, `${feature}_${categoria}` en orden; luego las 3 numéricas.
+  // Sin prefijos 'categoricas__' ni 'numericas__'.
+  // Ejemplo: "estado_cuenta_Sin cuenta corriente", ..., "plazo_meses", "monto_dm", "edad"
+
+  escalador: {
+    media: Record<string, number>;         // claves: plazo_meses, monto_dm, edad
+    escala: Record<string, number>;        // same keys; scale_ del StandardScaler
+  };
+  coeficientes: number[];                  // 60 valores, alineados con columnas
+  intercepto: number;                      // intercept_[0]
+  umbral: number;                          // 0.15
+  bandas: { bajo_max: number; medio_max: number }; // {0.15, 0.5}
+  costo_fn: number;                        // 5
+  costo_fp: number;                        // 1
+  etiquetas: Record<string, string>;       // MISMAS 60 claves que columnas
+  metricas: Record<string, unknown>;       // detalle below
+};
+```
+
+`metricas` contiene: `fuente`, `semilla`, `modelo`, `auc_cv_media`, `auc_cv_desv`, `auc_prueba`, `matriz_confusion` (con `umbral`, `exactitud`, `precision`, `recall`, `f1`, `VN`, `FP`, `FN`, `VP`, `costo`), `metricas_umbral_0_5`, `costo_aprobar_a_todos`, `ahorro_costo_vs_aprobar_todos`, `bandas_detalle`, `categorias_originales_por_feature`, `odds_ratio`, `exclusiones_eticas`, `regla_probabilidad` y `regla_bandas_exacta`.
+
+`categorias_originales_por_feature` se conserva **dentro de `metricas`** porque el esquema acordado para el nivel superior no incluye esa clave; sirve para reconstruir o remuestrear perfiles UCI con las categorías previas a la agrupación de raras.
+
+**Cálculo en TypeScript:**
+
+```ts
+const zNumerica = (valor - escalador.media[nombre]) / escalador.escala[nombre];
+const logit = intercepto + coeficientes.reduce((s, c, i) => s + c * vector[i], 0);
+const p = 1 / (1 + Math.exp(-logit));
+const banda = p <= bandas.bajo_max ? 'Bajo'
+            : p <= bandas.medio_max ? 'Medio'
+            : 'Alto';
+```
+
+### 7.2 `ml/artifacts/kmeans.json`
+
+```ts
+type KMeansArtefacto = {
+  version: 1;
+  features: string[];                      // ["plazo_meses", "log_monto", "edad"]
+  escalador: {
+    media: Record<string, number>;         // 3 claves = features
+    escala: Record<string, number>;        // 3 claves = features
+  };
+  centroides_nombrados: Array<{
+    segmento: string;                      // "S1 · Créditos grandes y largos", etc.
+    centroide: number[];                   // 3 valores, en el orden de features
+  }>;
+  silueta: number;                         // 0.34914589918650535
+  inercia: number;                         // 1360.5168815625318
+};
+```
+
+Los centroides están en el **espacio estandarizado**. No se guardan los `cluster` numerados: el consumo debe usar directamente `segmento`. El orden del array es S1, S2, S3.
+
+### 7.3 `ml/artifacts/perfiles_uci.json`
+
+```ts
+type PerfilUCI = {
+  id_credito: number;                      // 1..1000
+  estado_cuenta: string;
+  historial_crediticio: string;
+  proposito: string;
+  ahorro: string;
+  antiguedad_empleo: string;
+  cuota_sobre_ingreso: string;
+  otros_deudores: string;
+  anios_residencia: string;
+  patrimonio: string;
+  otros_planes_pago: string;
+  vivienda: string;
+  n_creditos_banco: string;
+  tipo_empleo: string;
+  dependientes: string;
+  telefono: string;
+  plazo_meses: number;
+  monto_dm: number;
+  edad: number;
+  mal_pagador: 0 | 1;
+};
+type PerfilesUCI = PerfilUCI[];             // exactamente 1000 objetos
+```
+
+Sirve para remuestrear perfiles reales en el generador simulado.
+
+### 7.4 `ml/artifacts/metricas_oficiales.json`
+
+```ts
+type MetricasOficiales = {
+  version: 1;
+  fuente: string;
+  semilla: number;                         // 40129
+  dataset: string;
+  tasa_general_mal_pago: number;           // 0.3
+  n_entrenamiento: number;                 // 700
+  n_prueba: number;                        // 300
+  costos: { FN: number; FP: number; definicion: string };
+  oficiales: {
+    auc_cv_media: number;
+    auc_cv_desv: number;
+    auc_cv_pliegues: number[];             // 5 valores
+    auc_prueba: number;
+    umbral: number;
+    matriz_confusion: Record<string, number | string | undefined>; // VN, FP, FN, VP, métricas
+    metricas_umbral_0_5: Record<string, number>;
+    costo_aprobar_a_todos: number;
+    ahorro_costo_vs_aprobar_todos: number;
+    bandas: Record<'Bajo' | 'Medio' | 'Alto', {
+      creditos: number;
+      tasa_real_mal_pago: number;
+      prob_media: number;
+    }>;
+    kmeans: {
+      creditos_por_segmento: Record<string, number>;
+      tasa_mal_pago_por_segmento: Record<string, number>;
+      inercia_wcss: number;
+      silueta_k3: number;
+    };
+    verificacion: Record<string, unknown>; // cifras redondeadas que se validaron
+  };
+  comparacion_algoritmos: Array<{
+    modelo: string;
+    hiperparametros: Record<string, unknown>;
+    auc_cv_media: number;
+    auc_cv_desv: number;
+    auc_cv_pliegues: number[];
+    auc_prueba: number;
+    umbral_elegido_entrenamiento: number;
+    costo_cv_en_umbral: number;
+    costo_cv_por_umbral: number[];
+    umbral: number;
+    exactitud: number;
+    precision: number;
+    recall: number;
+    f1: number;
+    VN: number; FP: number; FN: number; VP: number;
+    costo: number;
+  }>;
+  hiperparametros: {
+    preprocesamiento: Record<string, string>;
+    validacion: Record<string, unknown>;
+    modelos: Record<string, Record<string, unknown>>;
+    kmeans: Record<string, unknown>;
+  };
+  busqueda_C_class_weight: Array<{
+    C: number;
+    class_weight: string;                  // "None" o "balanced"
+    auc_cv_media: number;
+    auc_cv_desv: number;
+    umbral_costo_cv: number;
+    costo_cv_min: number;
+    configuracion_c2: boolean;
+  }>;
+  configuracion_por_defecto: string;
+  desbalance: Array<Record<string, unknown>>;
+  interpretacion: string;
+};
+```
+
+### 7.5 `ml/golden/golden_predicciones.csv`
+
+Columnas, **en este orden exacto**:
+
+1. `id_credito` (entero)
+2. Las 15 categóricas, en el orden de `features_categoricas`
+3. `plazo_meses`, `monto_dm`, `edad` (enteros)
+4. `prob` (float con 12 decimales, punto decimal)
+5. `banda` (`Bajo` | `Medio` | `Alto`)
+6. `segmento` (uno de los tres nombres S1/S2/S3)
+7. `conjunto` (`Entrenamiento` | `Prueba`)
+8. `mal_pagador` (0 | 1)
+
+1 000 filas, UTF-8 sin BOM, separador de coma, `lineterminator='\n'`.
+
+La fila contiene el perfil completo, así que la prueba golden de TypeScript puede reconstruir la probabilidad desde la propia fila y compararla con `prob` con error < 1e-6. Para los créditos de entrenamiento, `prob` es `p_cv`; para los de prueba, `p_te`.
+
+---
+
+## 8. IA generativa
+
+Los modelos de IA generativa se configuran por entorno (identificadores de modelo en variables de entorno); **otro agente completará los proveedores** y su documentación específica. Esta capa es independiente del modelo oficial: si no hay proveedor disponible, el sistema debe seguir funcionando con el ML y mostrar «IA generativa no disponible».
+
+---
+
+## 9. Cómo reproducir
+
+```powershell
+python -m pip install --user scikit-learn pandas numpy
+python ml/scripts/exportar_artefactos.py
+```
+
+En Colab: abrir `ml/EF_Modelos_y_Exportacion.ipynb`, ejecutar todas las celdas y descargar los cinco archivos con la última celda. El notebook detecta el dataset local; si no está, usa la URL del C2. El script de exportación siempre prefiere el archivo local.

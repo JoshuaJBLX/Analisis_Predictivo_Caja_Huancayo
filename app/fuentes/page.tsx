@@ -1,0 +1,145 @@
+import Link from "next/link";
+import { BadgeCheck, Database, ExternalLink, FileText } from "lucide-react";
+import { Aviso, EtiquetaOrigen, Kpi, Seccion, Tarjeta } from "@/components/ui";
+import { dinero, numero, porcentaje } from "@/components/formato";
+import { obtenerParametros } from "@/lib/config";
+import { artefactoMetricas } from "@/lib/ml/artifacts";
+
+export const dynamic = "force-dynamic";
+
+type Entrada = {
+  valor: unknown;
+  origen?: string;
+  fuente?: string;
+  justificacion?: string;
+  [clave: string]: unknown;
+};
+
+function textoValor(valor: unknown): string {
+  if (typeof valor === "number") return numero(valor, Number.isInteger(valor) ? 0 : 2);
+  if (typeof valor === "string") return valor;
+  if (Array.isArray(valor)) return valor.map(textoValor).join(" · ");
+  if (valor && typeof valor === "object") return JSON.stringify(valor);
+  return "—";
+}
+
+function etiquetaClave(clave: string): string {
+  return clave
+    .replaceAll("_", " ")
+    .replace(/\b\w/g, (letra) => letra.toUpperCase());
+}
+
+function esUrl(texto: string): string | null {
+  const coincidencia = texto.match(/https?:\/\/[^\s)]+/);
+  return coincidencia ? coincidencia[0] : null;
+}
+
+export default function FuentesPage() {
+  const parametros = obtenerParametros();
+  const oficiales = (artefactoMetricas().oficiales ?? {}) as Record<string, unknown>;
+  const contexto = parametros.contexto_real as Record<string, Entrada>;
+  const entradas = Object.entries(contexto);
+  const reales = entradas.filter(([, dato]) => dato?.origen === "real");
+  const supuestos = entradas.filter(([, dato]) => dato?.origen !== "real");
+
+  return (
+    <Seccion
+      titulo="Real vs simulado"
+      descripcion="Trazabilidad de cada cifra: qué viene de una fuente pública y qué es una decisión del prototipo."
+      acciones={<Link href="/docs/FUENTES.md" className="inline-flex items-center gap-1 text-sm font-medium text-celeste hover:underline"><FileText size={15} /> FUENTES.md</Link>}
+    >
+      <div className="space-y-5">
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Kpi etiqueta="Indicadores reales" valor={String(reales.length)} nota="Con fuente pública verificada" icono={<BadgeCheck size={17} />} tono="verde" />
+          <Kpi etiqueta="Declarados supuestos" valor={String(supuestos.length)} nota="Decisión documentada del grupo" icono={<Database size={17} />} tono="ambar" />
+          <Kpi etiqueta="Métricas UCI" valor={numero(oficiales.auc_cv_media as number, 3)} nota="AUC CV · no se recalcula" icono={<BadgeCheck size={17} />} />
+        </div>
+
+        <Aviso tipo="info">
+          <strong>Las métricas del modelo son reales</strong> y corresponden al dataset UCI South German Credit:
+          AUC CV {numero(oficiales.auc_cv_media as number, 3)} ± {numero(oficiales.auc_cv_desv as number, 3)},
+          AUC prueba {numero(oficiales.auc_prueba as number, 3)} y umbral {numero(oficiales.umbral as number, 2)}.
+          Se exhiben tal cual; el prototipo no las modifica. La <strong>cartera, los clientes, las billeteras,
+          los cronogramas y la mora diaria son simulados</strong> a partir de esos insumos.
+        </Aviso>
+
+        <Tarjeta titulo="contexto_real · config/parametros.json" descripcion="Cada valor conserva su origen y su fuente o justificación." icono={<Database size={18} />}>
+          <div className="max-h-[32rem] overflow-auto rounded-xl border border-borde">
+            <table className="tabla-datos w-full text-left text-sm">
+              <thead className="sticky top-0 bg-superficie">
+                <tr className="border-b border-borde">
+                  <th className="px-3 py-2 pr-4">Indicador</th>
+                  <th className="px-3 py-2 pr-4">Valor</th>
+                  <th className="px-3 py-2 pr-4">Origen</th>
+                  <th className="px-3 py-2 whitespace-normal">Fuente / justificación</th>
+                </tr>
+              </thead>
+              <tbody>
+                {entradas.map(([clave, dato]) => {
+                  const origen = dato?.origen === "real" ? "real" : "supuesto";
+                  const detalle = dato?.fuente || dato?.justificacion || "Sin detalle declarado";
+                  const url = esUrl(detalle);
+                  return (
+                    <tr key={clave} className="border-b border-borde/60 last:border-0">
+                      <td className="px-3 py-2 pr-4 font-medium">{etiquetaClave(clave)}</td>
+                      <td className="max-w-xs overflow-hidden truncate px-3 py-2 pr-4 text-texto-suave" title={textoValor(dato?.valor)}>{textoValor(dato?.valor)}</td>
+                      <td className="px-3 py-2 pr-4"><EtiquetaOrigen origen={origen} /></td>
+                      <td className="max-w-xl px-3 py-2 whitespace-normal text-xs text-texto-suave">
+                        {url ? <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-start gap-1 text-celeste hover:underline"><ExternalLink size={12} className="mt-0.5 shrink-0" /> {detalle}</a> : detalle}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-3 text-xs text-texto-suave">
+            {entradas.length} entradas declaradas en la configuración versionada. Las cifras reales citan SMV, PCR, SBS y
+            el tarifario V18 de Caja Huancayo; las supuestas están justificadas en{" "}
+            <Link href="/docs/SUPUESTOS.md" className="text-celeste hover:underline">SUPUESTOS.md</Link>.
+          </p>
+        </Tarjeta>
+
+        <div className="grid gap-5 lg:grid-cols-2">
+          <Tarjeta titulo="Datos simulados" descripcion="Valores elegidos para el ejercicio académico." icono={<Database size={18} />}>
+            <EtiquetaOrigen origen="simulado" />
+            <dl className="mt-4 space-y-2 text-sm">
+              {Object.entries(parametros.simulacion).filter(([, v]) => typeof v === "number" || typeof v === "string").map(([clave, valor]) => (
+                <div key={clave} className="flex justify-between gap-3 border-b border-borde/60 pb-1 last:border-0">
+                  <dt className="text-texto-suave">{etiquetaClave(clave)}</dt>
+                  <dd className="text-right font-medium">{typeof valor === "number" ? numero(valor, Number.isInteger(valor) ? 0 : 3) : String(valor)}</dd>
+                </div>
+              ))}
+              <div className="flex justify-between gap-3">
+                <dt className="text-texto-suave">Ticket promedio real (insumo)</dt>
+                <dd className="font-medium">{dinero(Number(parametros.simulacion.ticket_promedio_real ?? 0), 0)}</dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-texto-suave">Meta propuesta de mora</dt>
+                <dd className="font-medium">{String(parametros.meta_mora_texto ?? "≤ 4,0 %")}</dd>
+              </div>
+            </dl>
+          </Tarjeta>
+
+          <Tarjeta titulo="Métricas oficiales UCI" descripcion="Dataset South German Credit · 1 000 créditos." icono={<BadgeCheck size={18} />}>
+            <EtiquetaOrigen origen="oficial" />
+            <dl className="mt-4 space-y-2 text-sm">
+              <div className="flex justify-between border-b border-borde/60 pb-2"><dt className="text-texto-suave">AUC validación cruzada</dt><dd className="font-semibold">{numero(oficiales.auc_cv_media as number, 3)} ± {numero(oficiales.auc_cv_desv as number, 3)}</dd></div>
+              <div className="flex justify-between border-b border-borde/60 pb-2"><dt className="text-texto-suave">AUC prueba</dt><dd className="font-semibold">{numero(oficiales.auc_prueba as number, 3)}</dd></div>
+              <div className="flex justify-between border-b border-borde/60 pb-2"><dt className="text-texto-suave">Umbral por costo</dt><dd className="font-semibold">{numero(oficiales.umbral as number, 2)}</dd></div>
+              <div className="flex justify-between"><dt className="text-texto-suave">Mora jun-2026 (real)</dt><dd className="font-semibold">{porcentaje(Number(contexto.mora_jun2026_pct?.valor ?? 0), 2, true)}</dd></div>
+            </dl>
+            <p className="mt-4 text-xs text-texto-suave">
+              El calibrate usa π objetivo {porcentaje(parametros.calibration.pi_objetivo)} como{" "}
+              <EtiquetaOrigen origen="supuesto" />, inspirado en la mora real de jun-2026. No cambia las métricas oficiales.
+            </p>
+          </Tarjeta>
+        </div>
+
+        <Aviso tipo="alerta">
+          Este prototipo no es un canal oficial de Caja Huancayo. Ninguna operación, saldo o notificación representa dinero real.
+        </Aviso>
+      </div>
+    </Seccion>
+  );
+}

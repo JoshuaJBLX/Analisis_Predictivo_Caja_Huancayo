@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "C2Riesgo"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "e5b2d0b4-a817-b26e-c6f0-6465f95beac5"
+  }
+}

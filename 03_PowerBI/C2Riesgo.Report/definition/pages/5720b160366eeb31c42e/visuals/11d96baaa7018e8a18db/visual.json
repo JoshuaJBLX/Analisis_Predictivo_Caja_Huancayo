@@ -1,0 +1,66 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.12.0/schema.json",
+  "name": "11d96baaa7018e8a18db",
+  "position": {
+    "x": 950,
+    "y": 78,
+    "z": 6,
+    "height": 92,
+    "width": 310,
+    "tabOrder": 6
+  },
+  "visual": {
+    "visualType": "cardVisual",
+    "query": {
+      "queryState": {
+        "Data": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "real_mora_caja"
+                    }
+                  },
+                  "Property": "Mora jun-26 (meta ≤ 4,0 %)"
+                }
+              },
+              "queryRef": "real_mora_caja.Mora jun-26 (meta ≤ 4,0 %)",
+              "nativeQueryRef": "Mora jun-26 (meta ≤ 4,0 %)"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

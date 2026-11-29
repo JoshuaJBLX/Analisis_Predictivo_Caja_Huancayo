@@ -1,0 +1,66 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.12.0/schema.json",
+  "name": "674d5beafadb4ba14727",
+  "position": {
+    "x": 20,
+    "y": 78,
+    "z": 51,
+    "height": 82,
+    "width": 300,
+    "tabOrder": 51
+  },
+  "visual": {
+    "visualType": "cardVisual",
+    "query": {
+      "queryState": {
+        "Data": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "metricas_modelo"
+                    }
+                  },
+                  "Property": "Malos detectados (umbral 0,15)"
+                }
+              },
+              "queryRef": "metricas_modelo.Malos detectados (umbral 0,15)",
+              "nativeQueryRef": "Malos detectados (umbral 0,15)"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

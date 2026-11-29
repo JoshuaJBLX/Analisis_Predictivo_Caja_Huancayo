@@ -1,0 +1,196 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.12.0/schema.json",
+  "name": "bba5c7f12007252ef11c",
+  "position": {
+    "x": 20,
+    "y": 340,
+    "z": 36,
+    "height": 165,
+    "width": 700,
+    "tabOrder": 36
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "metricas_modelo"
+                    }
+                  },
+                  "Property": "tipo_umbral"
+                }
+              },
+              "queryRef": "metricas_modelo.tipo_umbral",
+              "nativeQueryRef": "tipo_umbral",
+              "displayName": "Umbral"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "metricas_modelo"
+                    }
+                  },
+                  "Property": "Exactitud (%)"
+                }
+              },
+              "queryRef": "metricas_modelo.Exactitud (%)",
+              "nativeQueryRef": "Exactitud (%)",
+              "displayName": "Exactitud"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "metricas_modelo"
+                    }
+                  },
+                  "Property": "Precisión (%)"
+                }
+              },
+              "queryRef": "metricas_modelo.Precisión (%)",
+              "nativeQueryRef": "Precisión (%)",
+              "displayName": "Precisión"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "metricas_modelo"
+                    }
+                  },
+                  "Property": "Sensibilidad (recall)"
+                }
+              },
+              "queryRef": "metricas_modelo.Sensibilidad (recall)",
+              "nativeQueryRef": "Sensibilidad (recall)",
+              "displayName": "Malos detectados"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "metricas_modelo"
+                    }
+                  },
+                  "Property": "Costo de errores"
+                }
+              },
+              "queryRef": "metricas_modelo.Costo de errores",
+              "nativeQueryRef": "Costo de errores",
+              "displayName": "Costo"
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "columnHeaders": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
+                }
+              }
+            },
+            "bold": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "values": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "total": [
+        {
+          "properties": {
+            "totals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Métricas en los 300 créditos de prueba'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            },
+            "bold": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

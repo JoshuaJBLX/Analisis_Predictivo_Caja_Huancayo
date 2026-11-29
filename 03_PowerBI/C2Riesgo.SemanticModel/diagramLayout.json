@@ -1,0 +1,323 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 560,
+            "y": 300
+          },
+          "nodeIndex": "fact_creditos",
+          "nodeLineageTag": "a8657a0a-9854-18b3-5f44-04da9d169a65",
+          "size": {
+            "height": 420,
+            "width": 260
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 560,
+            "y": 20
+          },
+          "nodeIndex": "dim_banda",
+          "nodeLineageTag": "5e412306-979a-3b2d-1853-b0f10df9532b",
+          "size": {
+            "height": 200,
+            "width": 260
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1000,
+            "y": 120
+          },
+          "nodeIndex": "dim_segmento",
+          "nodeLineageTag": "6b7d4ab7-adda-3893-c16d-926dfc75278e",
+          "size": {
+            "height": 200,
+            "width": 260
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 120,
+            "y": 120
+          },
+          "nodeIndex": "dim_estado_cuenta",
+          "nodeLineageTag": "2fe882df-9134-5547-38e1-f6ad1853efd4",
+          "size": {
+            "height": 150,
+            "width": 260
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 120,
+            "y": 520
+          },
+          "nodeIndex": "dim_historial",
+          "nodeLineageTag": "c7f1630e-4d51-54b3-65eb-1abdc8896382",
+          "size": {
+            "height": 150,
+            "width": 260
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1000,
+            "y": 560
+          },
+          "nodeIndex": "dim_ahorro",
+          "nodeLineageTag": "41490459-3814-8be9-75d2-1066173ef297",
+          "size": {
+            "height": 150,
+            "width": 260
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 40,
+            "y": 900
+          },
+          "nodeIndex": "real_mora_caja",
+          "nodeLineageTag": "a1bf75e7-1ae4-256f-1f44-52bf388d9ec5",
+          "size": {
+            "height": 220,
+            "width": 260
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 340,
+            "y": 900
+          },
+          "nodeIndex": "real_anual_caja",
+          "nodeLineageTag": "7626be49-d1e4-12de-9ff1-1065bff8f9ce",
+          "size": {
+            "height": 220,
+            "width": 260
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 640,
+            "y": 900
+          },
+          "nodeIndex": "real_cmac_nov25",
+          "nodeLineageTag": "0c3ba14c-e47c-68c5-73c0-f22bd942d7b3",
+          "size": {
+            "height": 220,
+            "width": 260
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 940,
+            "y": 900
+          },
+          "nodeIndex": "indicadores_modelo",
+          "nodeLineageTag": "41af4afd-4fb4-55d0-532d-73bf52358b26",
+          "size": {
+            "height": 220,
+            "width": 260
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1240,
+            "y": 900
+          },
+          "nodeIndex": "metricas_modelo",
+          "nodeLineageTag": "bb6a1f58-17b6-ee42-0ce4-98a781ae522f",
+          "size": {
+            "height": 220,
+            "width": 260
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 40,
+            "y": 1160
+          },
+          "nodeIndex": "matriz_confusion",
+          "nodeLineageTag": "17f485bd-0596-e686-ed53-bf359681002e",
+          "size": {
+            "height": 220,
+            "width": 260
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 340,
+            "y": 1160
+          },
+          "nodeIndex": "factores_top",
+          "nodeLineageTag": "61a9d68e-71b6-5774-61b2-a82c96240afd",
+          "size": {
+            "height": 220,
+            "width": 260
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 640,
+            "y": 1160
+          },
+          "nodeIndex": "umbral_costos",
+          "nodeLineageTag": "358c9013-17bd-01a1-86fe-953ec7565bfa",
+          "size": {
+            "height": 220,
+            "width": 260
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 940,
+            "y": 1160
+          },
+          "nodeIndex": "kmeans_codo",
+          "nodeLineageTag": "1bd10cd7-ff87-3cc6-3ee4-0859faae4b5e",
+          "size": {
+            "height": 220,
+            "width": 260
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1240,
+            "y": 1160
+          },
+          "nodeIndex": "calidad_datos",
+          "nodeLineageTag": "fcc85617-4e5d-ddc1-6965-f65814435ee3",
+          "size": {
+            "height": 220,
+            "width": 260
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "Todas las tablas",
+      "zoomValue": 70,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    },
+    {
+      "ordinal": 1,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 560,
+            "y": 300
+          },
+          "nodeIndex": "fact_creditos",
+          "nodeLineageTag": "a8657a0a-9854-18b3-5f44-04da9d169a65",
+          "size": {
+            "height": 420,
+            "width": 260
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 560,
+            "y": 20
+          },
+          "nodeIndex": "dim_banda",
+          "nodeLineageTag": "5e412306-979a-3b2d-1853-b0f10df9532b",
+          "size": {
+            "height": 200,
+            "width": 260
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1000,
+            "y": 120
+          },
+          "nodeIndex": "dim_segmento",
+          "nodeLineageTag": "6b7d4ab7-adda-3893-c16d-926dfc75278e",
+          "size": {
+            "height": 200,
+            "width": 260
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 120,
+            "y": 120
+          },
+          "nodeIndex": "dim_estado_cuenta",
+          "nodeLineageTag": "2fe882df-9134-5547-38e1-f6ad1853efd4",
+          "size": {
+            "height": 150,
+            "width": 260
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 120,
+            "y": 520
+          },
+          "nodeIndex": "dim_historial",
+          "nodeLineageTag": "c7f1630e-4d51-54b3-65eb-1abdc8896382",
+          "size": {
+            "height": 150,
+            "width": 260
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1000,
+            "y": 560
+          },
+          "nodeIndex": "dim_ahorro",
+          "nodeLineageTag": "41490459-3814-8be9-75d2-1066173ef297",
+          "size": {
+            "height": 150,
+            "width": 260
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "Modelo estrella",
+      "zoomValue": 70,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "Modelo estrella",
+  "defaultDiagram": "Todas las tablas"
+}

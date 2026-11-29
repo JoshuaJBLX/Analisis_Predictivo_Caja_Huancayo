@@ -1,0 +1,5 @@
+indicador,valor
+AUC validación cruzada,0.8039
+AUC prueba,0.7307
+Umbral de negocio,0.15
+Ahorro de costo vs aprobar a todos,0.5711

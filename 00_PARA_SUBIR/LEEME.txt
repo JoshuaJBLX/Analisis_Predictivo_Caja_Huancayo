@@ -1,0 +1,8 @@
+C2 - Inteligencia de Negocios (NRC 40129) - Caja Huancayo
+Archivos para subir al aula virtual:
+1. C2_CajaHuancayo_Presentacion.pdf   -> presentacion (13 diapositivas)
+2. C2_CajaHuancayo_Dashboard.pbix     -> dashboard Power BI (5 paginas + modelo estrella)
+3. C2_CajaHuancayo_RiesgoCrediticio.ipynb -> notebook de Google Colab (analisis + modelos ML)
+Respaldo editable: C2_CajaHuancayo_Presentacion.pptx
+Documentacion completa: ..\04_Documentacion\DOCUMENTACION.md
+Canva (editable): https://www.canva.com/d/IqiNvsfngPqdfjT

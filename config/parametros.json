@@ -1,0 +1,609 @@
+{
+  "version": "1.0",
+  "fecha_consulta": "2026-11-29",
+  "convenciones": {
+    "moneda": "PEN (soles)",
+    "decimal_json": ".",
+    "unidad_porcentaje": "4.0 significa 4,0 %; pi_origen, pi_objetivo y probabilidades son fracciones entre 0 y 1",
+    "origenes_permitidos": ["real", "supuesto"]
+  },
+  "contexto_real": {
+    "colocaciones_anuales_soles_mm": {
+      "valor": [6004, 7210, 7960, 8644, 9393],
+      "anios": ["2021", "2022", "2023", "2024", "2025"],
+      "origen": "real",
+      "fuente": "SMV · Memoria Anual 2025, §4.1 «Evolución de las colocaciones totales» (PDF pp. 22-23), https://www.smv.gob.pe/ConsultasP8/temp/Memoria%20Anual%202025%20.pdf"
+    },
+    "deudores_anuales": {
+      "valor": [457946, 556135, 611438, 619072, 665064],
+      "anios": ["2021", "2022", "2023", "2024", "2025"],
+      "origen": "real",
+      "fuente": "SMV · Memoria Anual 2025, §4.1 «Evolución del Número de Clientes en Colocaciones», https://www.smv.gob.pe/ConsultasP8/temp/Memoria%20Anual%202025%20.pdf"
+    },
+    "utilidad_neta_anual_soles_mm": {
+      "valor": [52.2, 85.2, 66.0, 124.7, 278.4],
+      "anios": ["2021", "2022", "2023", "2024", "2025"],
+      "origen": "real",
+      "fuente": "SMV · Memoria Anual 2025, §4.6 «Evolución de la utilidad neta» (PDF p. 26), https://www.smv.gob.pe/ConsultasP8/temp/Memoria%20Anual%202025%20.pdf"
+    },
+    "mora_diciembre_anual_pct": {
+      "valor": [3.09, 3.45, 3.85, 4.63, 3.79],
+      "anios": ["2021", "2022", "2023", "2024", "2025"],
+      "origen": "real",
+      "fuente": "SMV · Memoria Anual 2025, §4.7 «Ratio de mora y cobertura de la cartera atrasada» (PDF p. 27), https://www.smv.gob.pe/ConsultasP8/temp/Memoria%20Anual%202025%20.pdf"
+    },
+    "cartera_atrasada_2025_soles_mm": {
+      "valor": 355.5,
+      "origen": "real",
+      "fuente": "SMV · Memoria Anual 2025, §4.7 primer párrafo, https://www.smv.gob.pe/ConsultasP8/temp/Memoria%20Anual%202025%20.pdf"
+    },
+    "provisiones_2025_soles_mm": {
+      "valor": 534.2,
+      "origen": "real",
+      "fuente": "SMV · Memoria Anual 2025, §4.7 primer párrafo, https://www.smv.gob.pe/ConsultasP8/temp/Memoria%20Anual%202025%20.pdf"
+    },
+    "cobertura_cartera_atrasada_2025_pct": {
+      "valor": 150.23,
+      "origen": "real",
+      "fuente": "SMV · Memoria Anual 2025, §4.7 primer párrafo, https://www.smv.gob.pe/ConsultasP8/temp/Memoria%20Anual%202025%20.pdf"
+    },
+    "captaciones_2025_soles_mm": {
+      "valor": 8087,
+      "origen": "real",
+      "fuente": "SMV · Memoria Anual 2025, §4.2 «Evolución de las Captaciones», https://www.smv.gob.pe/ConsultasP8/temp/Memoria%20Anual%202025%20.pdf"
+    },
+    "oficinas_2025": {
+      "valor": 253,
+      "origen": "real",
+      "fuente": "SMV · Memoria Anual 2025, §2.4 «Nuestra red de oficinas» (PDF p. 14), https://www.smv.gob.pe/ConsultasP8/temp/Memoria%20Anual%202025%20.pdf"
+    },
+    "agencias_2025": {
+      "valor": 252,
+      "origen": "real",
+      "fuente": "SMV · Memoria Anual 2025, §2.4 «Nuestra red de oficinas» (PDF p. 14), https://www.smv.gob.pe/ConsultasP8/temp/Memoria%20Anual%202025%20.pdf"
+    },
+    "oficina_principal_2025": {
+      "valor": 1,
+      "origen": "real",
+      "fuente": "SMV · Memoria Anual 2025, §2.4 «Nuestra red de oficinas» (PDF p. 14), https://www.smv.gob.pe/ConsultasP8/temp/Memoria%20Anual%202025%20.pdf"
+    },
+    "regiones_atendidas_2025": {
+      "valor": 25,
+      "origen": "real",
+      "fuente": "SMV · Memoria Anual 2025, §2.4 «Nuestra red de oficinas» (PDF p. 14), https://www.smv.gob.pe/ConsultasP8/temp/Memoria%20Anual%202025%20.pdf"
+    },
+    "nuevas_agencias_2025": {
+      "valor": 16,
+      "origen": "real",
+      "fuente": "SMV · Memoria Anual 2025, §2.4 «Nuestra red de oficinas» (PDF p. 14), https://www.smv.gob.pe/ConsultasP8/temp/Memoria%20Anual%202025%20.pdf"
+    },
+    "ticket_promedio_soles": {
+      "valor": 14124,
+      "origen": "real",
+      "tipo": "derivado",
+      "calculo": "9393 * 1000000 / 665064 = 14123.95..., redondeado a S/ 14124",
+      "fuente": "SMV · Memoria Anual 2025, §4.1: colocaciones 9 393 MM y 665 064 deudores (ambos insumos reales)"
+    },
+    "mora_jun2026_pct": {
+      "valor": 4.44,
+      "origen": "real",
+      "fuente": "PCR · informe de clasificación al 30-jun-2026 (SMV), p. 8; comité 29-sep-2026, información no auditada, https://www.smv.gob.pe/ConsultasP8/temp/PCR%20jun%202026.pdf"
+    },
+    "huancayo_cmac_nov25_colocaciones_soles_mm": {
+      "valor": 9262,
+      "origen": "real",
+      "fuente": "Serie local real_cmac_nov25.csv, fila Huancayo (corte nov-2025); procedencia SBS citada en PCR, https://documents.bvl.com.pe/hhii/J40137/20260313194701/PCR32DIC322025.PDF"
+    },
+    "huancayo_cmac_nov25_mora_pct": {
+      "valor": 4.21,
+      "origen": "real",
+      "fuente": "Serie local real_cmac_nov25.csv, fila Huancayo (la mora más baja de las 11 CMAC en nov-2025)"
+    },
+    "huancayo_cmac_nov25_puesto_colocaciones": {
+      "valor": 2,
+      "origen": "real",
+      "tipo": "derivado",
+      "calculo": "Orden descendente de las 11 CMAC en nov-2025: Arequipa 10249 MM, Huancayo 9262 MM",
+      "fuente": "Serie local real_cmac_nov25.csv y PCR dic-2025 (BVL), https://documents.bvl.com.pe/hhii/J40137/20260313194701/PCR32DIC322025.PDF"
+    },
+    "serie_cmac_nov25_csv": {
+      "valor": "03_PowerBI/datos/real_cmac_nov25.csv",
+      "origen": "real",
+      "fuente": "Archivo versionado con las 11 CMAC: colocaciones (S/ MM) y mora (%) a nov-2025"
+    },
+    "definicion_cartera_atrasada_sbs": {
+      "valor": "Cartera Atrasada: créditos directos no cancelados ni amortizados en la fecha de vencimiento que se encuentran vencidos o en cobranza judicial (cuentas 1405 + 1406); indicador = cartera atrasada / créditos directos",
+      "origen": "real",
+      "fuente": "SBS · Glosario de Términos e Indicadores Financieros SF-0002, ítem I.9 y II.B.3, https://www.sbs.gob.pe/app/web_doc/Paginas/documentos.aspx?cod=SF-0002; Manual de Contabilidad SBS, Cap. IV, p. 259"
+    },
+    "umbrales_vencimiento_sbs_dias": {
+      "corporativos_grandes_medianas": {
+        "valor": 15,
+        "origen": "real",
+        "fuente": "SBS · Glosario SF-0002, ítem II.B.3: saldo total con atraso mayor a 15 días"
+      },
+      "pequena_y_microempresa": {
+        "valor": 30,
+        "origen": "real",
+        "fuente": "SBS · Glosario SF-0002, ítem II.B.3: saldo total con atraso mayor a 30 días"
+      },
+      "consumo_hipotecario_cuota": {
+        "valor": 30,
+        "origen": "real",
+        "fuente": "SBS · Glosario SF-0002, ítem II.B.3: cuota impaga si el atraso es mayor a 30 días"
+      },
+      "consumo_hipotecario_saldo_total": {
+        "valor": 90,
+        "origen": "real",
+        "fuente": "SBS · Glosario SF-0002, ítem II.B.3: saldo total si el atraso supera los 90 días"
+      },
+      "sobregiro_desde": {
+        "valor": 31,
+        "origen": "real",
+        "fuente": "SBS · Glosario SF-0002, ítem I «Créditos Vencidos», p. 6"
+      },
+      "origen": "real",
+      "fuente": "SBS · Glosario SF-0002, https://www.sbs.gob.pe/app/web_doc/Paginas/documentos.aspx?cod=SF-0002"
+    },
+    "cuentas_contables_situacion_credito": {
+      "valor": {
+        "1401": "Créditos Vigentes",
+        "1403": "Créditos Reestructurados",
+        "1404": "Créditos Refinanciados",
+        "1405": "Créditos Vencidos",
+        "1406": "En Cobranza Judicial"
+      },
+      "origen": "real",
+      "fuente": "SBS · Manual de Contabilidad para las Empresas del Sistema Financiero, Cap. IV, «Situación contable», p. 259, https://www.sbs.gob.pe/Portals/0/jer/REGUL_SISFIN_BFO/2020/junio/Capitulo%20IV.pdf"
+    },
+    "referencia_sbs_tasas_2025_no_verificada": {
+      "valor": "La tabla oficial de tasas activas por CMAC no fue legible (redirecciones/anti-bot); 12,49 % y promedio 16,79 % provienen de un artículo secundario y NO se usan como parámetro real",
+      "origen": "supuesto",
+      "justificacion": "El original no cargó; se documenta la referencia secundaria en FUENTES.md, sección 2, y se sustituye por el tarifario oficial V18 (filas reales de TEA)."
+    }
+  },
+  "meta_mora": {
+    "valor_pct": {
+      "valor": 4.0,
+      "origen": "supuesto",
+      "justificacion": "S-20: propuesta del grupo, rotulada como tal en PLAN_MAESTRO_CONSTRUCCION.md §1.3; no es una meta institucional de Caja Huancayo."
+    },
+    "comparador": "<=",
+    "texto": "≤ 4,0 %",
+    "es_meta_oficial_de_la_caja": false,
+    "referencia_real_pct": {
+      "valor": 4.44,
+      "origen": "real",
+      "fuente": "PCR · informe jun-2026 (SMV), p. 8, https://www.smv.gob.pe/ConsultasP8/temp/PCR%20jun%202026.pdf"
+    }
+  },
+  "productos": {
+    "mezcla_pct": {
+      "pequena_empresa": {
+        "valor": 63.76,
+        "origen": "real",
+        "fuente": "SMV · Memoria Anual 2025, §4.1 «Estructura por tipo de crédito», dic-2025: 63,76 % (S/ 5 989 MM)"
+      },
+      "consumo": {
+        "valor": 19.97,
+        "origen": "real",
+        "fuente": "SMV · Memoria Anual 2025, §4.1 «Estructura por tipo de crédito», dic-2025: 19,97 % (S/ 1 876 MM)"
+      },
+      "microempresa": {
+        "valor": 11.13,
+        "origen": "real",
+        "fuente": "SMV · Memoria Anual 2025, §4.1 «Estructura por tipo de crédito», dic-2025: 11,13 % (S/ 1 045 MM)"
+      },
+      "hipotecario": {
+        "valor": 4.35,
+        "origen": "real",
+        "fuente": "SMV · Memoria Anual 2025, §4.1 «Estructura por tipo de crédito», dic-2025: 4,35 % (S/ 409 MM)"
+      },
+      "medianas_empresas": {
+        "valor": 0.41,
+        "origen": "real",
+        "fuente": "SMV · Memoria Anual 2025, §4.1 «Estructura por tipo de crédito», dic-2025: 0,41 % (S/ 38 MM)"
+      },
+      "grandes_empresas": {
+        "valor": 0.38,
+        "origen": "real",
+        "fuente": "SMV · Memoria Anual 2025, §4.1 «Estructura por tipo de crédito», dic-2025: 0,38 % (S/ 36 MM)"
+      }
+    },
+    "suma_mezcla_pct": {
+      "valor": 100.0,
+      "origen": "real",
+      "tipo": "derivado",
+      "calculo": "63.76 + 19.97 + 11.13 + 4.35 + 0.41 + 0.38 = 100.00",
+      "fuente": "Los seis valores de productos.mezcla_pct, todos reales (Memoria Anual 2025 §4.1)"
+    },
+    "clientes_por_tipo_pct": {
+      "microempresa": {
+        "valor": 37.95,
+        "origen": "real",
+        "fuente": "SMV · Memoria Anual 2025, §4.1: clientes por tipo, dic-2025"
+      },
+      "consumo": {
+        "valor": 34.24,
+        "origen": "real",
+        "fuente": "SMV · Memoria Anual 2025, §4.1: clientes por tipo, dic-2025"
+      },
+      "pequena_empresa": {
+        "valor": 26.68,
+        "origen": "real",
+        "fuente": "SMV · Memoria Anual 2025, §4.1: clientes por tipo, dic-2025"
+      },
+      "otros": {
+        "valor": 1.12,
+        "origen": "real",
+        "fuente": "SMV · Memoria Anual 2025, §4.1: clientes por tipo, dic-2025 (hipotecarios, medianas y grandes)"
+      }
+    },
+    "remapeo_fuera_catalogo": {
+      "valor": "medianas_empresas + grandes_empresas -> pequena_empresa",
+      "origen": "supuesto",
+      "justificacion": "S-01: el plan §2 solo genera cuatro productos; el 0,79 % restante se reasigna al segmento empresarial más cercano en vez de descartarse."
+    },
+    "catalogo": [
+      {
+        "id": "pequena_empresa",
+        "nombre": "Pequeña empresa",
+        "en_catalogo_generador": true,
+        "moneda": "PEN",
+        "tea_anual_pct": {
+          "min": {
+            "valor": 26.82,
+            "origen": "real",
+            "fuente": "Caja Huancayo · Tarifario activo MN V18 (T-TAS-CMN-V18-20261101), p. 1, subproducto Empresarial con desgravamen, TEA mínima"
+          },
+          "max": {
+            "valor": 114.13,
+            "origen": "real",
+            "fuente": "Caja Huancayo · Tarifario activo MN V18 (T-TAS-CMN-V18-20261101), p. 1, TEA máxima con desgravamen"
+          }
+        },
+        "plazo_meses": {
+          "min": {
+            "valor": 1,
+            "origen": "supuesto",
+            "justificacion": "S-03: la ficha de Empresarial no publica plazos; se fija un mes como mínimo operativo."
+          },
+          "max": {
+            "valor": 60,
+            "origen": "supuesto",
+            "justificacion": "S-03: techo prudente igual al máximo confirmado para consumo; no hay plazo publicado para pequeña empresa."
+          }
+        },
+        "monto_soles": {
+          "min": {
+            "valor": 1000,
+            "origen": "supuesto",
+            "justificacion": "S-02: sin montos publicados; ticket mínimo de microfinanzas."
+          },
+          "max": {
+            "valor": 200000,
+            "origen": "supuesto",
+            "justificacion": "S-02: límite de prototipo por encima del ticket real de S/ 14 124."
+          }
+        }
+      },
+      {
+        "id": "microempresa",
+        "nombre": "Microempresa",
+        "en_catalogo_generador": true,
+        "moneda": "PEN",
+        "tea_anual_pct": {
+          "min": {
+            "valor": 40.92,
+            "origen": "real",
+            "fuente": "Caja Huancayo · Tarifario activo MN V18 (T-TAS-CMN-V18-20261101), p. 1, subproducto Micro Micro con desgravamen, TEA mínima"
+          },
+          "max": {
+            "valor": 114.13,
+            "origen": "real",
+            "fuente": "Caja Huancayo · Tarifario activo MN V18 (T-TAS-CMN-V18-20261101), p. 1, TEA máxima con desgravamen"
+          }
+        },
+        "plazo_meses": {
+          "min": {
+            "valor": 1,
+            "origen": "supuesto",
+            "justificacion": "S-05: sin plazo publicado; mínimo operativo de un mes."
+          },
+          "max": {
+            "valor": 36,
+            "origen": "supuesto",
+            "justificacion": "S-05: plazo corto coherente con microfinanciamiento y con la regla del plan §5.2 para frecuencias cortas."
+          }
+        },
+        "monto_soles": {
+          "min": {
+            "valor": 500,
+            "origen": "supuesto",
+            "justificacion": "S-04: sin montos publicados; ticket menudo típico de microcrédito."
+          },
+          "max": {
+            "valor": 30000,
+            "origen": "supuesto",
+            "justificacion": "S-04: por debajo del ticket promedio real de S/ 14 124 por ser el segmento con más clientes y menos saldo."
+          }
+        }
+      },
+      {
+        "id": "consumo",
+        "nombre": "Consumo",
+        "en_catalogo_generador": true,
+        "moneda": "PEN",
+        "tea_anual_pct": {
+          "min": {
+            "valor": 13.35,
+            "origen": "real",
+            "tipo": "derivado",
+            "calculo": "Mínima del bloque CRÉDITO DE CONSUMO (Convenio con desgravamen) en el tarifario V18",
+            "fuente": "Caja Huancayo · Tarifario activo MN V18 (T-TAS-CMN-V18-20261101), p. 1"
+          },
+          "max": {
+            "valor": 114.13,
+            "origen": "real",
+            "fuente": "Caja Huancayo · Tarifario activo MN V18 (T-TAS-CMN-V18-20261101), p. 1, bloque CRÉDITO DE CONSUMO"
+          }
+        },
+        "plazo_meses": {
+          "min": {
+            "valor": 1,
+            "origen": "supuesto",
+            "justificacion": "S-07: el mínimo no se publica; se fija un mes."
+          },
+          "max": {
+            "valor": 60,
+            "origen": "real",
+            "fuente": "Caja Huancayo · ficha Consumo (https://www.cajahuancayo.com.pe/PCM_ProdServicios/PCM_frmProCredito.aspx?cCodigo=46&id=PC002) y ficha Personales: «Plazo de pago hasta 60 meses»"
+          }
+        },
+        "monto_soles": {
+          "min": {
+            "valor": 500,
+            "origen": "supuesto",
+            "justificacion": "S-06: no hay mínimo publicado (salvo ingreso neto de S/ 900 en el subproducto Convenio)."
+          },
+          "max": {
+            "valor": 90000,
+            "origen": "real",
+            "fuente": "Caja Huancayo · ficha Consumo-CREDIHOGAR: «Monto de prestamos hasta S/90,000»"
+          }
+        }
+      },
+      {
+        "id": "hipotecario",
+        "nombre": "Hipotecario",
+        "en_catalogo_generador": true,
+        "moneda": "PEN",
+        "tea_anual_pct": {
+          "min": {
+            "valor": 9.90,
+            "origen": "real",
+            "tipo": "derivado",
+            "calculo": "Mínima del bloque CREDITO HIPOTECARIO (Mi Vivienda) en el tarifario V18",
+            "fuente": "Caja Huancayo · Tarifario activo MN V18 (T-TAS-CMN-V18-20261101), p. 2"
+          },
+          "max": {
+            "valor": 19.25,
+            "origen": "real",
+            "tipo": "derivado",
+            "calculo": "Máxima del bloque CREDITO HIPOTECARIO (Techo Propio) en el tarifario V18",
+            "fuente": "Caja Huancayo · Tarifario activo MN V18 (T-TAS-CMN-V18-20261101), p. 2"
+          }
+        },
+        "plazo_meses": {
+          "min": {
+            "valor": 12,
+            "origen": "supuesto",
+            "justificacion": "S-08: ni el tarifario ni las fichas publican plazos hipotecarios."
+          },
+          "max": {
+            "valor": 240,
+            "origen": "supuesto",
+            "justificacion": "S-08: plazo habitual de vivienda en el Perú, usado solo como límite del prototipo."
+          }
+        },
+        "monto_soles": {
+          "min": {
+            "valor": 20000,
+            "origen": "supuesto",
+            "justificacion": "S-09: sin montos publicados en fuentes consultadas."
+          },
+          "max": {
+            "valor": 500000,
+            "origen": "supuesto",
+            "justificacion": "S-09: límite de prototipo, no dato de mercado."
+          }
+        }
+      },
+      {
+        "id": "medianas_empresas",
+        "nombre": "Medianas empresas",
+        "en_catalogo_generador": false,
+        "nota": "Solo entra en la mezcla real; se remapea a pequena_empresa segun S-01."
+      },
+      {
+        "id": "grandes_empresas",
+        "nombre": "Grandes empresas",
+        "en_catalogo_generador": false,
+        "nota": "Solo entra en la mezcla real; se remapea a pequena_empresa segun S-01."
+      }
+    ]
+  },
+  "frecuencias": {
+    "permitidas_global": {
+      "valor": ["Mensual", "Quincenal", "Semanal", "Diaria"],
+      "origen": "real",
+      "fuente": "PLAN_MAESTRO_CONSTRUCCION.md §2, fila «Frecuencias» (decisión del grupo); compatible con el tarifario V18: «Según el cronograma de pagos a solicitud del cliente»"
+    },
+    "confirmado_por_fuente": {
+      "valor": ["Mensual"],
+      "origen": "real",
+      "fuente": "Caja Huancayo · ficha Consumo-CREDIHOGAR: «Periodicidad de pagos es mensual»"
+    },
+    "por_producto": {
+      "pequena_empresa": {
+        "valor": ["Mensual", "Quincenal", "Semanal", "Diaria"],
+        "origen": "supuesto",
+        "justificacion": "S-10: el tarifario no restringe la frecuencia; combinación definida por el grupo."
+      },
+      "microempresa": {
+        "valor": ["Mensual", "Quincenal", "Semanal", "Diaria"],
+        "origen": "supuesto",
+        "justificacion": "S-10: misma razón que pequeña empresa."
+      },
+      "consumo": {
+        "valor": ["Mensual", "Quincenal", "Semanal", "Diaria"],
+        "origen": "supuesto",
+        "justificacion": "S-10: solo «Mensual» está confirmado (CREDIHOGAR); el resto es decisión del grupo."
+      },
+      "hipotecario": {
+        "valor": ["Mensual", "Quincenal", "Semanal", "Diaria"],
+        "origen": "supuesto",
+        "justificacion": "S-10: no hay matriz publicada producto × frecuencia."
+      }
+    },
+    "plazos_cortos_meses": {
+      "Diaria": {
+        "valor": 3,
+        "origen": "supuesto",
+        "justificacion": "S-10: el plan §5.2 punto 9 exige plazos más cortos para frecuencias diarias, sin dar el valor."
+      },
+      "Semanal": {
+        "valor": 12,
+        "origen": "supuesto",
+        "justificacion": "S-10: misma razón que la frecuencia diaria, con un tope menos estricto."
+      }
+    }
+  },
+  "calibration": {
+    "pi_origen": {
+      "valor": 0.30,
+      "origen": "real",
+      "fuente": "UCI · South German Credit (id 522, DOI 10.24432/C5X89F, CC BY 4.0): 300 malos de 1 000 créditos; también en el cuaderno C2"
+    },
+    "pi_objetivo": {
+      "valor": 0.044,
+      "origen": "supuesto",
+      "justificacion": "S-16: parámetro ajustable del administrador; redondeo de la mora real 4,44 % de jun-2026 para que la simulación arranque cerca de la realidad. No es una tasa oficial."
+    },
+    "formula": "logit(p') = logit(p) + ln(pi_objetivo/(1-pi_objetivo)) - ln(pi_origen/(1-pi_origen))",
+    "formula_origen": {
+      "valor": "PLAN_MAESTRO_CONSTRUCCION.md §5.2 punto 4 (corrección de probabilidad a priori)"
+    },
+    "parametro_admin": true
+  },
+  "simulacion": {
+    "semilla": {
+      "valor": 40129,
+      "origen": "real",
+      "fuente": "PLAN_MAESTRO_CONSTRUCCION.md §5.1: semilla del cuaderno C2 (decisión documentada del grupo)"
+    },
+    "n_creditos_por_cliente": {
+      "min": {
+        "valor": 1,
+        "origen": "real",
+        "fuente": "PLAN_MAESTRO_CONSTRUCCION.md §5.2 punto 7: «clientes con 1 a 3 préstamos desde 2025»"
+      },
+      "max": {
+        "valor": 3,
+        "origen": "real",
+        "fuente": "PLAN_MAESTRO_CONSTRUCCION.md §5.2 punto 7: «clientes con 1 a 3 préstamos desde 2025»"
+      }
+    },
+    "region_por_defecto": {
+      "valor": "Junín",
+      "origen": "supuesto",
+      "justificacion": "S-11: el plan pide región supuesta; Junín es la sede de la Caja, sin distribución real de clientes publicada."
+    },
+    "ingresos_mensuales_soles": {
+      "min": {
+        "valor": 1500,
+        "origen": "supuesto",
+        "justificacion": "S-12: dato no público; piso superior al ingreso mínimo real de S/ 900 del subproducto Convenio."
+      },
+      "max": {
+        "valor": 12000,
+        "origen": "supuesto",
+        "justificacion": "S-12: dato no público; techo para que la cuota siga siendo asumible."
+      }
+    },
+    "egresos_ratio_ingresos": {
+      "min": {
+        "valor": 0.35,
+        "origen": "supuesto",
+        "justificacion": "S-12: sin datos de gastos de clientes; deja margen para el pago de cuotas."
+      },
+      "max": {
+        "valor": 0.65,
+        "origen": "supuesto",
+        "justificacion": "S-12: sin datos de gastos de clientes; define el escenario más ajustado."
+      }
+    },
+    "recarga_media_soles": {
+      "valor": 250,
+      "origen": "supuesto",
+      "justificacion": "S-12: recarga del cajero simulado; no existe dato público de recargas."
+    },
+    "distribucion_montos": {
+      "valor": "lognormal truncada entre el minimo y el maximo de productos.catalogo[].monto_soles, anclada al ticket real de S/ 14124",
+      "origen": "supuesto",
+      "justificacion": "S-13: el plan §5.2 punto 2 exige pasar del percentil UCI a soles; la forma de la distribución es decisión del prototipo."
+    },
+    "tasa_usada_en_cronograma": {
+      "valor": "punto medio de productos.catalogo[].tea_anual_pct (rango real del tarifario V18)",
+      "origen": "supuesto",
+      "justificacion": "S-14: el tarifario fija la TEA según perfil de riesgo al evaluar; no se publica la regla de reparto dentro del rango."
+    },
+    "tarifario_para_anios_2025_2026": {
+      "valor": "V18 (vigente desde 2026-11-01) aplicado a toda la serie simulada desde 2025-01-01",
+      "origen": "supuesto",
+      "justificacion": "S-15: no se localizó un tarifario 2025 con rangos completos; se usa el vigente en la fecha de consulta."
+    },
+    "atraso_corto_prob_por_frecuencia": {
+      "Mensual": {
+        "valor": 0.02,
+        "origen": "supuesto",
+        "justificacion": "S-17: el plan admite atrasos ocasionales sin dar probabilidades."
+      },
+      "Quincenal": {
+        "valor": 0.01,
+        "origen": "supuesto",
+        "justificacion": "S-17: menor probabilidad al acortar el periodo entre cuotas."
+      },
+      "Semanal": {
+        "valor": 0.005,
+        "origen": "supuesto",
+        "justificacion": "S-17: misma lógica que la frecuencia quincenal."
+      },
+      "Diaria": {
+        "valor": 0.002,
+        "origen": "supuesto",
+        "justificacion": "S-17: misma lógica; evita inflar la mora con atrasos de un día."
+      }
+    },
+    "recordatorio_reduce_prob_imago_pct": {
+      "valor": 15.0,
+      "origen": "supuesto",
+      "justificacion": "S-18: efectividad no publicada; valor moderado para que la comparación antes/después sea visible sin presentarla como resultado real."
+    },
+    "definicion_mora_simulada": {
+      "valor": "ratio = saldo de cuotas vencidas / saldo total de colocaciones simuladas; toda cuota no pagada en su fecha se marca vencida desde el día 1; sin cobranza judicial ni separacion de reestructurados/refinanciados",
+      "origen": "supuesto",
+      "justificacion": "S-19: simplificación declarada de la definición SBS (cartera atrasada = cuentas 1405 + 1406, con umbrales de 15/30/90 días). Ver FUENTES.md sección 3."
+    }
+  },
+  "fecha_inicio": {
+    "valor": "2025-01-01",
+    "origen": "supuesto",
+    "justificacion": "Decisión del grupo registrada en PLAN_MAESTRO_CONSTRUCCION.md §2, fila «Fechas»; no es un dato externo verificable."
+  },
+  "zona_horaria": {
+    "valor": "America/Lima",
+    "origen": "supuesto",
+    "justificacion": "Decisión del grupo registrada en PLAN_MAESTRO_CONSTRUCCION.md §2, fila «Fechas»; no es un dato externo verificable."
+  }
+}

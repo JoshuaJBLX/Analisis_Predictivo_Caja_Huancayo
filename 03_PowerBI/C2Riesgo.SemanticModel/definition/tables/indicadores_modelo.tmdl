@@ -1,0 +1,51 @@
+table indicadores_modelo
+	lineageTag: 41af4afd-4fb4-55d0-532d-73bf52358b26
+
+	measure 'AUC prueba' = CALCULATE(MAX(indicadores_modelo[valor]), indicadores_modelo[indicador] = "AUC prueba")
+		formatString: 0.00
+		lineageTag: 54f2840c-1f5f-e90c-c340-3f31edda575c
+
+	measure 'AUC validación' = CALCULATE(MAX(indicadores_modelo[valor]), indicadores_modelo[indicador] = "AUC validación cruzada")
+		formatString: 0.00
+		lineageTag: d035fd93-22e0-63f1-9a67-be84f412bc85
+
+	measure 'Ahorro de costo' = CALCULATE(MAX(indicadores_modelo[valor]), indicadores_modelo[indicador] = "Ahorro de costo vs aprobar a todos")
+		formatString: 0%
+		lineageTag: 85d68797-e413-4c8b-f3e4-a62dd1f5aa1f
+
+	measure 'AUC en prueba (300 créditos)' = FORMAT([AUC prueba], "0.00")
+		lineageTag: bfa42040-91c4-dff4-c91f-b9d83ede373a
+
+	measure 'AUC en validación cruzada' = FORMAT([AUC validación], "0.00")
+		lineageTag: 8dfa1fbf-d30d-058d-cba6-ac4804607318
+
+	measure 'Menos costo vs aprobar a todos' = FORMAT([Ahorro de costo], "0%")
+		lineageTag: 04d853cf-5fad-9843-dc21-5b7ab71f3719
+
+	column indicador
+		dataType: string
+		lineageTag: 1f121e96-7c49-424d-95b2-1b144ed555fe
+		summarizeBy: none
+		sourceColumn: indicador
+
+		annotation SummarizationSetBy = User
+
+	column valor
+		dataType: double
+		lineageTag: b10c0953-d92e-6fa7-f218-b9d13b6a279e
+		summarizeBy: none
+		sourceColumn: valor
+
+		annotation SummarizationSetBy = User
+
+	partition indicadores_modelo = m
+		mode: import
+		source =
+				let
+				    Origen = Csv.Document(File.Contents(RutaDatos & "indicadores_modelo.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Encabezados = Table.PromoteHeaders(Origen, [PromoteAllScalars=true]),
+				    Tipos = Table.TransformColumnTypes(Encabezados, {{"indicador", type text}, {"valor", type number}}, "en-US")
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

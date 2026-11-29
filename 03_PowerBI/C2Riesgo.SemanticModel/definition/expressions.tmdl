@@ -1,0 +1,4 @@
+expression RutaDatos = "D:\ESCRITORIO\1. UNIVERSIDAD\2026-2\07 - Inteligencia de Negocios (NRC 40129)\Semana 13 (09-15 nov)\Material\C2_CajaHuancayo\03_PowerBI\datos\" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 5631c884-1539-e3f9-4b4d-c8e15eabf420
+
+	annotation PBI_ResultType = Text

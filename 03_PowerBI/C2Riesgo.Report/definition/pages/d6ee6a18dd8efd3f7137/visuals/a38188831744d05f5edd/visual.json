@@ -1,0 +1,38 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.12.0/schema.json",
+  "name": "a38188831744d05f5edd",
+  "position": {
+    "x": 20,
+    "y": 694,
+    "z": 27,
+    "height": 22,
+    "width": 1240,
+    "tabOrder": 27
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "Datos: South German Credit, UCI ML Repository (DOI 10.24432/C5X89F), 1 000 créditos 1973-1975 en marcos alemanes (DM). Se usan como referencia porque la Caja no publica datos de clientes.",
+                    "textStyle": {
+                      "fontFamily": "Segoe UI",
+                      "fontSize": "8pt",
+                      "color": "#6B7280"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

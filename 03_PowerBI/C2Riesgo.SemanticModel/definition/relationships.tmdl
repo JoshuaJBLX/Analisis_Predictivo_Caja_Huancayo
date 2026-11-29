@@ -1,0 +1,19 @@
+relationship fb367c9e-4ca2-1c31-2386-ce07bc03889c
+	fromColumn: fact_creditos.banda_riesgo
+	toColumn: dim_banda.banda_riesgo
+
+relationship 44d85d18-ae58-c2a6-f0fe-78e3d5f13caf
+	fromColumn: fact_creditos.segmento
+	toColumn: dim_segmento.segmento
+
+relationship 6ce0cdcc-05a0-dad9-5d82-53a3b04531a2
+	fromColumn: fact_creditos.estado_cuenta
+	toColumn: dim_estado_cuenta.estado_cuenta
+
+relationship 50972335-fa11-9a38-361e-c83d6df96ad7
+	fromColumn: fact_creditos.historial_crediticio
+	toColumn: dim_historial.historial_crediticio
+
+relationship 189ef6ce-9b48-1866-0694-41c3fad833b7
+	fromColumn: fact_creditos.ahorro
+	toColumn: dim_ahorro.ahorro

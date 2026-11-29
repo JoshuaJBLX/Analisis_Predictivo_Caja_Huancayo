@@ -1,0 +1,31 @@
+table dim_estado_cuenta
+	lineageTag: 2fe882df-9134-5547-38e1-f6ad1853efd4
+
+	column estado_cuenta
+		dataType: string
+		lineageTag: 4dc2ac3f-ab20-0760-9bef-5b92ca2984c0
+		summarizeBy: none
+		sourceColumn: estado_cuenta
+		sortByColumn: orden
+
+		annotation SummarizationSetBy = User
+
+	column orden
+		dataType: int64
+		lineageTag: c572e91e-3a38-8737-20c6-aec2ca69f237
+		summarizeBy: none
+		sourceColumn: orden
+
+		annotation SummarizationSetBy = User
+
+	partition dim_estado_cuenta = m
+		mode: import
+		source =
+				let
+				    Origen = Csv.Document(File.Contents(RutaDatos & "dim_estado_cuenta.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Encabezados = Table.PromoteHeaders(Origen, [PromoteAllScalars=true]),
+				    Tipos = Table.TransformColumnTypes(Encabezados, {{"estado_cuenta", type text}, {"orden", Int64.Type}}, "en-US")
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

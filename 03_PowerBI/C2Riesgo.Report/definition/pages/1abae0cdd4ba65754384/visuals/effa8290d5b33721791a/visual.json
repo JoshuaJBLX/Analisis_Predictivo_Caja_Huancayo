@@ -1,0 +1,38 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.12.0/schema.json",
+  "name": "effa8290d5b33721791a",
+  "position": {
+    "x": 20,
+    "y": 694,
+    "z": 48,
+    "height": 22,
+    "width": 1240,
+    "tabOrder": 48
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "K-Means de scikit-learn (n_init = 10, semilla 40129). Los nombres de los segmentos se asignaron según su perfil y su tasa de mal pago.",
+                    "textStyle": {
+                      "fontFamily": "Segoe UI",
+                      "fontSize": "8pt",
+                      "color": "#6B7280"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

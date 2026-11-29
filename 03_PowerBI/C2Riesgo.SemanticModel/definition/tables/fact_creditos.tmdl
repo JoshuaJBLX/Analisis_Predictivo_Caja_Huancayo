@@ -1,0 +1,326 @@
+table fact_creditos
+	lineageTag: a8657a0a-9854-18b3-5f44-04da9d169a65
+
+	measure 'Créditos' = COUNTROWS(fact_creditos)
+		formatString: #,##0
+		lineageTag: 5870e9a5-0bfc-5f63-8a10-7be8100790f2
+
+	measure 'Malos pagadores' = SUM(fact_creditos[mal_pagador])
+		formatString: #,##0
+		lineageTag: dbd5ce45-6867-90f6-525c-8fed70023532
+
+	measure 'Tasa de mal pago' = DIVIDE([Malos pagadores], [Créditos])
+		formatString: 0.0%
+		lineageTag: 04d1cc51-1f17-9f25-44f3-3bbaf99b52a6
+
+	measure 'Monto mediano' = MEDIAN(fact_creditos[monto_dm])
+		formatString: #,##0
+		lineageTag: bb9a2272-9f46-5e5b-3cc1-b86c36daabb0
+
+	measure 'Monto promedio' = AVERAGE(fact_creditos[monto_dm])
+		formatString: #,##0
+		lineageTag: 2eba8774-858b-427f-9804-ffa5b82c4a7e
+
+	measure 'Plazo promedio' = AVERAGE(fact_creditos[plazo_meses])
+		formatString: 0.0
+		lineageTag: c11bf0d1-4ced-d345-1b6c-b9167885e665
+
+	measure 'Edad promedio' = AVERAGE(fact_creditos[edad])
+		formatString: 0.0
+		lineageTag: 75d25455-4d04-5653-5dcf-4c9ee9eba5e8
+
+	measure 'Probabilidad media' = AVERAGE(fact_creditos[prob_mal_pago])
+		formatString: 0.0%
+		lineageTag: a7dc3ab2-9aeb-39bb-e12f-3daf223bc6ff
+
+	measure '% de solicitudes' = DIVIDE([Créditos], CALCULATE([Créditos], ALL(fact_creditos)))
+		formatString: 0.0%
+		lineageTag: 1fe220d6-5f4f-0452-5704-2813f0089765
+
+	measure 'N.° de créditos' = FORMAT([Créditos], "#,##0")
+		lineageTag: 9402b224-0a54-cbb2-3695-af7852b90529
+
+	measure 'Mal pago (%)' = FORMAT([Tasa de mal pago], "0.0%")
+		lineageTag: 8e03aefa-de1d-5ea5-7f14-d5c125b8dd50
+
+	measure 'Mediana (DM)' = FORMAT([Monto mediano], "#,##0")
+		lineageTag: 5bd9df47-5c8f-7a15-1e12-f0e756dc2dbf
+
+	measure 'Plazo (meses)' = FORMAT([Plazo promedio], "0.0")
+		lineageTag: faeb9600-73d0-7e4c-c47d-31d80ddc953d
+
+	measure 'Malos pagadores en la muestra' = FORMAT([Malos pagadores], "#,##0")
+		lineageTag: 8a209138-e6a2-4d7b-62bd-f6ce02de8797
+
+	column id_credito
+		dataType: int64
+		lineageTag: f766bb5a-3355-2e7a-1ba4-b10105c6263f
+		summarizeBy: none
+		sourceColumn: id_credito
+
+		annotation SummarizationSetBy = User
+
+	column conjunto
+		dataType: string
+		lineageTag: 3fddf743-9cb5-f22a-a6aa-41ec66291d52
+		summarizeBy: none
+		sourceColumn: conjunto
+
+		annotation SummarizationSetBy = User
+
+	column estado_cuenta
+		dataType: string
+		lineageTag: bdd35632-6939-c1b5-b34c-4ef2c117f840
+		summarizeBy: none
+		sourceColumn: estado_cuenta
+
+		annotation SummarizationSetBy = User
+
+	column historial_crediticio
+		dataType: string
+		lineageTag: b6b65cb8-c80a-58f0-81d0-a6b68f7bc3c2
+		summarizeBy: none
+		sourceColumn: historial_crediticio
+
+		annotation SummarizationSetBy = User
+
+	column proposito
+		dataType: string
+		lineageTag: 607561f3-e734-45bb-bd65-6695642978df
+		summarizeBy: none
+		sourceColumn: proposito
+
+		annotation SummarizationSetBy = User
+
+	column ahorro
+		dataType: string
+		lineageTag: 993d7d42-c6f1-12f2-f9d8-8124d1de6c6b
+		summarizeBy: none
+		sourceColumn: ahorro
+
+		annotation SummarizationSetBy = User
+
+	column antiguedad_empleo
+		dataType: string
+		lineageTag: b1be8e99-4541-e1cf-1442-9cc72d483039
+		summarizeBy: none
+		sourceColumn: antiguedad_empleo
+
+		annotation SummarizationSetBy = User
+
+	column cuota_sobre_ingreso
+		dataType: string
+		lineageTag: 683fdbe4-493a-2e01-cfbb-b9a69122b552
+		summarizeBy: none
+		sourceColumn: cuota_sobre_ingreso
+
+		annotation SummarizationSetBy = User
+
+	column otros_deudores
+		dataType: string
+		lineageTag: cc618632-2ed9-7550-c081-f10aed4a53ad
+		summarizeBy: none
+		sourceColumn: otros_deudores
+
+		annotation SummarizationSetBy = User
+
+	column anios_residencia
+		dataType: string
+		lineageTag: ec290fa1-e47f-aaaf-ed00-8e240a9913d4
+		summarizeBy: none
+		sourceColumn: anios_residencia
+
+		annotation SummarizationSetBy = User
+
+	column patrimonio
+		dataType: string
+		lineageTag: cd52721f-6a5b-e7a3-b70e-92b9b1b41c03
+		summarizeBy: none
+		sourceColumn: patrimonio
+
+		annotation SummarizationSetBy = User
+
+	column otros_planes_pago
+		dataType: string
+		lineageTag: 88145e08-d915-431e-4936-07c0d054dbe8
+		summarizeBy: none
+		sourceColumn: otros_planes_pago
+
+		annotation SummarizationSetBy = User
+
+	column vivienda
+		dataType: string
+		lineageTag: 73d2a35b-05c2-1e48-be2c-bce6df21edf1
+		summarizeBy: none
+		sourceColumn: vivienda
+
+		annotation SummarizationSetBy = User
+
+	column n_creditos_banco
+		dataType: string
+		lineageTag: 08bdca12-f64c-2f0d-da80-5d02a8292dd2
+		summarizeBy: none
+		sourceColumn: n_creditos_banco
+
+		annotation SummarizationSetBy = User
+
+	column tipo_empleo
+		dataType: string
+		lineageTag: 739bb572-df5f-eb7d-883f-33460f7824b5
+		summarizeBy: none
+		sourceColumn: tipo_empleo
+
+		annotation SummarizationSetBy = User
+
+	column dependientes
+		dataType: string
+		lineageTag: 4a226e5b-8a2e-5d17-d89a-58a8a0c5d3c5
+		summarizeBy: none
+		sourceColumn: dependientes
+
+		annotation SummarizationSetBy = User
+
+	column telefono
+		dataType: string
+		lineageTag: de699f56-3a46-55a4-d52d-311258136f1a
+		summarizeBy: none
+		sourceColumn: telefono
+
+		annotation SummarizationSetBy = User
+
+	column plazo_meses
+		dataType: int64
+		lineageTag: 8de6614f-5b49-9d16-1767-1ad03ed3ab25
+		summarizeBy: none
+		sourceColumn: plazo_meses
+
+		annotation SummarizationSetBy = User
+
+	column monto_dm
+		dataType: int64
+		formatString: #,##0
+		lineageTag: 9e538b0a-b128-f3db-4722-5eb030b3a080
+		summarizeBy: none
+		sourceColumn: monto_dm
+
+		annotation SummarizationSetBy = User
+
+	column edad
+		dataType: int64
+		lineageTag: 87d335b9-502e-5919-812a-88323d31e02e
+		summarizeBy: none
+		sourceColumn: edad
+
+		annotation SummarizationSetBy = User
+
+	column rango_monto
+		dataType: string
+		lineageTag: 6e41a1d3-e1b4-bf2f-44b4-2f5bcf16cbdc
+		summarizeBy: none
+		sourceColumn: rango_monto
+		sortByColumn: orden_rango_monto
+
+		annotation SummarizationSetBy = User
+
+	column rango_plazo
+		dataType: string
+		lineageTag: 96f1c943-5ba4-4535-0251-b2ae346f3df3
+		summarizeBy: none
+		sourceColumn: rango_plazo
+		sortByColumn: orden_rango_plazo
+
+		annotation SummarizationSetBy = User
+
+	column rango_edad
+		dataType: string
+		lineageTag: cb7a01f1-1136-f405-526e-55eca7662276
+		summarizeBy: none
+		sourceColumn: rango_edad
+		sortByColumn: orden_rango_edad
+
+		annotation SummarizationSetBy = User
+
+	column orden_rango_monto
+		dataType: int64
+		lineageTag: de0b10b4-5233-343e-c472-25cef2fa10eb
+		summarizeBy: none
+		sourceColumn: orden_rango_monto
+
+		annotation SummarizationSetBy = User
+
+	column orden_rango_plazo
+		dataType: int64
+		lineageTag: e65371eb-19e0-7d46-4da4-91f4082ac18a
+		summarizeBy: none
+		sourceColumn: orden_rango_plazo
+
+		annotation SummarizationSetBy = User
+
+	column orden_rango_edad
+		dataType: int64
+		lineageTag: ba1805a5-87fb-8c27-cd72-de114929de39
+		summarizeBy: none
+		sourceColumn: orden_rango_edad
+
+		annotation SummarizationSetBy = User
+
+	column mal_pagador
+		dataType: int64
+		lineageTag: 0831afd9-5bd6-0e92-ae68-072c865b7ec6
+		summarizeBy: none
+		sourceColumn: mal_pagador
+
+		annotation SummarizationSetBy = User
+
+	column tipo_pagador
+		dataType: string
+		lineageTag: 3132bde8-46a9-2bb8-333e-34747966e0a6
+		summarizeBy: none
+		sourceColumn: tipo_pagador
+
+		annotation SummarizationSetBy = User
+
+	column prob_mal_pago
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 84e62ac6-e9aa-0e24-e28f-ee3b49cce60d
+		summarizeBy: none
+		sourceColumn: prob_mal_pago
+
+		annotation SummarizationSetBy = User
+
+	column banda_riesgo
+		dataType: string
+		lineageTag: 342b6f96-2dbe-e3ee-f212-6dc7edc7b177
+		summarizeBy: none
+		sourceColumn: banda_riesgo
+
+		annotation SummarizationSetBy = User
+
+	column prediccion
+		dataType: string
+		lineageTag: d69b188b-d3a0-27ed-e3ef-4482afa9f177
+		summarizeBy: none
+		sourceColumn: prediccion
+
+		annotation SummarizationSetBy = User
+
+	column segmento
+		dataType: string
+		lineageTag: 94f74191-ddc2-ed49-4ade-b7e57b6340db
+		summarizeBy: none
+		sourceColumn: segmento
+
+		annotation SummarizationSetBy = User
+
+	partition fact_creditos = m
+		mode: import
+		source =
+				let
+				    Origen = Csv.Document(File.Contents(RutaDatos & "fact_creditos.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Encabezados = Table.PromoteHeaders(Origen, [PromoteAllScalars=true]),
+				    Tipos = Table.TransformColumnTypes(Encabezados, {{"id_credito", Int64.Type}, {"conjunto", type text}, {"estado_cuenta", type text}, {"historial_crediticio", type text}, {"proposito", type text}, {"ahorro", type text}, {"antiguedad_empleo", type text}, {"cuota_sobre_ingreso", type text}, {"otros_deudores", type text}, {"anios_residencia", type text}, {"patrimonio", type text}, {"otros_planes_pago", type text}, {"vivienda", type text}, {"n_creditos_banco", type text}, {"tipo_empleo", type text}, {"dependientes", type text}, {"telefono", type text}, {"plazo_meses", Int64.Type}, {"monto_dm", Int64.Type}, {"edad", Int64.Type}, {"rango_monto", type text}, {"rango_plazo", type text}, {"rango_edad", type text}, {"orden_rango_monto", Int64.Type}, {"orden_rango_plazo", Int64.Type}, {"orden_rango_edad", Int64.Type}, {"mal_pagador", Int64.Type}, {"tipo_pagador", type text}, {"prob_mal_pago", type number}, {"banda_riesgo", type text}, {"prediccion", type text}, {"segmento", type text}}, "en-US")
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

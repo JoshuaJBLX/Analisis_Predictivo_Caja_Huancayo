@@ -1,0 +1,485 @@
+{
+  "version": 1,
+  "fuente": "02_Colab/C2_CajaHuancayo_RiesgoCrediticio.ipynb",
+  "semilla": 40129,
+  "dataset": "South German Credit (UCI), 1000 créditos (ver tasa_general_mal_pago)",
+  "tasa_general_mal_pago": 0.3,
+  "n_entrenamiento": 700,
+  "n_prueba": 300,
+  "costos": {
+    "FN": 5,
+    "FP": 1,
+    "definicion": "FN = aprobar a un mal pagador; FP = marcar como riesgo a un buen pagador"
+  },
+  "oficiales": {
+    "auc_cv_media": 0.8038872691933916,
+    "auc_cv_desv": 0.03723005307482336,
+    "auc_cv_pliegues": [
+      0.8527696793002915,
+      0.7453838678328474,
+      0.8097667638483964,
+      0.8289601554907677,
+      0.782555879494655
+    ],
+    "auc_prueba": 0.7307407407407408,
+    "umbral": 0.15,
+    "matriz_confusion": {
+      "umbral": 0.15,
+      "exactitud": 0.5966666666666667,
+      "precision": 0.4114285714285714,
+      "recall": 0.8,
+      "f1": 0.5433962264150943,
+      "VN": 107,
+      "FP": 103,
+      "FN": 18,
+      "VP": 72,
+      "costo": 193
+    },
+    "metricas_umbral_0_5": {
+      "umbral": 0.5,
+      "exactitud": 0.7133333333333334,
+      "precision": 0.5238095238095238,
+      "recall": 0.4888888888888889,
+      "f1": 0.5057471264367817,
+      "VN": 170,
+      "FP": 40,
+      "FN": 46,
+      "VP": 44,
+      "costo": 270
+    },
+    "costo_aprobar_a_todos": 450,
+    "ahorro_costo_vs_aprobar_todos": 0.5711111111111111,
+    "bandas": {
+      "Bajo": {
+        "creditos": 415,
+        "tasa_real_mal_pago": 0.108,
+        "prob_media": 0.069
+      },
+      "Medio": {
+        "creditos": 332,
+        "tasa_real_mal_pago": 0.31,
+        "prob_media": 0.292
+      },
+      "Alto": {
+        "creditos": 253,
+        "tasa_real_mal_pago": 0.601,
+        "prob_media": 0.702
+      }
+    },
+    "kmeans": {
+      "creditos_por_segmento": {
+        "S1 · Créditos grandes y largos": 287,
+        "S2 · Jóvenes con créditos pequeños": 516,
+        "S3 · Adultos con créditos pequeños": 197
+      },
+      "tasa_mal_pago_por_segmento": {
+        "S1 · Créditos grandes y largos": 0.4,
+        "S2 · Jóvenes con créditos pequeños": 0.28,
+        "S3 · Adultos con créditos pequeños": 0.2
+      },
+      "inercia_wcss": 1360.5168815625318,
+      "silueta_k3": 0.34914589918650535
+    },
+    "verificacion": {
+      "auc_cv_media": 0.804,
+      "auc_cv_desv": 0.037,
+      "auc_prueba": 0.731,
+      "umbral": 0.15,
+      "matriz_confusion": {
+        "VN": 107,
+        "FP": 103,
+        "FN": 18,
+        "VP": 72
+      },
+      "bandas_creditos": [
+        415,
+        332,
+        253
+      ],
+      "bandas_tasa_mal_pago_pct": [
+        10.8,
+        31.0,
+        60.1
+      ],
+      "segmentos_creditos": [
+        287,
+        516,
+        197
+      ]
+    }
+  },
+  "comparacion_algoritmos": [
+    {
+      "modelo": "Regresión logística",
+      "hiperparametros": {
+        "penalty": "l2",
+        "C": 1.0,
+        "solver": "lbfgs",
+        "max_iter": 3000,
+        "class_weight": null
+      },
+      "auc_cv_media": 0.8038872691933916,
+      "auc_cv_desv": 0.03723005307482336,
+      "auc_cv_pliegues": [
+        0.8527696793002915,
+        0.7453838678328474,
+        0.8097667638483964,
+        0.8289601554907677,
+        0.782555879494655
+      ],
+      "auc_prueba": 0.7307407407407408,
+      "umbral_elegido_entrenamiento": 0.15,
+      "costo_cv_en_umbral": 362,
+      "costo_cv_por_umbral": [
+        402,
+        384,
+        362,
+        368,
+        389,
+        421,
+        501,
+        512,
+        545,
+        571,
+        619,
+        656,
+        701,
+        738,
+        829,
+        878,
+        943,
+        977,
+        1021
+      ],
+      "umbral": 0.15,
+      "exactitud": 0.5966666666666667,
+      "precision": 0.4114285714285714,
+      "recall": 0.8,
+      "f1": 0.5433962264150943,
+      "VN": 107,
+      "FP": 103,
+      "FN": 18,
+      "VP": 72,
+      "costo": 193
+    },
+    {
+      "modelo": "Árbol de decisión",
+      "hiperparametros": {
+        "criterion": "gini",
+        "max_depth": null,
+        "min_samples_leaf": 1,
+        "random_state": 40129,
+        "class_weight": null
+      },
+      "auc_cv_media": 0.5972789115646258,
+      "auc_cv_desv": 0.03489338395437323,
+      "auc_cv_pliegues": [
+        0.6479591836734694,
+        0.576530612244898,
+        0.6105442176870748,
+        0.6071428571428571,
+        0.5442176870748299
+      ],
+      "auc_prueba": 0.5873015873015873,
+      "umbral_elegido_entrenamiento": 0.05,
+      "costo_cv_en_umbral": 696,
+      "costo_cv_por_umbral": [
+        696,
+        696,
+        696,
+        696,
+        696,
+        696,
+        696,
+        696,
+        696,
+        696,
+        696,
+        696,
+        696,
+        696,
+        696,
+        696,
+        696,
+        696,
+        696
+      ],
+      "umbral": 0.05,
+      "exactitud": 0.6266666666666667,
+      "precision": 0.4,
+      "recall": 0.4888888888888889,
+      "f1": 0.44,
+      "VN": 144,
+      "FP": 66,
+      "FN": 46,
+      "VP": 44,
+      "costo": 296
+    },
+    {
+      "modelo": "Random Forest",
+      "hiperparametros": {
+        "n_estimators": 300,
+        "criterion": "gini",
+        "max_depth": null,
+        "min_samples_leaf": 1,
+        "random_state": 40129,
+        "class_weight": null,
+        "n_jobs": -1
+      },
+      "auc_cv_media": 0.7989310009718171,
+      "auc_cv_desv": 0.04859884531162213,
+      "auc_cv_pliegues": [
+        0.8536200194363459,
+        0.7427113702623906,
+        0.8548347910592808,
+        0.7947035957240037,
+        0.7487852283770652
+      ],
+      "auc_prueba": 0.7313492063492064,
+      "umbral_elegido_entrenamiento": 0.3,
+      "costo_cv_en_umbral": 390,
+      "costo_cv_por_umbral": [
+        459,
+        439,
+        413,
+        393,
+        407,
+        390,
+        425,
+        492,
+        513,
+        615,
+        716,
+        822,
+        902,
+        954,
+        1006,
+        1020,
+        1050,
+        1050,
+        1050
+      ],
+      "umbral": 0.3,
+      "exactitud": 0.6433333333333333,
+      "precision": 0.4444444444444444,
+      "recall": 0.7555555555555555,
+      "f1": 0.5596707818930041,
+      "VN": 125,
+      "FP": 85,
+      "FN": 22,
+      "VP": 68,
+      "costo": 195
+    },
+    {
+      "modelo": "Gradient Boosting",
+      "hiperparametros": {
+        "n_estimators": 100,
+        "learning_rate": 0.1,
+        "max_depth": 3,
+        "subsample": 1.0,
+        "random_state": 40129
+      },
+      "auc_cv_media": 0.7867832847424683,
+      "auc_cv_desv": 0.034647228903261676,
+      "auc_cv_pliegues": [
+        0.8265306122448979,
+        0.7521865889212828,
+        0.825801749271137,
+        0.7837706511175899,
+        0.7456268221574344
+      ],
+      "auc_prueba": 0.75,
+      "umbral_elegido_entrenamiento": 0.2,
+      "costo_cv_en_umbral": 387,
+      "costo_cv_por_umbral": [
+        456,
+        412,
+        393,
+        387,
+        416,
+        435,
+        477,
+        520,
+        544,
+        575,
+        588,
+        625,
+        695,
+        754,
+        818,
+        874,
+        939,
+        1006,
+        1030
+      ],
+      "umbral": 0.2,
+      "exactitud": 0.6366666666666667,
+      "precision": 0.44171779141104295,
+      "recall": 0.8,
+      "f1": 0.5691699604743083,
+      "VN": 119,
+      "FP": 91,
+      "FN": 18,
+      "VP": 72,
+      "costo": 181
+    }
+  ],
+  "hiperparametros": {
+    "preprocesamiento": {
+      "categoricas": "OneHotEncoder(handle_unknown=\"ignore\")",
+      "numericas": "StandardScaler()"
+    },
+    "validacion": {
+      "split": "70/30 estratificado",
+      "random_state": 40129,
+      "cv": "StratifiedKFold(5, shuffle=True, random_state=40129)"
+    },
+    "modelos": {
+      "Regresión logística": {
+        "penalty": "l2",
+        "C": 1.0,
+        "solver": "lbfgs",
+        "max_iter": 3000,
+        "class_weight": null
+      },
+      "Árbol de decisión": {
+        "criterion": "gini",
+        "max_depth": null,
+        "min_samples_leaf": 1,
+        "random_state": 40129,
+        "class_weight": null
+      },
+      "Random Forest": {
+        "n_estimators": 300,
+        "criterion": "gini",
+        "max_depth": null,
+        "min_samples_leaf": 1,
+        "random_state": 40129,
+        "class_weight": null,
+        "n_jobs": -1
+      },
+      "Gradient Boosting": {
+        "n_estimators": 100,
+        "learning_rate": 0.1,
+        "max_depth": 3,
+        "subsample": 1.0,
+        "random_state": 40129
+      }
+    },
+    "kmeans": {
+      "n_clusters": 3,
+      "n_init": 10,
+      "init": "k-means++",
+      "max_iter": 300,
+      "random_state": 40129,
+      "features": [
+        "plazo_meses",
+        "log(monto_dm)",
+        "edad"
+      ],
+      "standardScaler": true
+    }
+  },
+  "busqueda_C_class_weight": [
+    {
+      "C": 0.1,
+      "class_weight": "None",
+      "auc_cv_media": 0.8087949465500486,
+      "auc_cv_desv": 0.04469223880752909,
+      "umbral_costo_cv": 0.2,
+      "costo_cv_min": 349,
+      "configuracion_c2": false
+    },
+    {
+      "C": 0.1,
+      "class_weight": "balanced",
+      "auc_cv_media": 0.8080660835762877,
+      "auc_cv_desv": 0.043755527510997747,
+      "umbral_costo_cv": 0.35,
+      "costo_cv_min": 346,
+      "configuracion_c2": false
+    },
+    {
+      "C": 1.0,
+      "class_weight": "None",
+      "auc_cv_media": 0.8038872691933916,
+      "auc_cv_desv": 0.03723005307482336,
+      "umbral_costo_cv": 0.15,
+      "costo_cv_min": 362,
+      "configuracion_c2": true
+    },
+    {
+      "C": 1.0,
+      "class_weight": "balanced",
+      "auc_cv_media": 0.8006802721088435,
+      "auc_cv_desv": 0.03707887364319725,
+      "umbral_costo_cv": 0.35,
+      "costo_cv_min": 356,
+      "configuracion_c2": false
+    },
+    {
+      "C": 10.0,
+      "class_weight": "None",
+      "auc_cv_media": 0.8005830903790088,
+      "auc_cv_desv": 0.034381736847055276,
+      "umbral_costo_cv": 0.15,
+      "costo_cv_min": 364,
+      "configuracion_c2": false
+    },
+    {
+      "C": 10.0,
+      "class_weight": "balanced",
+      "auc_cv_media": 0.7977648202137999,
+      "auc_cv_desv": 0.03516770352349089,
+      "umbral_costo_cv": 0.25,
+      "costo_cv_min": 359,
+      "configuracion_c2": false
+    }
+  ],
+  "configuracion_por_defecto": "C=1.0, class_weight=None (la del C2; no se cambia)",
+  "desbalance": [
+    {
+      "estrategia": "C2: class_weight=None + umbral por costo",
+      "umbral": 0.15,
+      "exactitud": 0.5966666666666667,
+      "precision": 0.4114285714285714,
+      "recall": 0.8,
+      "f1": 0.5433962264150943,
+      "VN": 107,
+      "FP": 103,
+      "FN": 18,
+      "VP": 72,
+      "costo": 193,
+      "auc_prueba": 0.7307407407407408
+    },
+    {
+      "estrategia": "class_weight='balanced' + umbral 0.50",
+      "umbral": 0.5,
+      "exactitud": 0.71,
+      "precision": 0.5121951219512195,
+      "recall": 0.7,
+      "f1": 0.5915492957746479,
+      "VN": 150,
+      "FP": 60,
+      "FN": 27,
+      "VP": 63,
+      "costo": 195,
+      "auc_prueba": 0.7306878306878306
+    },
+    {
+      "estrategia": "class_weight='balanced' + umbral por costo",
+      "umbral": 0.35,
+      "exactitud": 0.63,
+      "precision": 0.43478260869565216,
+      "recall": 0.7777777777777778,
+      "f1": 0.5577689243027888,
+      "VN": 119,
+      "FP": 91,
+      "FN": 20,
+      "VP": 70,
+      "costo": 191,
+      "auc_prueba": 0.7306878306878306
+    }
+  ],
+  "interpretacion": "La regresión logística se conserva como modelo oficial por su interpretabilidad (coeficientes y odds ratio), su probabilidad fácil de calibrar y su desempeño comparable con modelos más complejos en una muestra de solo 1000 créditos. El umbral de costo detecta más malos pagadores que el umbral estándar 0,50."
+}

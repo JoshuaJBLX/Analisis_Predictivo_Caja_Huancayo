@@ -1,0 +1,42 @@
+table kmeans_codo
+	lineageTag: 1bd10cd7-ff87-3cc6-3ee4-0859faae4b5e
+
+	measure 'Inercia (WCSS)' = SUM(kmeans_codo[inercia_wcss])
+		formatString: #,##0
+		lineageTag: c84d6c38-65e4-06e4-c28f-64740f8b330e
+
+	column k
+		dataType: int64
+		lineageTag: 55bf1323-b37c-d81b-019e-ef49eaea7453
+		summarizeBy: none
+		sourceColumn: k
+
+		annotation SummarizationSetBy = User
+
+	column inercia_wcss
+		dataType: double
+		lineageTag: 81586dda-2000-911b-58df-febfe2348dec
+		summarizeBy: none
+		sourceColumn: inercia_wcss
+
+		annotation SummarizationSetBy = User
+
+	column silueta
+		dataType: double
+		lineageTag: e3714353-28ca-3043-57ee-fe7cd6449f01
+		summarizeBy: none
+		sourceColumn: silueta
+
+		annotation SummarizationSetBy = User
+
+	partition kmeans_codo = m
+		mode: import
+		source =
+				let
+				    Origen = Csv.Document(File.Contents(RutaDatos & "kmeans_codo.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Encabezados = Table.PromoteHeaders(Origen, [PromoteAllScalars=true]),
+				    Tipos = Table.TransformColumnTypes(Encabezados, {{"k", Int64.Type}, {"inercia_wcss", type number}, {"silueta", type number}}, "en-US")
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

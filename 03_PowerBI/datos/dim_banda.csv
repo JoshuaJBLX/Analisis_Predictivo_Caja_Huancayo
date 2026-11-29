@@ -1,0 +1,4 @@
+banda_riesgo,orden,regla,accion
+Bajo,1,"Probabilidad < 0,15",Aprobación ágil con menos requisitos
+Medio,2,"0,15 a 0,50","Evaluación reforzada: verificar ingresos, pedir garante, ajustar monto o plazo"
+Alto,3,"Probabilidad ≥ 0,50","Aprobar solo con garantía o garante; si no, reducir monto o rechazar"

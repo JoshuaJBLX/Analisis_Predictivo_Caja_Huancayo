@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "features": [
+    "plazo_meses",
+    "log_monto",
+    "edad"
+  ],
+  "escalador": {
+    "media": {
+      "plazo_meses": 20.903,
+      "log_monto": 7.788670811141436,
+      "edad": 35.542
+    },
+    "escala": {
+      "plazo_meses": 12.052783537424043,
+      "log_monto": 0.7761213984357243,
+      "edad": 11.346992376837132
+    }
+  },
+  "centroides_nombrados": [
+    {
+      "segmento": "S1 · Créditos grandes y largos",
+      "centroide": [
+        1.1869506482904126,
+        1.098812445832151,
+        -0.11501428385152127
+      ]
+    },
+    {
+      "segmento": "S2 · Jóvenes con créditos pequeños",
+      "centroide": [
+        -0.47513036246535184,
+        -0.47645793361041616,
+        -0.5104436319022599
+      ]
+    },
+    {
+      "segmento": "S3 · Adultos con créditos pequeños",
+      "centroide": [
+        -0.4847084722194247,
+        -0.35282679294848707,
+        1.5045584442992515
+      ]
+    }
+  ],
+  "silueta": 0.34914589918650535,
+  "inercia": 1360.5168815625318
+}

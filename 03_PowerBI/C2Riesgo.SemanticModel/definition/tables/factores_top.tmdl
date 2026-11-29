@@ -1,0 +1,52 @@
+table factores_top
+	lineageTag: 61a9d68e-71b6-5774-61b2-a82c96240afd
+
+	measure 'Peso en el modelo' = SUM(factores_top[coeficiente])
+		formatString: 0.00
+		lineageTag: dfbeb0ac-5d04-da61-3e15-633158ab70ff
+
+	column coeficiente
+		dataType: double
+		formatString: 0.00
+		lineageTag: a48256bc-9c3a-f029-5c32-8fd635c95613
+		summarizeBy: none
+		sourceColumn: coeficiente
+
+		annotation SummarizationSetBy = User
+
+	column odds_ratio
+		dataType: double
+		formatString: 0.00
+		lineageTag: d78c8e81-ff93-9c1e-f965-f851109db82c
+		summarizeBy: none
+		sourceColumn: odds_ratio
+
+		annotation SummarizationSetBy = User
+
+	column variable
+		dataType: string
+		lineageTag: c0b7816b-d54b-e931-b650-01ef5610db52
+		summarizeBy: none
+		sourceColumn: variable
+
+		annotation SummarizationSetBy = User
+
+	column efecto
+		dataType: string
+		lineageTag: 37ed88bc-b104-2c2c-a45e-ff7805c09ed4
+		summarizeBy: none
+		sourceColumn: efecto
+
+		annotation SummarizationSetBy = User
+
+	partition factores_top = m
+		mode: import
+		source =
+				let
+				    Origen = Csv.Document(File.Contents(RutaDatos & "factores_top.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Encabezados = Table.PromoteHeaders(Origen, [PromoteAllScalars=true]),
+				    Tipos = Table.TransformColumnTypes(Encabezados, {{"coeficiente", type number}, {"odds_ratio", type number}, {"variable", type text}, {"efecto", type text}}, "en-US")
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

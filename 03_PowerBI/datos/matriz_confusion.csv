@@ -1,0 +1,9 @@
+umbral,real,prediccion,creditos
+"Umbral estándar 0,50",Buen pagador,Predice buen,170
+"Umbral estándar 0,50",Buen pagador,Predice mal,40
+"Umbral estándar 0,50",Mal pagador,Predice buen,46
+"Umbral estándar 0,50",Mal pagador,Predice mal,44
+"Umbral de negocio 0,15",Buen pagador,Predice buen,107
+"Umbral de negocio 0,15",Buen pagador,Predice mal,103
+"Umbral de negocio 0,15",Mal pagador,Predice buen,18
+"Umbral de negocio 0,15",Mal pagador,Predice mal,72

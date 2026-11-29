@@ -1,0 +1,4 @@
+segmento,creditos,plazo_medio,monto_medio,edad_media,tasa_mal_pago
+S1 · Créditos grandes y largos,287,35.21,6374.22,34.24,0.4
+S2 · Jóvenes con créditos pequeños,516,15.18,1922.16,29.75,0.28
+S3 · Adultos con créditos pequeños,197,15.06,2284.34,52.61,0.2

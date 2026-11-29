@@ -1,0 +1,61 @@
+table real_mora_caja
+	lineageTag: a1bf75e7-1ae4-256f-1f44-52bf388d9ec5
+
+	measure 'Mora real' = DIVIDE(SUM(real_mora_caja[mora_pct]), 100)
+		formatString: 0.00%
+		lineageTag: e687561f-58fb-a3fc-37c5-bc6949a482ca
+
+	measure 'Meta de mora' = DIVIDE(SUM(real_mora_caja[meta_pct]), 100)
+		formatString: 0.00%
+		lineageTag: 3732b96f-f8dd-b916-6e15-422f9750ac54
+
+	measure 'Mora dic-25' = FORMAT(CALCULATE([Mora real], real_mora_caja[corte] = "Dic-25"), "0.00%")
+		lineageTag: cf9ee7b9-e692-4635-37b0-1fb148e4171d
+
+	measure 'Mora jun-26 (meta ≤ 4,0 %)' = FORMAT(CALCULATE([Mora real], real_mora_caja[corte] = "Jun-26"), "0.00%")
+		lineageTag: 8fdbd293-7564-034c-165a-1c5062399160
+
+	column corte
+		dataType: string
+		lineageTag: 0ae3e6f2-ea99-f5ea-9907-f5b1dc53a423
+		summarizeBy: none
+		sourceColumn: corte
+		sortByColumn: orden
+
+		annotation SummarizationSetBy = User
+
+	column mora_pct
+		dataType: double
+		lineageTag: 8272f624-c6bb-4147-99de-58e57707df49
+		summarizeBy: none
+		sourceColumn: mora_pct
+
+		annotation SummarizationSetBy = User
+
+	column meta_pct
+		dataType: double
+		lineageTag: 51936d00-6f19-5f72-37dd-191f817c5d8a
+		summarizeBy: none
+		sourceColumn: meta_pct
+
+		annotation SummarizationSetBy = User
+
+	column orden
+		dataType: int64
+		lineageTag: d2928660-751b-3fd1-37e1-0436c21d9ca2
+		summarizeBy: none
+		sourceColumn: orden
+
+		annotation SummarizationSetBy = User
+
+	partition real_mora_caja = m
+		mode: import
+		source =
+				let
+				    Origen = Csv.Document(File.Contents(RutaDatos & "real_mora_caja.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Encabezados = Table.PromoteHeaders(Origen, [PromoteAllScalars=true]),
+				    Tipos = Table.TransformColumnTypes(Encabezados, {{"corte", type text}, {"mora_pct", type number}, {"meta_pct", type number}, {"orden", Int64.Type}}, "en-US")
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

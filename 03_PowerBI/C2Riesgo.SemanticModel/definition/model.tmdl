@@ -1,0 +1,30 @@
+model Model
+	culture: es-ES
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: es-ES
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["RutaDatos", "fact_creditos", "dim_banda", "dim_segmento", "dim_estado_cuenta", "dim_historial", "dim_ahorro", "real_mora_caja", "real_anual_caja", "real_cmac_nov25", "indicadores_modelo", "metricas_modelo", "matriz_confusion", "factores_top", "umbral_costos", "kmeans_codo", "calidad_datos"]
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table fact_creditos
+ref table dim_banda
+ref table dim_segmento
+ref table dim_estado_cuenta
+ref table dim_historial
+ref table dim_ahorro
+ref table real_mora_caja
+ref table real_anual_caja
+ref table real_cmac_nov25
+ref table indicadores_modelo
+ref table metricas_modelo
+ref table matriz_confusion
+ref table factores_top
+ref table umbral_costos
+ref table kmeans_codo
+ref table calidad_datos

@@ -1,0 +1,15 @@
+node_modules/
+.next/
+out/
+.env
+.env.*
+!.env.example
+*.log
+npm-debug.log*
+.DS_Store
+data/*.json
+data/*.lock
+coverage/
+.vitest/
+*.tsbuildinfo
+next-env.d.ts

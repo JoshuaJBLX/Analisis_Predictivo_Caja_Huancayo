@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "C2Riesgo"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "9755eb70-65f9-e84c-2625-9199f2e7dc85"
+  }
+}

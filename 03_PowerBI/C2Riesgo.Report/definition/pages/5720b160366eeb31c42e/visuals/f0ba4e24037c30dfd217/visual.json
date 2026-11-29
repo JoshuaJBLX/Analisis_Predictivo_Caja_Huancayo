@@ -1,0 +1,38 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.12.0/schema.json",
+  "name": "f0ba4e24037c30dfd217",
+  "position": {
+    "x": 20,
+    "y": 694,
+    "z": 11,
+    "height": 22,
+    "width": 1240,
+    "tabOrder": 11
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "Fuentes: Caja Huancayo, Memoria Anual 2025 (pp. 36-45); PCR, informe de clasificación jun-2026 (p. 8); SBS nov-25 citado en la Memoria. Meta propuesta por el grupo.",
+                    "textStyle": {
+                      "fontFamily": "Segoe UI",
+                      "fontSize": "8pt",
+                      "color": "#6B7280"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

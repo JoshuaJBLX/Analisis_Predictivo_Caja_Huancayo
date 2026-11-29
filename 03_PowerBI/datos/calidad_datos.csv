@@ -1,0 +1,12 @@
+verificacion,resultado,accion
+Valores nulos (todas las columnas),0,Ninguna acción: no hay nulos
+Filas duplicadas,0,Ninguna acción: no hay duplicados
+Códigos fuera del diccionario,0,Todos los códigos se tradujeron a etiquetas
+Rango de plazo (meses),4 a 72,Valores válidos
+Rango de monto (DM),"250 a 18,424",Valores válidos
+Rango de edad (años),19 a 75,Valores válidos (mayores de edad)
+Atípicos de plazo (regla IQR),70,Se conservan: son créditos reales; se usa escala estandarizada
+Atípicos de monto (regla IQR),72,Se conservan; para K-Means se usa logaritmo del monto
+Atípicos de edad (regla IQR),23,Se conservan: edades posibles
+Categorías poco frecuentes (< 30 créditos),7,"Agrupadas en 3 variables: propósito, N° de créditos y tipo de empleo"
+Variables excluidas por ética,2,Sexo/estado civil y trabajador extranjero no se usan para decidir crédito

@@ -1,0 +1,5 @@
+estado_cuenta,orden
+Sin cuenta corriente,1
+Saldo negativo (< 0 DM),2
+Saldo 0 a 200 DM,3
+Saldo ≥ 200 DM o sueldo,4

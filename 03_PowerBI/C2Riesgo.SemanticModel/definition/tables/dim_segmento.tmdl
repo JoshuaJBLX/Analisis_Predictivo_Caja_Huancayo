@@ -1,0 +1,47 @@
+table dim_segmento
+	lineageTag: 6b7d4ab7-adda-3893-c16d-926dfc75278e
+
+	column segmento
+		dataType: string
+		lineageTag: 0e5f7916-8dbf-ef87-92fe-2f15588897db
+		summarizeBy: none
+		sourceColumn: segmento
+		sortByColumn: orden
+
+		annotation SummarizationSetBy = User
+
+	column orden
+		dataType: int64
+		lineageTag: 4d9c304e-6849-e82c-2d9f-15279b6981ab
+		summarizeBy: none
+		sourceColumn: orden
+
+		annotation SummarizationSetBy = User
+
+	column descripcion
+		dataType: string
+		lineageTag: 4cff380c-9bc6-28da-87c2-e0588747238e
+		summarizeBy: none
+		sourceColumn: descripcion
+
+		annotation SummarizationSetBy = User
+
+	column estrategia
+		dataType: string
+		lineageTag: c1dfba26-5480-c70f-10f6-f64948d701a6
+		summarizeBy: none
+		sourceColumn: estrategia
+
+		annotation SummarizationSetBy = User
+
+	partition dim_segmento = m
+		mode: import
+		source =
+				let
+				    Origen = Csv.Document(File.Contents(RutaDatos & "dim_segmento.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Encabezados = Table.PromoteHeaders(Origen, [PromoteAllScalars=true]),
+				    Tipos = Table.TransformColumnTypes(Encabezados, {{"segmento", type text}, {"orden", Int64.Type}, {"descripcion", type text}, {"estrategia", type text}}, "en-US")
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

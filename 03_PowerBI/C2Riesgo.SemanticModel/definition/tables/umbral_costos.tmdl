@@ -1,0 +1,102 @@
+table umbral_costos
+	lineageTag: 358c9013-17bd-01a1-86fe-953ec7565bfa
+
+	measure 'Costo por umbral' = SUM(umbral_costos[costo])
+		formatString: #,##0
+		lineageTag: ac7575ee-9ff6-6b7a-0fdb-6dfce4e209b4
+
+	measure 'Malos detectados (%)' = SUM(umbral_costos[sensibilidad_recall])
+		formatString: 0%
+		lineageTag: eef7da00-e80b-fe08-5de6-2d9eb72134d8
+
+	column umbral
+		dataType: double
+		lineageTag: 465bafb9-e0ad-b446-5213-22b2e8fa311f
+		summarizeBy: none
+		sourceColumn: umbral
+
+		annotation SummarizationSetBy = User
+
+	column exactitud
+		dataType: double
+		lineageTag: bf6a739b-6607-c165-8663-3d5c1229547d
+		summarizeBy: none
+		sourceColumn: exactitud
+
+		annotation SummarizationSetBy = User
+
+	column precision
+		dataType: double
+		lineageTag: e3a17c96-ee69-9f7e-85d8-05f39a409805
+		summarizeBy: none
+		sourceColumn: precision
+
+		annotation SummarizationSetBy = User
+
+	column sensibilidad_recall
+		dataType: double
+		lineageTag: 61c3faab-3436-bf04-6a94-b7407730120b
+		summarizeBy: none
+		sourceColumn: sensibilidad_recall
+
+		annotation SummarizationSetBy = User
+
+	column f1
+		dataType: double
+		lineageTag: b7bac4e0-c006-a4a1-cbfc-318fcf117cc4
+		summarizeBy: none
+		sourceColumn: f1
+
+		annotation SummarizationSetBy = User
+
+	column VN
+		dataType: int64
+		lineageTag: 4efcb79e-ac3d-8e00-18ca-23f598c27050
+		summarizeBy: none
+		sourceColumn: VN
+
+		annotation SummarizationSetBy = User
+
+	column FP
+		dataType: int64
+		lineageTag: a4d2bb71-d31f-b2be-abf0-0c54e4d210e2
+		summarizeBy: none
+		sourceColumn: FP
+
+		annotation SummarizationSetBy = User
+
+	column FN
+		dataType: int64
+		lineageTag: 6d39dbb9-955e-dd85-a676-da0c96e209b2
+		summarizeBy: none
+		sourceColumn: FN
+
+		annotation SummarizationSetBy = User
+
+	column VP
+		dataType: int64
+		lineageTag: c3e3cc53-2c62-a44f-174c-6a209c825e22
+		summarizeBy: none
+		sourceColumn: VP
+
+		annotation SummarizationSetBy = User
+
+	column costo
+		dataType: int64
+		lineageTag: c92d160c-d26b-9834-af5c-5b2d75372c66
+		summarizeBy: none
+		sourceColumn: costo
+
+		annotation SummarizationSetBy = User
+
+	partition umbral_costos = m
+		mode: import
+		source =
+				let
+				    Origen = Csv.Document(File.Contents(RutaDatos & "umbral_costos.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Encabezados = Table.PromoteHeaders(Origen, [PromoteAllScalars=true]),
+				    Tipos = Table.TransformColumnTypes(Encabezados, {{"umbral", type number}, {"exactitud", type number}, {"precision", type number}, {"sensibilidad_recall", type number}, {"f1", type number}, {"VN", Int64.Type}, {"FP", Int64.Type}, {"FN", Int64.Type}, {"VP", Int64.Type}, {"costo", Int64.Type}}, "en-US")
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

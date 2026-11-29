@@ -1,0 +1,50 @@
+table matriz_confusion
+	lineageTag: 17f485bd-0596-e686-ed53-bf359681002e
+
+	measure 'Créditos (matriz)' = SUM(matriz_confusion[creditos])
+		formatString: #,##0
+		lineageTag: a64296f2-0b62-376e-f3ed-9dd6bec527ff
+
+	column umbral
+		dataType: string
+		lineageTag: 1dd29f18-6b1d-e654-6915-283df8b27905
+		summarizeBy: none
+		sourceColumn: umbral
+
+		annotation SummarizationSetBy = User
+
+	column real
+		dataType: string
+		lineageTag: f7e22060-e761-a9fc-b4df-7e8d88c40f20
+		summarizeBy: none
+		sourceColumn: real
+
+		annotation SummarizationSetBy = User
+
+	column prediccion
+		dataType: string
+		lineageTag: 0da8f241-6a9e-ff95-61ca-0271d2c400d7
+		summarizeBy: none
+		sourceColumn: prediccion
+
+		annotation SummarizationSetBy = User
+
+	column creditos
+		dataType: int64
+		lineageTag: 34b354db-4323-f190-92c1-03d196e0c698
+		summarizeBy: none
+		sourceColumn: creditos
+
+		annotation SummarizationSetBy = User
+
+	partition matriz_confusion = m
+		mode: import
+		source =
+				let
+				    Origen = Csv.Document(File.Contents(RutaDatos & "matriz_confusion.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Encabezados = Table.PromoteHeaders(Origen, [PromoteAllScalars=true]),
+				    Tipos = Table.TransformColumnTypes(Encabezados, {{"umbral", type text}, {"real", type text}, {"prediccion", type text}, {"creditos", Int64.Type}}, "en-US")
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

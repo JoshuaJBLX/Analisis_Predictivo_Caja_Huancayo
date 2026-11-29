@@ -1,0 +1,61 @@
+coeficiente,odds_ratio,variable
+-1.0235,0.3593,Historial: Todos los créditos de este banco pagados
+-0.8443,0.4298,Propósito: Auto nuevo
+-0.8128,0.4436,Cuenta: Saldo ≥ 200 DM o sueldo
+-0.7242,0.4847,Ahorro: 500 a 1000 DM
+-0.6745,0.5094,Cuenta: Saldo 0 a 200 DM
+-0.5537,0.5748,Antigüedad empleo: 4 a 7 años
+-0.5124,0.5991,Otros deudores: Garante
+-0.4445,0.6412,Ahorro: ≥ 1000 DM
+-0.422,0.6557,Historial: Créditos vigentes al día
+-0.3636,0.6952,Vivienda: Alquilada
+-0.3369,0.714,Cuota/ingreso: ≥ 35 %
+-0.2674,0.7653,N° créditos: 4 o más
+-0.2325,0.7925,Propósito: Recapacitación
+-0.2321,0.7929,Antigüedad empleo: 1 a 4 años
+-0.2118,0.8091,Otros planes de pago: Ninguno
+-0.2105,0.8102,Años residencia: < 1 año
+-0.2066,0.8134,Edad
+-0.1709,0.8429,Propósito: Muebles / equipamiento
+-0.1654,0.8475,Propósito: Poco frecuentes
+-0.1511,0.8598,Teléfono: Sí
+-0.1308,0.8774,Patrimonio: Auto u otro
+-0.0994,0.9054,Patrimonio: Sin bienes / desconocido
+-0.0956,0.9088,Tipo de empleo: No calificado
+-0.0485,0.9527,Ahorro: 100 a 500 DM
+-0.0444,0.9566,Dependientes: 0 a 2
+-0.0392,0.9616,Tipo de empleo: Gerente / independiente / alta calificación
+-0.0271,0.9732,Cuota/ingreso: 25 a 35 %
+-0.0149,0.9852,Años residencia: ≥ 7 años
+0.0067,1.0067,Otros planes de pago: Con bancos
+0.0124,1.0125,Patrimonio: Inmueble
+0.0339,1.0344,Historial: Sin créditos o todos pagados
+0.0373,1.038,Cuota/ingreso: 20 a 25 %
+0.0412,1.0421,Años residencia: 4 a 7 años
+0.0421,1.043,Propósito: Auto usado
+0.0445,1.0455,Dependientes: 3 o más
+0.0672,1.0695,N° créditos: 1
+0.121,1.1286,Antigüedad empleo: Desempleado
+0.135,1.1445,Tipo de empleo: Empleado calificado
+0.1512,1.1633,Teléfono: No
+0.1532,1.1655,Antigüedad empleo: ≥ 7 años
+0.179,1.196,Vivienda: Propia
+0.1844,1.2025,Años residencia: 1 a 4 años
+0.1847,1.2029,Vivienda: Gratuita
+0.2004,1.2219,N° créditos: 2 a 3
+0.2053,1.2278,Otros planes de pago: Con tiendas
+0.2179,1.2435,Patrimonio: Ahorro o seguro de vida
+0.229,1.2573,Otros deudores: Codeudor
+0.2835,1.3278,Otros deudores: Ninguno
+0.3268,1.3865,Cuota/ingreso: < 20 %
+0.3482,1.4166,Plazo (meses)
+0.4306,1.5382,Monto
+0.4692,1.5987,Ahorro: < 100 DM
+0.4765,1.6104,Cuenta: Saldo negativo (< 0 DM)
+0.5118,1.6682,Antigüedad empleo: < 1 año
+0.5354,1.7082,Propósito: Otros
+0.6134,1.8467,Historial: Retrasos en el pasado
+0.7481,2.113,Ahorro: Sin ahorro / desconocido
+0.7984,2.2219,Historial: Cuenta crítica / créditos en otras entidades
+0.8357,2.3065,Propósito: Reparaciones
+1.011,2.7483,Cuenta: Sin cuenta corriente

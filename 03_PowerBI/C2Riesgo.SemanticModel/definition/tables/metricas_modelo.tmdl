@@ -1,0 +1,125 @@
+table metricas_modelo
+	lineageTag: bb6a1f58-17b6-ee42-0ce4-98a781ae522f
+
+	measure 'Recall negocio' = CALCULATE(MAX(metricas_modelo[sensibilidad_recall]), metricas_modelo[tipo_umbral] = "Umbral de negocio")
+		formatString: 0%
+		lineageTag: 2b9ec10b-4476-a390-c5d9-6e69c06be1f0
+
+	measure 'Malos detectados (umbral 0,15)' = FORMAT([Recall negocio], "0%")
+		lineageTag: 1a197605-0eb9-3c5b-ab1c-e69758ead2cd
+
+	measure 'Exactitud (%)' = SUM(metricas_modelo[exactitud])
+		formatString: 0.0%
+		lineageTag: 55861cb7-64ad-f28e-4a0a-f43f6f8d34de
+
+	measure 'Precisión (%)' = SUM(metricas_modelo[precision])
+		formatString: 0.0%
+		lineageTag: f89c1810-9791-2f4c-aaa1-ada8c0a19c25
+
+	measure 'Sensibilidad (recall)' = SUM(metricas_modelo[sensibilidad_recall])
+		formatString: 0.0%
+		lineageTag: 794d6d16-5caa-056e-970c-e11c464759da
+
+	measure 'Costo de errores' = SUM(metricas_modelo[costo])
+		formatString: #,##0
+		lineageTag: 9dbff5fd-8ac4-528f-b026-073854d5aecf
+
+	column umbral
+		dataType: double
+		lineageTag: 7e121c9b-9290-dfe9-a7e4-c3bf4ae047b8
+		summarizeBy: none
+		sourceColumn: umbral
+
+		annotation SummarizationSetBy = User
+
+	column exactitud
+		dataType: double
+		lineageTag: 7a5ed73c-2d38-313e-013a-9cae7e8f5930
+		summarizeBy: none
+		sourceColumn: exactitud
+
+		annotation SummarizationSetBy = User
+
+	column precision
+		dataType: double
+		lineageTag: e6ef0d70-73f9-413d-f067-46e7b890e104
+		summarizeBy: none
+		sourceColumn: precision
+
+		annotation SummarizationSetBy = User
+
+	column sensibilidad_recall
+		dataType: double
+		lineageTag: dbb116ec-61a1-7c9d-4c70-e83ad2c53fd9
+		summarizeBy: none
+		sourceColumn: sensibilidad_recall
+
+		annotation SummarizationSetBy = User
+
+	column f1
+		dataType: double
+		lineageTag: a0434fda-f5a4-e80e-58d8-6ecbe595b4bc
+		summarizeBy: none
+		sourceColumn: f1
+
+		annotation SummarizationSetBy = User
+
+	column VN
+		dataType: int64
+		lineageTag: 3cf6902e-0477-8c22-523b-6c8648dd764e
+		summarizeBy: none
+		sourceColumn: VN
+
+		annotation SummarizationSetBy = User
+
+	column FP
+		dataType: int64
+		lineageTag: bd9c5567-2bc5-c75e-1dbf-e7c9c9f64e0d
+		summarizeBy: none
+		sourceColumn: FP
+
+		annotation SummarizationSetBy = User
+
+	column FN
+		dataType: int64
+		lineageTag: 467f1855-5b71-53b5-67b0-48e1641444b6
+		summarizeBy: none
+		sourceColumn: FN
+
+		annotation SummarizationSetBy = User
+
+	column VP
+		dataType: int64
+		lineageTag: f9100f97-66f6-d07a-ee46-630615131966
+		summarizeBy: none
+		sourceColumn: VP
+
+		annotation SummarizationSetBy = User
+
+	column costo
+		dataType: int64
+		lineageTag: 4388a370-f5dc-82c3-f604-daf3ee02194e
+		summarizeBy: none
+		sourceColumn: costo
+
+		annotation SummarizationSetBy = User
+
+	column tipo_umbral
+		dataType: string
+		lineageTag: 0372fdd9-182b-ef19-acf2-1cdd11dee102
+		summarizeBy: none
+		sourceColumn: tipo_umbral
+
+		annotation SummarizationSetBy = User
+
+	partition metricas_modelo = m
+		mode: import
+		source =
+				let
+				    Origen = Csv.Document(File.Contents(RutaDatos & "metricas_modelo.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Encabezados = Table.PromoteHeaders(Origen, [PromoteAllScalars=true]),
+				    Tipos = Table.TransformColumnTypes(Encabezados, {{"umbral", type number}, {"exactitud", type number}, {"precision", type number}, {"sensibilidad_recall", type number}, {"f1", type number}, {"VN", Int64.Type}, {"FP", Int64.Type}, {"FN", Int64.Type}, {"VP", Int64.Type}, {"costo", Int64.Type}, {"tipo_umbral", type text}}, "en-US")
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

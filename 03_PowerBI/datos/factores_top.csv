@@ -1,0 +1,13 @@
+coeficiente,odds_ratio,variable,efecto
+1.011,2.7483,Cuenta: Sin cuenta corriente,Aumenta el riesgo
+0.8357,2.3065,Propósito: Reparaciones,Aumenta el riesgo
+0.7984,2.2219,Historial: Cuenta crítica / créditos en otras entidades,Aumenta el riesgo
+0.7481,2.113,Ahorro: Sin ahorro / desconocido,Aumenta el riesgo
+0.6134,1.8467,Historial: Retrasos en el pasado,Aumenta el riesgo
+0.5354,1.7082,Propósito: Otros,Aumenta el riesgo
+-1.0235,0.3593,Historial: Todos los créditos de este banco pagados,Reduce el riesgo
+-0.8443,0.4298,Propósito: Auto nuevo,Reduce el riesgo
+-0.8128,0.4436,Cuenta: Saldo ≥ 200 DM o sueldo,Reduce el riesgo
+-0.7242,0.4847,Ahorro: 500 a 1000 DM,Reduce el riesgo
+-0.6745,0.5094,Cuenta: Saldo 0 a 200 DM,Reduce el riesgo
+-0.5537,0.5748,Antigüedad empleo: 4 a 7 años,Reduce el riesgo

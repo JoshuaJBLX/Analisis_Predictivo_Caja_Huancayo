@@ -1,0 +1,8 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "d6ee6a18dd8efd3f7137",
+  "displayName": "2. Perfil de riesgo",
+  "displayOption": "FitToPage",
+  "height": 720,
+  "width": 1280
+}

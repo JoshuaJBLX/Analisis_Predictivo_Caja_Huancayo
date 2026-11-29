@@ -1,0 +1,66 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.12.0/schema.json",
+  "name": "b2b3a79640e1ef71099f",
+  "position": {
+    "x": 330,
+    "y": 78,
+    "z": 52,
+    "height": 82,
+    "width": 300,
+    "tabOrder": 52
+  },
+  "visual": {
+    "visualType": "cardVisual",
+    "query": {
+      "queryState": {
+        "Data": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "indicadores_modelo"
+                    }
+                  },
+                  "Property": "Menos costo vs aprobar a todos"
+                }
+              },
+              "queryRef": "indicadores_modelo.Menos costo vs aprobar a todos",
+              "nativeQueryRef": "Menos costo vs aprobar a todos"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

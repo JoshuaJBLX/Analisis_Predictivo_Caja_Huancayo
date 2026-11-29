@@ -1,0 +1,17 @@
+variable_1,variable_2,r
+plazo_meses,plazo_meses,1.0
+monto_dm,plazo_meses,0.62
+edad,plazo_meses,-0.04
+mal_pagador,plazo_meses,0.21
+plazo_meses,monto_dm,0.62
+monto_dm,monto_dm,1.0
+edad,monto_dm,0.03
+mal_pagador,monto_dm,0.15
+plazo_meses,edad,-0.04
+monto_dm,edad,0.03
+edad,edad,1.0
+mal_pagador,edad,-0.09
+plazo_meses,mal_pagador,0.21
+monto_dm,mal_pagador,0.15
+edad,mal_pagador,-0.09
+mal_pagador,mal_pagador,1.0

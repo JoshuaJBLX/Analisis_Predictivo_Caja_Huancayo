@@ -1,0 +1,58 @@
+{
+  "name": "TemaC2CajaHuancayo",
+  "dataColors": [
+    "#C8102E",
+    "#1F3A5F",
+    "#C9A227",
+    "#5B8DB8",
+    "#8C8C8C",
+    "#2E8B57",
+    "#7B2D8E",
+    "#E07A1F"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#1F2937",
+  "tableAccent": "#C8102E",
+  "visualStyles": {
+    "*": {
+      "*": {
+        "border": [
+          {
+            "show": true,
+            "color": {
+              "solid": {
+                "color": "#E3E7EE"
+              }
+            },
+            "radius": 8
+          }
+        ],
+        "background": [
+          {
+            "show": true,
+            "color": {
+              "solid": {
+                "color": "#FFFFFF"
+              }
+            },
+            "transparency": 0
+          }
+        ]
+      }
+    },
+    "page": {
+      "*": {
+        "background": [
+          {
+            "color": {
+              "solid": {
+                "color": "#F4F6FA"
+              }
+            },
+            "transparency": 0
+          }
+        ]
+      }
+    }
+  }
+}
