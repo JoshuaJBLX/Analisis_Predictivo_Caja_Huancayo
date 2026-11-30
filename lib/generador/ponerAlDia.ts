@@ -1,5 +1,5 @@
 import { hoyLima, obtenerParametros, sumarDias } from "@/lib/config";
-import { id, mutarBase } from "@/lib/db/store";
+import { estadoDelSistema, id, leerBase, mutarBase } from "@/lib/db/store";
 import { crearPrng, semillaDesde } from "@/lib/generador/prng";
 import { calcularKpiDiario } from "@/lib/generador/kpis";
 import { redondear } from "@/lib/generador/amortizacion";
@@ -16,6 +16,27 @@ export interface ResultadoPuestaAlDia {
   desde?: string;
   hasta?: string;
   mensaje: string;
+}
+
+/** H-06 · Puesta al día automática "al entrar" (plan, sección 2 y Prompt 6).
+ *  Se llama con `after()` desde los layouts de cada rol: corre DESPUÉS de enviar la
+ *  página, así que no congela la pantalla. Si la cartera ya está al día no escribe
+ *  nada; si faltan días, procesa lotes hasta terminar o hasta agotar el presupuesto
+ *  de tiempo (la siguiente visita continúa donde quedó). */
+export async function programarPuestaAlDia(presupuestoMs = 45_000): Promise<void> {
+  try {
+    const inicio = Date.now();
+    const db = await leerBase();
+    if (db.estado_sistema.length === 0 || db.clientes.length === 0) return;
+    if (estadoDelSistema(db).ultima_fecha_procesada >= hoyLima()) return;
+    for (let lote = 0; lote < 10 && Date.now() - inicio < presupuestoMs; lote++) {
+      const r = await ponerAlDia();
+      if (!r.ok || r.pendientes === 0) return;
+    }
+  } catch (error) {
+    // Nunca rompe la navegación: el admin puede reintentarlo con "Poner al día ahora".
+    console.error("[puesta al día automática]", error);
+  }
 }
 
 /** Avanza la cartera día a día hasta hoy. Idempotente, con bloqueo y procesamiento por lotes. */

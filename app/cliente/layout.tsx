@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { Bell, CreditCard, FileText, LayoutDashboard, UserRound, Wallet } from "lucide-react";
 import { EtiquetaOrigen, Aviso } from "@/components/ui";
 import { obtenerSesion } from "@/lib/auth";
+import { programarPuestaAlDia } from "@/lib/generador/ponerAlDia";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +20,8 @@ const ENLACES = [
 export default async function ClienteLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const sesion = await obtenerSesion();
   if (!sesion || sesion.rol !== "cliente") redirect("/login");
+  // Puesta al día automática al entrar, sin bloquear la página (H-06).
+  after(() => programarPuestaAlDia());
 
   return (
     <div className="space-y-5">
