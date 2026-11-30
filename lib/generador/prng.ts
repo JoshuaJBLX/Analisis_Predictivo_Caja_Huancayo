@@ -53,3 +53,16 @@ export function ponderado<T>(prng: Prng, lista: { valor: T; peso: number }[]): T
   }
   return lista[lista.length - 1].valor;
 }
+
+/** Auditoría A4: cuota desde la que un préstamo "moroso" deja de pagar, entre la 2 y la última.
+ *  Es determinista por préstamo para que el generador y la puesta al día usen la MISMA cuota
+ *  (antes la puesta al día hacía fallar a todos los morosos desde la siguiente cuota). */
+export function cuotaDeFalla(clave: string, nCuotas: number): number {
+  const u = crearPrng(semillaDesde(`falla-${clave}`))();
+  return 2 + Math.floor(u * Math.max(1, nCuotas - 1));
+}
+
+/** Clave estable de un préstamo para los sorteos que deben repetirse en cada proceso. */
+export function clavePrestamo(codigoCliente: string, p: { fecha_desembolso: string; monto: number }): string {
+  return `${codigoCliente}|${p.fecha_desembolso}|${p.monto}`;
+}

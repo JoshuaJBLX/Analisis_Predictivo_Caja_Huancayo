@@ -1,8 +1,8 @@
 # Estado de auditoría · RiesgoScore Huancayo
 
-- **Última actualización:** 2026-11-30 · Prompt **A3** (exactitud del ML)
-- **Ramas:** `auditoria` (A0) → `auditoria-a1` (A1) → `auditoria-a2` (A2) → `auditoria-a3` (A3)
-- **Informes:** [`00_inventario.md`](00_inventario.md) · [`01_calidad.md`](01_calidad.md) · [`02_funcional.md`](02_funcional.md) · [`03_ml.md`](03_ml.md)
+- **Última actualización:** 2026-11-30 · Prompt **A4** (generador y puesta al día)
+- **Ramas:** `auditoria` (A0) → `auditoria-a1` (A1) → `auditoria-a2` (A2) → `auditoria-a3` (A3) → `auditoria-a4` (A4)
+- **Informes:** [`00_inventario.md`](00_inventario.md) · [`01_calidad.md`](01_calidad.md) · [`02_funcional.md`](02_funcional.md) · [`03_ml.md`](03_ml.md) · [`04_generador.md`](04_generador.md)
 
 ## Avance por prompt
 
@@ -12,7 +12,7 @@
 | A1 | Build, calidad y pruebas (+ capa de datos Supabase, fórmula de mora y generador) | ✅ Hecho |
 | A2 | Cumplimiento funcional por rol | ✅ Hecho (pendientes 🟡 no bloqueantes) |
 | A3 | Exactitud del ML | ✅ Hecho (cifras oficiales del C2 intactas) |
-| A4 | Generador y puesta al día | Pendiente |
+| A4 | Generador y puesta al día | ✅ Hecho (renovaciones S-27 por decisión del dueño) |
 | A5 | Seguridad | Pendiente |
 | A6 | IA generativa | Pendiente |
 | A7 | Honestidad de datos y fuentes | Pendiente |
@@ -29,12 +29,14 @@
 | `npm install` | OK, 0 vulnerabilidades | 2026-11-29 |
 | `npm run lint` | 0 errores, 0 avisos | 2026-11-30 |
 | `npm run typecheck` | 0 errores | 2026-11-30 |
-| `npm test` | 17 archivos / 84 pruebas en verde (A3; 6 pruebas de integración, medición y generación se activan aparte) | 2026-11-30 |
+| `npm test` | 18 archivos / 99 pruebas en verde (A4; 6 pruebas de integración, medición y generación se activan aparte) | 2026-11-30 |
 | Recorrido funcional A2 (navegador + API, 3 roles + público) | Ver `02_funcional.md`; repetido contra Supabase real | 2026-11-29 |
 | `npm run build` | Correcto | 2026-11-30 |
 | Golden ML: TS = Python en los 1 000 créditos | Error máximo < 1e-6 | 2026-11-30 |
 | Capa 3: entrenamiento TS = scikit-learn (misma partición C2) | AUC 0,731 = 0,731; matriz 107/103/18/72 idéntica | 2026-11-30 |
 | «Reentrenar» con la cartera simulada en Supabase real | 386 préstamos; tabla oficial vs reentrenado visible | 2026-11-30 |
+| Auditoría del generador con 300 clientes (`RS_N_GENERADOR=300`) | 15/15 en verde: determinismo, solo agrega, fechas, amortización, billetera, perfil, distribuciones, puesta al día | 2026-11-30 |
+| Mora simulada, 6 semillas × 300 clientes | Hoy: 4,09 % de promedio (2,55 %–5,71 %) vs 4,44 % real; 0 pagadores en mora | 2026-11-30 |
 | Integración con Supabase real (`RS_PRUEBA_SUPABASE=1`) | 4/4 en verde | 2026-11-29 |
 | Humo HTTP en modo Supabase (3 roles) | 21/21 casos como se esperaba | 2026-11-29 |
 | Avisos de seguridad de Supabase | Solo 1 informativo (aceptado, H-25) | 2026-11-29 |
@@ -87,8 +89,8 @@ Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo.
 | H-35 | 🟠 | Panel del analista sin los 9 KPIs del plan 4.3 (fórmula, línea base, meta) y sin evolución desde ene-2025. | `app/analista/page.tsx` | ✅ **Corregido**: `lib/kpis-panel.ts`, tabla de 9 KPIs y serie mensual |
 | H-36 | 🟠 | No existían las alertas preventivas ≤ 7 días con nivel de riesgo y acción sugerida (plan 5.5). | `app/analista/cartera/page.tsx` | ✅ **Corregido**: `lib/alertas.ts` (regla S-24) + `TablaAlertas`; `tests/alertas.test.ts` |
 | H-37 | 🟡 | Admin sin historial de corridas, progreso por lotes ni tamaño de la base; bitácora sin filtros. | `/admin`, `/admin/generar` | Abierto |
-| H-38 | 🟡 | Las solicitudes generadas no tienen factores explicativos («Sin factores relevantes»). | `lib/generador/cartera.ts` (`factores: []`) | Abierto (A4) |
-| H-39 | 🟡 | Las billeteras simuladas acumulan saldos muy altos (cobertura de más de 100 veces la cuota). | Alertas en local | Abierto (A4) |
+| H-38 | 🟡 | Las solicitudes generadas no tienen factores explicativos («Sin factores relevantes»). | `lib/generador/cartera.ts` (`factores: []`) | ✅ **Corregido** (A4): factores del modelo oficial en cada solicitud generada o renovada |
+| H-39 | 🟡 | Las billeteras simuladas acumulan saldos muy altos (cobertura de más de 100 veces la cuota). | Alertas en local | ✅ **Corregido** (A4, S-26): uso del préstamo y reinversión del excedente; la billetera cubre 2,2 meses de cuotas (mediana) |
 | H-40 | 🟡 | «Reentrenar» usa los 1 000 datos UCI y no la cartera simulada (plan 5.4); AUC TS 0,759 frente a 0,731 de scikit-learn. | `POST /api/admin/modelo/reentrenar` | ✅ **Corregido** (A3): entrena con los préstamos simulados (objetivo > 30 días de atraso) y muestra «oficial vs reentrenado». El 0,759 venía de otra partición (ver H-08) |
 
 ### Hallazgos de A3 (exactitud del ML)
@@ -99,6 +101,22 @@ Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo.
 | H-42 | 🔵 | Borde heredado del C2: p = 0,15 exacto sería banda Bajo pero «riesgoso» para el umbral. | `lib/ml/artifacts.ts` (`bandaDe`) y `lib/ml/entrenar.ts` (`evaluar`) | **Aceptado**: no ocurre en los 1 000 casos (la más cercana está a 0,0004); documentado en `MODELOS.md` §6 |
 | H-43 | 🔵 | Faltaba una prueba de que los factores «sube / baja» suman el logit. | Sin prueba de `explicar()` | ✅ **Corregido**: `tests/explicacion.test.ts` |
 
+### Hallazgos de A4 (generador y puesta al día)
+
+| ID | Sev. | Hallazgo | Evidencia | Estado |
+|---|---|---|---|---|
+| H-44 | 🟠 | Los montos no seguían S-13 (lineal en vez de lognormal anclada al ticket): préstamos ~7 veces el ticket real e ingresos sobre S/ 12 000 en 122 de 150 clientes. | `montoDesdeUCI` (versión anterior de `lib/generador/cartera.ts`) | ✅ **Corregido**: `lib/ml/montos.ts` + capacidad de pago; media S/ 11 704 |
+| H-45 | 🟠 | La mora simulada se disparaba con los días (≈5 % → 15–21 % en 90 días): sin renovaciones y con morosos que fallaban desde la siguiente cuota. | Medición con reloj adelantado, 3 semillas | ✅ **Corregido**: S-27 (decisión del dueño) + `cuotaDeFalla` compartida; 1–8 % durante 180 días |
+| H-46 | 🟡 | Préstamos fuera de los límites del producto (hipotecarios diarios de 4 meses con mínimo de 12). | `tests/generador.test.ts` (distribuciones) | ✅ **Corregido**: frecuencias compatibles y plazo mínimo |
+| H-47 | 🟡 | Perfil incoherente con lo generado: créditos fuera de categoría (16/150), «Retrasos» sin préstamo anterior con atraso (3/6), cuota/ingreso fuera de rango (1/150). | `tests/generador.test.ts` (perfil) | ✅ **Corregido** (plan 5.2.7): 0/300 en los tres |
+| H-48 | 🟡 | Un buen pagador sin saldo quedaba en mora para siempre (1 de 6 semillas). | `medir_cartera` semilla 1 | ✅ **Corregido**: cobra la cuota con el siguiente ingreso |
+| H-49 | 🟡 | Generar sobre una cartera desactualizada marcaba «al día» sin procesar y dejaba cuotas pendientes para siempre. | `generarCorrida` y `procesarDia` (versión anterior) | ✅ **Corregido** + prueba |
+| H-50 | 🔵 | Fecha de nacimiento que no cuadraba con la edad (1 de cada 12). | `tests/generador.test.ts` | ✅ **Corregido** |
+| H-51 | 🔵 | La suma de capitales difería del monto en S/ 0,01–0,02. | `lib/generador/amortizacion.ts` | ✅ **Corregido**: cálculo en céntimos |
+| H-52 | 🟡 | El aviso de 500 MB solo miraba la corrida nueva (nunca saltaba). | `estimarFilas` | ✅ **Corregido**: suma la base actual; muestra «Base después de generar» |
+| H-53 | 🔵 | Puesta al día con búsquedas lineales (cada cuota recorría todos los préstamos). | `procesarDia` | ✅ **Corregido**: mapas; 75 días × 100 clientes ≈ 0,4 s |
+| H-54 | 🔵 | Reentrenar (A3) buscaba el producto solo por código; en modo local usaba un rango de montos por defecto. | `filasDeCartera` | ✅ **Corregido**: la traducción acepta id o código |
+
 ## Decisiones del dueño (2026-11-29)
 
 1. **Capa de datos (H-01 a H-04):** se **ajusta el SQL al código** (IDs de texto, columnas faltantes) y se corrige la lectura paginada y el bloqueo en la base. Se mantiene Vercel + Supabase.
@@ -107,6 +125,8 @@ Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo.
 4. **Python para A3:** entorno `.venv` con scikit-learn 1.9.1, pandas 3.1.1 y numpy 2.5.5 (misma versión de scikit-learn que usó el constructor).
 5. **Generador (H-28):** castigo a los **120 días** de atraso (S-21) y **75 %** de clientes con préstamo en curso hoy (S-22). El auditor ajustó π' por defecto a 0,15 (S-16), como prevé el plan 5.2.4, para que la mora simulada quede cerca de la real.
 6. **Acceso del docente (H-32):** botones de acceso de un clic para los 3 roles demo.
+7. **Renovaciones en la puesta al día (H-45, 2026-11-30):** se agregan (S-27) para que la mora simulada no se dispare con el paso de los días. Amplía el punto 8 del plan.
+8. **Cartera de Supabase (2026-11-30):** se reemplaza por una generada con el generador corregido de A4 (el dueño ejecuta `reiniciar_cartera.sql`).
 
 ## Datos en la base real (proyecto `riesgoscore-huancayo`)
 

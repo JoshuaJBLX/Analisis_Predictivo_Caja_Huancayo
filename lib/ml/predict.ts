@@ -1,7 +1,5 @@
-import fs from "node:fs";
-import path from "node:path";
 import { artefactoKMeans, artefactoLogistica, bandaDe, type ArtefactoLogistica } from "@/lib/ml/artifacts";
-import { obtenerParametros } from "@/lib/config";
+import { montoUCIDesdeSoles } from "@/lib/ml/montos";
 import type { Banda, Cliente, FactorExplicacion, Segmento } from "@/lib/types";
 
 export interface PerfilML {
@@ -160,24 +158,10 @@ export function factoresTop(perfil: PerfilML): { suben: FactorExplicacion[]; baj
   };
 }
 
-/** Traducción por percentil: un monto en soles se lleva a la escala UCI (DM) sin
- *  convertir monedas de 1973. Los límites por producto son supuestos documentados. */
-export function montoAReferenciaUCI(montoSoles: number, productoCodigo: string): number {
-  const producto = obtenerParametros().productos.find((p) => p.codigo === productoCodigo);
-  const min = producto?.monto_min_soles ?? 300;
-  const max = producto?.monto_max_soles ?? 120000;
-  const percentil = Math.min(1, Math.max(0, (montoSoles - min) / (max - min || 1)));
-  const montos = montosUCI();
-  return montos[Math.min(montos.length - 1, Math.floor(percentil * (montos.length - 1)))];
-}
-
-let cacheMontos: number[] | null = null;
-function montosUCI(): number[] {
-  if (cacheMontos) return cacheMontos;
-  const ruta = path.join(process.cwd(), "ml", "artifacts", "perfiles_uci.json");
-  const filas = JSON.parse(fs.readFileSync(ruta, "utf8")) as { monto_dm: number }[];
-  cacheMontos = filas.map((f) => f.monto_dm).sort((a, b) => a - b);
-  return cacheMontos;
+/** Traducción por percentil (S-13): un monto en soles se lleva a la escala UCI (DM) sin
+ *  convertir monedas de 1973. Acepta el código o el id del producto. Ver `lib/ml/montos.ts`. */
+export function montoAReferenciaUCI(montoSoles: number, producto: string): number {
+  return montoUCIDesdeSoles(montoSoles, producto);
 }
 
 /** Cuota francesa: tasa del período derivada de la TEA y la frecuencia. */

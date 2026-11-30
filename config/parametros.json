@@ -558,6 +558,16 @@
       "origen": "supuesto",
       "justificacion": "S-22 (decisión del grupo, auditoría A1/H-28): proporción de clientes generados cuyo último préstamo sigue en curso a la fecha de generación (renovación de crédito); el resto ya terminó de pagar. No hay dato público; valor elegido para que la cartera de hoy tenga préstamos vigentes, cancelados y en mora (plan 5.2.7)."
     },
+    "reserva_prestamo_meses": {
+      "valor": 1,
+      "origen": "supuesto",
+      "justificacion": "S-26 (auditoría A4, H-39): al recibir su préstamo, el cliente lo usa el mismo día (capital de trabajo o compra) y deja en la billetera solo ~1 mes de cuotas. Antes el desembolso entero quedaba sin usar en la billetera. No hay dato público."
+    },
+    "reserva_billetera_meses_ingreso": {
+      "valor": 0.5,
+      "origen": "supuesto",
+      "justificacion": "S-26 (auditoría A4, H-39): cada mes, el día del egreso, el saldo que pasa de medio mes de ingreso se reinvierte o se ahorra fuera de la billetera. Así la billetera no acumula ahorros de años y la cobertura saldo/cuota de las alertas (S-24) es realista. Medio mes de ingreso alcanza para las cuotas hasta el siguiente ingreso, porque la cuota mensual es como máximo 45 % del ingreso (S-23). No hay dato público."
+    },
     "distribucion_montos": {
       "valor": "lognormal truncada entre el minimo y el maximo de productos.catalogo[].monto_soles, anclada al ticket real de S/ 14124",
       "origen": "supuesto",
