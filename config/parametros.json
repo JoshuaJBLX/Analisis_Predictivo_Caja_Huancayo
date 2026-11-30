@@ -591,7 +591,7 @@
       "justificacion": "S-18: efectividad no publicada; valor moderado para que la comparación antes/después sea visible sin presentarla como resultado real."
     },
     "definicion_mora_simulada": {
-      "valor": "ratio = saldo de cuotas vencidas / saldo total de colocaciones simuladas; toda cuota no pagada en su fecha se marca vencida desde el día 1; sin cobranza judicial ni separacion de reestructurados/refinanciados",
+      "valor": "ratio = saldo (capital pendiente, incluidas cuotas futuras) de los préstamos con alguna cuota con más de 30 días de atraso / saldo total vigente, calculado con lo conocido a cada fecha (plan 4.3); un solo umbral de 30 días para todos los tipos de crédito; sin cobranza judicial, castigos ni separacion de reestructurados/refinanciados",
       "origen": "supuesto",
       "justificacion": "S-19: simplificación declarada de la definición SBS (cartera atrasada = cuentas 1405 + 1406, con umbrales de 15/30/90 días). Ver FUENTES.md sección 3."
     }

@@ -9,7 +9,7 @@
 | Prompt | Tema | Estado |
 |---|---|---|
 | A0 | Arranque e inventario | ✅ Hecho |
-| A1 | Build, calidad y pruebas (+ capa de datos Supabase) | ✅ Hecho (queda H-21 🔴, siguiente tarea) |
+| A1 | Build, calidad y pruebas (+ capa de datos Supabase y fórmula de mora) | ✅ Hecho (queda H-28 🔴 del generador, para A4) |
 | A2 | Cumplimiento funcional por rol | Pendiente |
 | A3 | Exactitud del ML | Pendiente |
 | A4 | Generador y puesta al día | Pendiente |
@@ -29,7 +29,7 @@
 | `npm install` | OK, 0 vulnerabilidades | 2026-11-29 |
 | `npm run lint` | 0 errores, 0 avisos | 2026-11-29 |
 | `npm run typecheck` | 0 errores | 2026-11-29 |
-| `npm test` | 10 archivos / 46 pruebas en verde (4 de integración se activan aparte) | 2026-11-29 |
+| `npm test` | 10 archivos / 50 pruebas en verde (4 de integración se activan aparte) | 2026-11-29 |
 | `npm run build` | Correcto, 38 rutas | 2026-11-29 |
 | Integración con Supabase real (`RS_PRUEBA_SUPABASE=1`) | 4/4 en verde | 2026-11-29 |
 | Humo HTTP en modo Supabase (3 roles) | 21/21 casos como se esperaba | 2026-11-29 |
@@ -61,7 +61,8 @@ Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo.
 | H-18 | 🟡 | Mensajes de validación en inglés ("Too small: expected number to be >=50"). | `POST /api/cliente/recarga` con monto 25 | Abierto (A9) |
 | H-19 | 🟡 | En la cartera generada, la fecha de cada solicitud es el **día de la generación** (`created_at`) y no la del desembolso: en Power BI todas las solicitudes caerían el mismo día. | `lib/generador/cartera.ts` (solicitudes con `created_at = ahora`), `lib/export/estrella.ts` | Abierto (A4/A8) |
 | H-20 | 🟡 | `estimarFilas` subestima: supone 26 movimientos por cliente y hay unos 60. | `lib/generador/cartera.ts` (`estimarFilas`); cartera de 150 = 8 990 movimientos | Abierto (A4) |
-| H-21 | 🔴 | **Mora simulada falsa: siempre 0 % o 100 % (hoy 100 %).** El denominador solo suma las cuotas vencidas (las mismas del numerador) y el histórico usa estados futuros. No cumple el plan 4.3 ni S-19. | SQL en la base real: 698 días, 2 valores distintos, `saldo_atrasado = saldo_vigente`; `lib/generador/kpis.ts:21-29` | **Abierto, siguiente tarea** (antes de A2) |
+| H-21 | 🔴 | **Mora simulada falsa: siempre 0 % o 100 %.** El denominador solo sumaba las cuotas vencidas (las mismas del numerador) y el histórico usaba estados futuros. No cumplía el plan 4.3 ni S-19. | SQL en la base real: 698 días con 2 valores distintos; `lib/generador/kpis.ts` (versión anterior) | ✅ **Corregido** (A1): fórmula del plan 4.3 "a la fecha" + recálculo automático (`version_kpi`). La app y una consulta SQL independiente coinciden exactamente; el histórico ahora tiene 273 valores. 5 de las 7 pruebas nuevas fallan con la fórmula vieja |
+| H-28 | 🔴 | **La cartera generada se vacía:** hoy no queda ningún préstamo vigente (63 cancelados, 8 en mora), así que la mora real de la simulación da **93 %**. Plazos cortos (promedio 5,5 meses), sin desembolsos después del 22-sep-2026, y 5 de 8 préstamos en mora son de "pagadores" sin saldo en la billetera. La calibración sí funciona (4,2 % de morosos). | SQL en la base real (50 clientes) | **Abierto, siguiente tarea** (A4, antes de A2) |
 | H-22 | 🔵 | ESLint revisaba `.venv` (3 avisos). | `eslint.config.mjs` | ✅ **Corregido** (A1) |
 | H-23 | 🔵 | Notificación de nueva solicitud a analistas solo en modo local. | `app/api/cliente/solicitud/route.ts` | ✅ **Corregido** (A1, junto con H-05) |
 | H-24 | 🟡 | El "lock" de `estado_sistema` en la puesta al día nunca se guardaba en verdadero (se ponía y quitaba en la misma operación). | `lib/generador/ponerAlDia.ts` | ✅ **Corregido** por el bloqueo en la base (H-04) |

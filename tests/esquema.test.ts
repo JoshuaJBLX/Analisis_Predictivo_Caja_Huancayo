@@ -10,10 +10,13 @@ import type { Notificacion, OpinionIA, Recordatorio } from "@/lib/types";
 
 interface Columna { nombre: string; obligatoria: boolean }
 
-/** Lee las columnas de cada CREATE TABLE de la migración. */
+/** Lee las columnas de cada CREATE TABLE y de cada ALTER TABLE … ADD COLUMN de las migraciones. */
 function columnasSQL(): Map<string, Columna[]> {
-  const sql = fs.readFileSync(path.join(origen, "supabase", "migrations", "0001_esquema.sql"), "utf8");
+  const carpeta = path.join(origen, "supabase", "migrations");
+  const sql = fs.readdirSync(carpeta).filter((f) => f.endsWith(".sql")).sort()
+    .map((f) => fs.readFileSync(path.join(carpeta, f), "utf8")).join("\n");
   const tablas = new Map<string, Columna[]>();
+  const agregadas = [...sql.matchAll(/alter table public\.(\w+) add column (?:if not exists )?([a-z_]+) [a-z]+([^;]*);/g)];
   for (const m of sql.matchAll(/create table public\.(\w+) \(([\s\S]*?)\n\);/g)) {
     const columnas: Columna[] = [];
     for (const linea of m[2].split("\n")) {
@@ -25,6 +28,9 @@ function columnasSQL(): Map<string, Columna[]> {
       columnas.push({ nombre: c[1], obligatoria: obligatoria || /primary key/.test(resto) });
     }
     tablas.set(m[1], columnas);
+  }
+  for (const a of agregadas) {
+    tablas.get(a[1])?.push({ nombre: a[2], obligatoria: /not null/.test(a[3]) && !/default/.test(a[3]) });
   }
   return tablas;
 }

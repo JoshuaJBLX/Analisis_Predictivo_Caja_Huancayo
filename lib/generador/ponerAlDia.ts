@@ -1,7 +1,7 @@
 import { hoyLima, obtenerParametros, sumarDias } from "@/lib/config";
 import { estadoDelSistema, id, leerBase, mutarBase } from "@/lib/db/store";
 import { crearPrng, semillaDesde } from "@/lib/generador/prng";
-import { calcularKpiDiario } from "@/lib/generador/kpis";
+import { calcularKpiDiario, recalcularKpisHistorico, VERSION_KPI } from "@/lib/generador/kpis";
 import { redondear } from "@/lib/generador/amortizacion";
 import type { Cuota, Database, Movimiento } from "@/lib/types";
 
@@ -28,7 +28,8 @@ export async function programarPuestaAlDia(presupuestoMs = 45_000): Promise<void
     const inicio = Date.now();
     const db = await leerBase();
     if (db.estado_sistema.length === 0 || db.clientes.length === 0) return;
-    if (estadoDelSistema(db).ultima_fecha_procesada >= hoyLima()) return;
+    const estado = estadoDelSistema(db);
+    if (estado.ultima_fecha_procesada >= hoyLima() && estado.version_kpi === VERSION_KPI) return;
     for (let lote = 0; lote < 10 && Date.now() - inicio < presupuestoMs; lote++) {
       const r = await ponerAlDia();
       if (!r.ok || r.pendientes === 0) return;
@@ -52,10 +53,28 @@ export async function ponerAlDia(maxDiasPorLote = 60): Promise<ResultadoPuestaAl
     estado.lock_adquirido_en = new Date().toISOString();
     try {
       const hoy = hoyLima();
+      // H-21: si kpi_diario se calculó con una definición anterior, se recalcula todo el
+      // histórico con la vigente (idempotente: una vez marcado, no se repite).
+      let recalculado = false;
+      if (estado.version_kpi !== VERSION_KPI) {
+        if (db.kpi_diario.length > 0) {
+          recalcularKpisHistorico(db, obtenerParametros().fecha_inicio, estado.ultima_fecha_procesada);
+          db.bitacora.push({
+            id: id(), usuario_id: "sistema", accion: "recalcular_kpis", entidad: VERSION_KPI,
+            detalle: `KPI diarios recalculados con la definición ${VERSION_KPI} (plan 4.3)`,
+            fecha: new Date().toISOString(), created_at: new Date().toISOString(),
+          });
+          recalculado = true;
+        }
+        estado.version_kpi = VERSION_KPI;
+      }
       const desde = sumarDias(estado.ultima_fecha_procesada, 1);
       const total = Math.max(0, diasEntre(desde, hoy) + (desde <= hoy ? 1 : 0));
       if (total === 0) {
-        return { ok: true, procesados: 0, pendientes: 0, mensaje: "Datos al día de hoy" };
+        return {
+          ok: true, procesados: 0, pendientes: 0,
+          mensaje: recalculado ? "KPI recalculados; datos al día de hoy" : "Datos al día de hoy",
+        };
       }
       const procesar = Math.min(total, maxDiasPorLote);
       for (let k = 0; k < procesar; k++) {

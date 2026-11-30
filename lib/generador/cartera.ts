@@ -4,7 +4,7 @@ import { hoyLima, obtenerParametros, sumarDias } from "@/lib/config";
 import { estadoDelSistema, id, mutarBase } from "@/lib/db/store";
 import { cronograma, redondear } from "@/lib/generador/amortizacion";
 import { crearPrng, entero, mezclar, ponderado, seleccionar, type Prng } from "@/lib/generador/prng";
-import { recalcularKpisHistorico } from "@/lib/generador/kpis";
+import { recalcularKpisHistorico, VERSION_KPI } from "@/lib/generador/kpis";
 import { artefactoLogistica } from "@/lib/ml/artifacts";
 import { calcularCuota, calibrar, predecir, segmentar } from "@/lib/ml/predict";
 import type {
@@ -324,6 +324,7 @@ export async function generarCorrida(opciones: OpcionesCorrida): Promise<Corrida
     estado.lock_adquirido_en = undefined;
 
     recalcularKpisHistorico(db, inicioCartera, hoy);
+    estado.version_kpi = VERSION_KPI;
 
     const corrida: Corrida = {
       id: corridaId, admin_id: opciones.admin_id, n_clientes: opciones.n_clientes,

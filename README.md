@@ -39,7 +39,7 @@ Si no hay cartera generada, entra como admin y usa **Generar cartera** y luego *
 |---|---|
 | `npm run dev` | Servidor de desarrollo |
 | `npm run build` / `npm start` | Build de producción y servidor |
-| `npm test` | 10 archivos / 46 pruebas con Vitest (+4 de integración con Supabase, opcionales: ver `docs/DESPLEGAMIENTO.md`) |
+| `npm test` | 10 archivos / 50 pruebas con Vitest (+4 de integración con Supabase, opcionales: ver `docs/DESPLEGAMIENTO.md`) |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | ESLint |
 | `npm run ml:export` | Regenera artefactos desde `01_Datos/SouthGermanCredit.asc` (Python 3.13 + scikit-learn 1.9.1) |
@@ -97,8 +97,8 @@ También están disponibles en la aplicación, en `/docs`.
 
 | Elemento | Estado |
 |---|---|
-| Código, pruebas, lint, typecheck y build | Verificados en auditoría A1: 46 pruebas, 0 errores |
-| Supabase remoto | Proyecto `riesgoscore-huancayo` (São Paulo) con migraciones 0001–0003 **aplicadas** y probadas (auditoría A1) |
+| Código, pruebas, lint, typecheck y build | Verificados en auditoría A1: 50 pruebas, 0 errores |
+| Supabase remoto | Proyecto `riesgoscore-huancayo` (São Paulo) con migraciones 0001–0004 **aplicadas** y probadas (auditoría A1) |
 | GitHub | Repo creado en `https://github.com/JoshuaJBLX/Analisis_Predictivo_Caja_Huancayo.git`; commit `216dd6b` publicado en `main` (**push autorizado y ejecutado**) |
 | Vercel | **No desplegado**; configuración documentada en `docs/DESPLEGAMIENTO.md` |
 | Claves de IA | No incluidas; la IA degrada con aviso |

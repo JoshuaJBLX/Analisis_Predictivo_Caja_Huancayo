@@ -56,7 +56,7 @@ El repositorio `JoshuaJBLX/Analisis_Predictivo_Caja_Huancayo` ya existe y es pú
 
 > Actualizado en la auditoría A1 (2026-11-29). En Vercel **es obligatorio** usar Supabase: el modo local guarda en un archivo y el disco de Vercel es de solo lectura (hallazgo H-02).
 
-**Estado:** proyecto `riesgoscore-huancayo` (región São Paulo, plan Free) creado y con las migraciones `0001`–`0003` **aplicadas**.
+**Estado:** proyecto `riesgoscore-huancayo` (región São Paulo, plan Free) creado y con las migraciones `0001`–`0004` **aplicadas**.
 
 1. Claves (Dashboard → **Project Settings → API Keys**, pestaña *Publishable and secret API keys*):
    - `NEXT_PUBLIC_SUPABASE_URL` = `https://<ref>.supabase.co`
@@ -67,6 +67,7 @@ El repositorio `JoshuaJBLX/Analisis_Predictivo_Caja_Huancayo` ya existe y es pú
    1. `supabase/migrations/0001_esquema.sql` (tablas, espejo de `lib/types.ts`)
    2. `supabase/migrations/0002_seguridad.sql` (RLS y permisos)
    3. `supabase/migrations/0003_concurrencia.sql` (bloqueo entre instancias)
+   4. `supabase/migrations/0004_version_kpi.sql` (versión de la fórmula de KPI)
 3. **No hay que crear usuarios a mano:** al primer arranque el servidor crea en Supabase Auth las 3 cuentas demo (`cliente@`, `analista@`, `admin@demo.local`) con la contraseña de `DEMO_PASSWORD`, y sus perfiles.
 4. Verificación rápida en SQL Editor:
 
@@ -146,7 +147,7 @@ Si el build falla por `NODE_VERSION`, configura Node 20.9 o superior en **Projec
 | Repositorio Git local | **Inicializado**, con un commit inicial y remoto `origin` configurado |
 | Repositorio GitHub remoto | **Creado** (público, rama `main`) |
 | Commits y push | **Ejecutados**: commit `216dd6b` publicado en `origin/main` |
-| Migraciones en Supabase remoto | **Aplicadas** (0001–0003, auditoría A1, 2026-11-29) |
+| Migraciones en Supabase remoto | **Aplicadas** (0001–0004, auditoría A1, 2026-11-29) |
 | Despliegue en Vercel | **No ejecutado** |
 
 Todo lo anterior queda pendiente de autorización humana. Esta guía existe para que puedas hacerlo sin improvisar.

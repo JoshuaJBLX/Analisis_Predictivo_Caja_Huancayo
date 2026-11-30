@@ -5,7 +5,7 @@
 ## Estado (auditoría A1, 2026-11-29)
 
 - Proyecto `riesgoscore-huancayo`, región São Paulo (`sa-east-1`), plan Free.
-- Migraciones `0001`–`0003` **aplicadas** y verificadas con `tests/supabase.integracion.test.ts` (cartera de 50 clientes guardada y releída por una segunda instancia, escrituras simultáneas sin pérdidas).
+- Migraciones `0001`–`0004` **aplicadas** y verificadas con `tests/supabase.integracion.test.ts` (cartera de 50 clientes guardada y releída por una segunda instancia, escrituras simultáneas sin pérdidas).
 - Las migraciones antiguas (`0001` con IDs numéricos, `0002_semilla`, `0003_sincronizar_parametros`, `0004_endurecer_permisos`) se **reemplazaron**: no coincidían con el código (hallazgo H-01, ver `docs/auditoria/01_calidad.md`). Siguen en el historial de Git.
 
 No guardes aquí claves ni contraseñas. Variables (en `.env.local` y en Vercel):
@@ -23,6 +23,7 @@ No guardes aquí claves ni contraseñas. Variables (en `.env.local` y en Vercel)
 | `migrations/0001_esquema.sql` | 16 tablas, **espejo columna por columna de `lib/types.ts`** (IDs `text`, fechas `date`, marcas `timestamptz`, dinero `numeric`), claves foráneas, CHECK e índices. `orden_fila` conserva el orden de inserción. |
 | `migrations/0002_seguridad.sql` | RLS en todas las tablas. Con sesión (`authenticated`) solo se **lee**: el cliente lo suyo, analista y admin la cartera. `destino_latente` sin permiso de lectura. `anon` sin permisos. |
 | `migrations/0003_concurrencia.sql` | Tabla `control_concurrencia` y funciones `rs_tomar_bloqueo` / `rs_liberar_bloqueo`: bloqueo y número de versión compartidos por todas las instancias del servidor. |
+| `migrations/0004_version_kpi.sql` | Columna `estado_sistema.version_kpi`: si los KPI se calcularon con una fórmula anterior, la puesta al día recalcula el histórico (hallazgo H-21). |
 
 ## Cómo funciona la app con Supabase
 
@@ -33,4 +34,4 @@ No guardes aquí claves ni contraseñas. Variables (en `.env.local` y en Vercel)
 
 ## Aplicar en un proyecto nuevo
 
-SQL Editor → **New query** → pegar `0001_esquema.sql` → **Run**; repetir con `0002_seguridad.sql` y `0003_concurrencia.sql`. Luego configurar las 3 variables y entrar a la app: el servidor crea el catálogo, el estado del sistema, el modelo oficial y las cuentas demo.
+SQL Editor → **New query** → pegar `0001_esquema.sql` → **Run**; repetir con `0002_seguridad.sql`, `0003_concurrencia.sql` y `0004_version_kpi.sql`. Luego configurar las 3 variables y entrar a la app: el servidor crea el catálogo, el estado del sistema, el modelo oficial y las cuentas demo.

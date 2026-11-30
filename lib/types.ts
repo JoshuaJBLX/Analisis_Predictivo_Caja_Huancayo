@@ -227,6 +227,8 @@ export interface EstadoSistema {
   lock: boolean;
   lock_adquirido_en?: string;
   version_modelo_activo: string;
+  /** Definición de KPI con la que se calculó kpi_diario (ver VERSION_KPI en lib/generador/kpis.ts). */
+  version_kpi?: string;
   created_at: string;
 }
 

@@ -104,18 +104,53 @@ Datos que quedaron en la base real: cartera de 50 clientes (semilla 40129), las 
 
 ---
 
-## 6. Hallazgo crítico nuevo, abierto: la mora simulada está mal calculada (H-21 🔴)
+## 6. La mora simulada estaba mal calculada (H-21 🔴 → corregido)
 
-- **Evidencia (SQL en la base real):**
-  - de los 698 días de `kpi_diario`, la mora vale **solo 0 % o 100 %**, nunca un valor intermedio;
-  - la de hoy es **100 %**, con `saldo_atrasado = saldo_vigente = 63 622,12`.
-  - Con 150 clientes en local pasa lo mismo.
-- **Causa:** `lib/generador/kpis.ts:21-29`.
-  - El "saldo total" solo suma el capital de las cuotas **ya vencidas y no pagadas**, que son exactamente las del numerador.
-  - No cumple el plan (4.3: *saldo de préstamos con alguna cuota con más de 30 días de atraso / saldo total vigente*) ni el propio supuesto S-19 ("saldo vencido / saldo **total**").
-  - Además, el recálculo histórico usa el estado **final** de cada cuota: una cuota pagada en marzo aparece "pagada" también en enero. Es información del futuro.
-- **Impacto:** el KPI central del proyecto (bajar de 4,44 % a ≤ 4,0 %) mostraría 100 % en el panel del analista y en Power BI. Es una cifra falsa.
-- **Plan:** corregirlo **antes de A2**, con la definición del plan 4.3, cálculo "a esa fecha" y prueba automatizada.
+### 6.1 El error de fórmula
+
+- **Evidencia antes del arreglo (SQL en la base real):**
+  - de los 698 días de `kpi_diario`, la mora valía **solo 0 % o 100 %**;
+  - la de hoy era 100 %, con `saldo_atrasado = saldo_vigente`.
+  - Con 150 clientes en local pasaba lo mismo.
+- **Causa:** `lib/generador/kpis.ts` (versión anterior, líneas 21-29).
+  - El "saldo total" solo sumaba el capital de las cuotas **ya vencidas y no pagadas**, las mismas del numerador.
+  - No cumplía el plan (4.3) ni el supuesto S-19.
+  - Además, el histórico usaba el estado **final** de cada cuota, es decir, información del futuro.
+
+### 6.2 Qué se cambió
+
+- `lib/generador/kpis.ts` aplica la definición del **plan 4.3**: *saldo de los préstamos con alguna cuota con más de 30 días de atraso / saldo total vigente*.
+  - "Saldo" = capital de las cuotas no pagadas, **incluidas las futuras**.
+  - Todo se calcula **a la fecha**, con la fecha real de pago de cada cuota.
+- `VERSION_KPI` + columna `estado_sistema.version_kpi` (migración `0004_version_kpi.sql`): si una base tiene KPIs calculados con la fórmula vieja, la puesta al día **recalcula todo el histórico sola** y lo anota en la bitácora.
+- Se actualizaron los textos en la pantalla del analista, `parametros.json`, `SUPUESTOS.md` (S-19), `FUENTES.md` §3 y `KPIS.md`.
+  - En `KPIS.md` se agregó la **consulta SQL de verificación** que pedía el Prompt 8.
+
+### 6.3 Pruebas
+
+- `tests/kpis.test.ts` se reescribió con 7 casos:
+  - la mora no es 0 ni 100 con cuotas futuras;
+  - el umbral: 30 días todavía no es mora, 31 sí;
+  - el cálculo "a la fecha";
+  - el conteo de cuotas;
+  - los préstamos no desembolsados se ignoran;
+  - idempotencia;
+  - el histórico tiene valores intermedios.
+- **Con la fórmula vieja fallan 5 de los 7**; con la nueva pasan todos.
+  - La prueba anterior no detectaba el error porque su escenario no tenía cuotas futuras.
+- En la base real, después del recálculo automático:
+  - la consulta SQL independiente da **exactamente** lo mismo que la app (93,2568 %, saldo vigente S/ 63 622,12, saldo atrasado S/ 59 331,95);
+  - el histórico ahora tiene 273 valores distintos (517 días intermedios) y un promedio de **9,9 %** en 2026.
+
+### 6.4 Hallazgo nuevo: la cartera generada "se vacía" (H-28 🔴, abierto → A4)
+
+La fórmula ya es correcta, pero **la mora de hoy da 93 %** por cómo el generador arma la cartera (SQL en la base real, 50 clientes):
+
+- **No queda ningún préstamo al día:** de 71 préstamos, 63 ya están **cancelados** y 8 en mora; ninguno vigente. El plazo promedio es de solo 5,5 meses y el último desembolso fue el 22-sep-2026. El plan 5.2.7 pide que haya préstamos vigentes, cancelados y en mora.
+- **La calibración π' sí funciona:** solo 3 préstamos (4,2 %) nacieron "morosos", cerca del 4,44 % real.
+- **Pero 5 de los 8 préstamos en mora son de clientes "pagadores"** que no tenían saldo en la billetera el día del cobro y quedaron más de 30 días atrasados.
+
+Se corrige en el generador (A4). Puede requerir decisiones de supuestos (desembolsos más recientes, castigo de préstamos antiguos, liquidez de la billetera), que se consultarán antes.
 
 ---
 

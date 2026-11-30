@@ -72,7 +72,7 @@ function respaldo(): Parametros {
       atraso_corto_por_frecuencia: { Mensual: 0.02, Quincenal: 0.01, Semanal: 0.005, Diaria: 0.002 },
       efecto_recordatorio: 0.15, ticket_promedio_real: 14124, recarga_media_soles: 250,
       region_por_defecto: "Junín", max_clientes_por_corrida: 300,
-      definicion_mora_simulada: "ratio = saldo de cuotas vencidas / saldo total de colocaciones simuladas",
+      definicion_mora_simulada: "ratio = saldo de préstamos con alguna cuota con más de 30 días de atraso / saldo total vigente",
     },
   };
 }
@@ -169,7 +169,7 @@ export function obtenerParametros(): Parametros {
         recarga_media_soles: numero(sim.recarga_media_soles, 250),
         region_por_defecto: texto(sim.region_por_defecto, "Junín"),
         max_clientes_por_corrida: 300,
-        definicion_mora_simulada: texto(sim.definicion_mora_simulada, "Saldo vencido / saldo total simulado"),
+        definicion_mora_simulada: texto(sim.definicion_mora_simulada, "Saldo de préstamos con atraso > 30 días / saldo total vigente"),
       },
     };
     return cache;

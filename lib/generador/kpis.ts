@@ -1,57 +1,92 @@
 import { sumarDias } from "@/lib/config";
 import type { Cuota, Database, KpiDiario, Prestamo } from "@/lib/types";
 
-export function saldoPendiente(prestamo: Prestamo, cuotas: Cuota[]): number {
+/** Versión de la definición de los KPI diarios. Si cambia, la puesta al día recalcula
+ *  todo el histórico de kpi_diario (ver ponerAlDia). Historial:
+ *  · (sin versión) hasta 2026-11-29: mora = cuotas vencidas / cuotas vencidas → solo 0 % o 100 % (H-21).
+ *  · "plan-4.3-v2": definición del plan maestro, sección 4.3, calculada "a la fecha". */
+export const VERSION_KPI = "plan-4.3-v2";
+
+/** Atraso a partir del cual un préstamo cuenta como "en mora" (plan 4.3: "> 30 días"). */
+export const DIAS_ATRASO_MORA = 30;
+
+function diasEntre(desde: string, hasta: string): number {
+  return Math.round((Date.parse(`${hasta}T00:00:00Z`) - Date.parse(`${desde}T00:00:00Z`)) / 86400000);
+}
+
+/** ¿La cuota ya estaba pagada al cierre de `fecha`? Usa la fecha real de pago, así el
+ *  histórico no "ve el futuro" (una cuota pagada en marzo seguía impaga en enero). */
+export function pagadaAl(cuota: Cuota, fecha: string): boolean {
+  if (cuota.estado !== "pagada" && cuota.estado !== "pagada_tarde") return false;
+  return cuota.fecha_pago ? cuota.fecha_pago <= fecha : true;
+}
+
+/** Capital pendiente de un préstamo al cierre de `fecha` (incluye cuotas futuras). */
+export function saldoPendiente(prestamo: Prestamo, cuotas: Cuota[], fecha = "9999-12-31"): number {
   return cuotas
-    .filter((c) => c.prestamo_id === prestamo.id && c.estado !== "pagada" && c.estado !== "pagada_tarde")
+    .filter((c) => c.prestamo_id === prestamo.id && !pagadaAl(c, fecha))
     .reduce((s, c) => s + c.capital, 0);
 }
 
-/** Mora simulada (definición simplificada S-19, documentada en docs/SUPUESTOS.md):
- *  saldo de cuotas vencidas / saldo total exigible; toda cuota impaga se marca vencida desde el día 1. */
+/** KPI del día `fecha` (plan maestro, sección 4.3; supuesto S-19 en docs/SUPUESTOS.md).
+ *
+ *  Ratio de mora simulado = saldo de los préstamos con ALGUNA cuota con más de 30 días de
+ *  atraso / saldo total vigente. "Saldo" = capital de las cuotas aún no pagadas, incluidas
+ *  las que vencen después. Todo se evalúa con lo que se sabía al cierre de `fecha`.
+ *  Simplificación frente a la SBS: un solo umbral de 30 días para todos los tipos de
+ *  crédito, sin cobranza judicial, castigos ni reprogramaciones (ver FUENTES.md §3). */
 export function calcularKpiDiario(db: Database, fecha: string): KpiDiario {
-  const cuotasHasta = db.cuotas.filter((c) => c.fecha_vencimiento <= fecha);
-  const prestamos = db.prestamos.filter((p) => p.fecha_desembolso <= fecha);
-  const porPrestamo = new Map<string, Cuota[]>();
-  for (const c of cuotasHasta) {
-    const lista = porPrestamo.get(c.prestamo_id) ?? [];
-    lista.push(c);
-    porPrestamo.set(c.prestamo_id, lista);
+  const prestamos = new Map(db.prestamos.filter((p) => p.fecha_desembolso <= fecha).map((p) => [p.id, p]));
+  const saldoPorPrestamo = new Map<string, number>();
+  const prestamosEnMora = new Set<string>();
+  const enSieteDias = sumarDias(fecha, 7);
+  let exigibles = 0;
+  let vencidas = 0;
+  let pagadasATiempo = 0;
+  let proximas = 0;
+  let pagosTrasRecordatorio = 0;
+
+  for (const c of db.cuotas) {
+    const prestamo = prestamos.get(c.prestamo_id);
+    if (!prestamo) continue;
+    const pagada = pagadaAl(c, fecha);
+    if (!pagada) saldoPorPrestamo.set(prestamo.id, (saldoPorPrestamo.get(prestamo.id) ?? 0) + c.capital);
+
+    if (c.fecha_vencimiento <= fecha) {
+      exigibles++;
+      if (pagada && c.fecha_pago && c.fecha_pago <= c.fecha_vencimiento) pagadasATiempo++;
+      if (!pagada) {
+        vencidas++;
+        if (diasEntre(c.fecha_vencimiento, fecha) > DIAS_ATRASO_MORA) prestamosEnMora.add(prestamo.id);
+      }
+    } else if (!pagada && c.fecha_vencimiento <= enSieteDias) {
+      proximas++;
+    }
+
+    if (pagada && c.recordatorio_enviado_en && c.fecha_pago &&
+        c.fecha_pago >= c.fecha_vencimiento && c.fecha_pago <= sumarDias(c.fecha_vencimiento, 3)) {
+      pagosTrasRecordatorio++;
+    }
   }
-  let saldoTotal = 0;
+
+  let saldoVigente = 0;
   let saldoAtrasado = 0;
-  for (const p of prestamos) {
-    const saldo = saldoPendiente(p, cuotasHasta);
-    saldoTotal += saldo;
-    const cuotas = porPrestamo.get(p.id) ?? [];
-    saldoAtrasado += cuotas
-      .filter((c) => c.estado === "vencida")
-      .reduce((s, c) => s + c.capital, 0);
+  for (const [prestamoId, saldo] of saldoPorPrestamo) {
+    saldoVigente += saldo;
+    if (prestamosEnMora.has(prestamoId)) saldoAtrasado += saldo;
   }
-  const vencidas = cuotasHasta.filter((c) => c.estado === "vencida");
-  const pagadasTiempo = cuotasHasta.filter(
-    (c) => (c.estado === "pagada" || c.estado === "pagada_tarde") && c.fecha_pago && c.fecha_pago <= c.fecha_vencimiento,
-  );
-  const enRiesgo = cuotasHasta.filter((c) => c.estado === "vencida").length +
-    db.cuotas.filter((c) => c.estado === "pendiente" && c.fecha_vencimiento > fecha &&
-      c.fecha_vencimiento <= sumarDias(fecha, 7)).length;
-  const recordatorios = db.recordatorios.filter((r) => r.fecha <= fecha).length;
-  const pagosTrasRecordatorio = db.cuotas.filter((c) => {
-    if (!c.recordatorio_enviado_en || !c.fecha_pago) return false;
-    const limite = sumarDias(c.fecha_vencimiento, 3);
-    return c.fecha_pago >= c.fecha_vencimiento && c.fecha_pago <= limite;
-  }).length;
+
   return {
     id: `kpi-${fecha}`,
     fecha,
-    mora_simulada: saldoTotal > 0 ? (saldoAtrasado / saldoTotal) * 100 : 0,
-    saldo_vigente: Math.round(saldoTotal * 100) / 100,
+    mora_simulada: saldoVigente > 0 ? (saldoAtrasado / saldoVigente) * 100 : 0,
+    saldo_vigente: Math.round(saldoVigente * 100) / 100,
     saldo_atrasado: Math.round(saldoAtrasado * 100) / 100,
-    cuotas_exigibles: cuotasHasta.length,
-    cuotas_vencidas: vencidas.length,
-    cuotas_pagadas_tiempo: pagadasTiempo.length,
-    cuotas_en_riesgo: enRiesgo,
-    recordatorios,
+    cuotas_exigibles: exigibles,
+    cuotas_vencidas: vencidas,
+    cuotas_pagadas_tiempo: pagadasATiempo,
+    cuotas_en_riesgo: vencidas + proximas,
+    recordatorios: db.recordatorios.filter((r) => r.fecha <= fecha).length,
     pagos_tras_recordatorio: pagosTrasRecordatorio,
     created_at: new Date().toISOString(),
   };
@@ -59,12 +94,12 @@ export function calcularKpiDiario(db: Database, fecha: string): KpiDiario {
 
 export function recalcularKpisHistorico(db: Database, desde: string, hasta: string): void {
   const mapa = new Map(db.kpi_diario.map((k) => [k.fecha, k]));
-  const dias = Math.max(0, Math.round((Date.parse(`${hasta}T00:00:00Z`) - Date.parse(`${desde}T00:00:00Z`)) / 86400000));
+  const dias = Math.max(0, diasEntre(desde, hasta));
   for (let i = 0; i <= dias; i++) {
     const fecha = sumarDias(desde, i);
     const kpi = calcularKpiDiario(db, fecha);
     const anterior = mapa.get(fecha);
-    if (anterior) Object.assign(anterior, kpi);
+    if (anterior) Object.assign(anterior, { ...kpi, created_at: anterior.created_at });
     else db.kpi_diario.push(kpi);
   }
   db.kpi_diario.sort((a, b) => a.fecha.localeCompare(b.fecha));
