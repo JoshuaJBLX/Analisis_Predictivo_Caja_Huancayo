@@ -22,17 +22,38 @@ export function porcentaje(valor: number, decimales = 1, yaEnPorcentaje = false)
   return `${numero(n, decimales)} %`;
 }
 
+const ZONA = "America/Lima";
+
+/** Partes de fecha/hora en America/Lima de una marca de tiempo ISO (auditoría A2, H-31):
+ *  `iso.slice(0, 10)` daba el día en UTC, que después de las 7 p. m. en Lima ya es "mañana". */
+function partesLima(instante: string): Record<string, string> {
+  const partes = new Intl.DateTimeFormat("en-CA", {
+    timeZone: ZONA, year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(new Date(instante));
+  return Object.fromEntries(partes.map((p) => [p.type, p.value]));
+}
+
+const SOLO_FECHA = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Fecha corta dd/mm/aaaa. Una fecha civil (AAAA-MM-DD) se muestra tal cual; una marca de
+ *  tiempo se convierte al día de Lima. */
 export function fechaCorta(fecha?: string): string {
   if (!fecha) return "—";
-  const parte = fecha.slice(0, 10);
-  const [anio, mes, dia] = parte.split("-");
-  if (!anio || !mes || !dia) return parte;
-  return `${dia}/${mes}/${anio}`;
+  if (SOLO_FECHA.test(fecha)) {
+    const [anio, mes, dia] = fecha.split("-");
+    return `${dia}/${mes}/${anio}`;
+  }
+  if (Number.isNaN(Date.parse(fecha))) return fecha.slice(0, 10);
+  const p = partesLima(fecha);
+  return `${p.day}/${p.month}/${p.year}`;
 }
 
 export function fechaHora(fecha?: string): string {
   if (!fecha) return "—";
-  return `${fechaCorta(fecha)} ${fecha.slice(11, 16)}`.trim();
+  if (SOLO_FECHA.test(fecha) || Number.isNaN(Date.parse(fecha))) return fechaCorta(fecha);
+  const p = partesLima(fecha);
+  return `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}`;
 }
 
 export function mensajeError(error: unknown): string {
