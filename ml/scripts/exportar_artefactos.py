@@ -652,6 +652,10 @@ def main() -> None:
         'monto_dm': df['monto_dm'].astype(int),
         'edad': df['edad'].astype(int),
         'prob': df['prob_mal_pago'].astype(float),
+        # Auditoría A3 (H-07): probabilidad del MODELO FINAL (el que exporta logistica.json)
+        # para los 1 000 créditos. `prob` conserva la del C2 (p_cv en entrenamiento, p_te en
+        # prueba) y no es reproducible con un único modelo; esta columna sí.
+        'prob_modelo_final': modelo.predict_proba(X)[:, 1].astype(float),
         'banda': df['banda_riesgo'].astype(str),
         'segmento': df['segmento'].astype(str),
         'conjunto': df['conjunto'].astype(str),

@@ -45,10 +45,21 @@ function perfilDe(fila: string[]): PerfilML {
 }
 
 describe("golden de Machine Learning (C2 / UCI)", () => {
-  it("el CSV tiene 1000 créditos con las 24 columnas acordadas", () => {
-    expect(cabecera).toHaveLength(24);
+  it("el CSV tiene 1000 créditos con las 25 columnas acordadas", () => {
+    expect(cabecera).toHaveLength(25);
     expect(filas).toHaveLength(1000);
     expect(indice("id_credito")).toBe(0);
+    expect(indice("prob_modelo_final")).toBeGreaterThan(0);
+  });
+
+  it("reproduce las probabilidades del modelo final de Python en los 1000 créditos (error < 1e-6, plan 5.1)", () => {
+    // Auditoría A3 (H-07): antes solo se comparaban los 300 de prueba.
+    let maxError = 0;
+    for (const fila of filas) {
+      const esperado = Number(fila[indice("prob_modelo_final")]);
+      maxError = Math.max(maxError, Math.abs(probRiesgo(perfilDe(fila)) - esperado));
+    }
+    expect(maxError).toBeLessThan(1e-6);
   });
 
   it("reproduce las 300 probabilidades fuera de muestra con el artefacto JSON", () => {

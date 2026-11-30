@@ -1,8 +1,8 @@
 # Estado de auditoría · RiesgoScore Huancayo
 
-- **Última actualización:** 2026-11-29 · Prompt **A1** (build, calidad y capa de datos)
-- **Ramas:** `auditoria` (A0) → `auditoria-a1` (A1)
-- **Informes:** [`00_inventario.md`](00_inventario.md) · [`01_calidad.md`](01_calidad.md) · [`02_funcional.md`](02_funcional.md)
+- **Última actualización:** 2026-11-30 · Prompt **A3** (exactitud del ML)
+- **Ramas:** `auditoria` (A0) → `auditoria-a1` (A1) → `auditoria-a2` (A2) → `auditoria-a3` (A3)
+- **Informes:** [`00_inventario.md`](00_inventario.md) · [`01_calidad.md`](01_calidad.md) · [`02_funcional.md`](02_funcional.md) · [`03_ml.md`](03_ml.md)
 
 ## Avance por prompt
 
@@ -11,7 +11,7 @@
 | A0 | Arranque e inventario | ✅ Hecho |
 | A1 | Build, calidad y pruebas (+ capa de datos Supabase, fórmula de mora y generador) | ✅ Hecho |
 | A2 | Cumplimiento funcional por rol | ✅ Hecho (pendientes 🟡 no bloqueantes) |
-| A3 | Exactitud del ML | Pendiente |
+| A3 | Exactitud del ML | ✅ Hecho (cifras oficiales del C2 intactas) |
 | A4 | Generador y puesta al día | Pendiente |
 | A5 | Seguridad | Pendiente |
 | A6 | IA generativa | Pendiente |
@@ -27,11 +27,14 @@
 | Verificación | Resultado | Fecha |
 |---|---|---|
 | `npm install` | OK, 0 vulnerabilidades | 2026-11-29 |
-| `npm run lint` | 0 errores, 0 avisos | 2026-11-29 |
-| `npm run typecheck` | 0 errores | 2026-11-29 |
-| `npm test` | 14 archivos / 71 pruebas en verde (A2; 4 de integración, 1 de medición y 1 de generación se activan aparte) | 2026-11-29 |
+| `npm run lint` | 0 errores, 0 avisos | 2026-11-30 |
+| `npm run typecheck` | 0 errores | 2026-11-30 |
+| `npm test` | 17 archivos / 84 pruebas en verde (A3; 6 pruebas de integración, medición y generación se activan aparte) | 2026-11-30 |
 | Recorrido funcional A2 (navegador + API, 3 roles + público) | Ver `02_funcional.md`; repetido contra Supabase real | 2026-11-29 |
-| `npm run build` | Correcto, 38 rutas | 2026-11-29 |
+| `npm run build` | Correcto | 2026-11-30 |
+| Golden ML: TS = Python en los 1 000 créditos | Error máximo < 1e-6 | 2026-11-30 |
+| Capa 3: entrenamiento TS = scikit-learn (misma partición C2) | AUC 0,731 = 0,731; matriz 107/103/18/72 idéntica | 2026-11-30 |
+| «Reentrenar» con la cartera simulada en Supabase real | 386 préstamos; tabla oficial vs reentrenado visible | 2026-11-30 |
 | Integración con Supabase real (`RS_PRUEBA_SUPABASE=1`) | 4/4 en verde | 2026-11-29 |
 | Humo HTTP en modo Supabase (3 roles) | 21/21 casos como se esperaba | 2026-11-29 |
 | Avisos de seguridad de Supabase | Solo 1 informativo (aceptado, H-25) | 2026-11-29 |
@@ -48,8 +51,8 @@ Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo.
 | H-04 | 🟠 | Caché y bloqueo solo dentro de una instancia; escrituras perdidas entre instancias. | `lib/db/store.ts` (versión anterior) | ✅ **Corregido** (A1): bloqueo y versión en la base (`0003_concurrencia.sql`); 10 escrituras simultáneas desde 2 instancias = 10 |
 | H-05 | 🟠 | Registro en Supabase sin cliente ni billetera; sin cuentas demo; notificación al analista solo en local. | `lib/auth.ts`, `app/api/cliente/solicitud/route.ts` (versión anterior) | ✅ **Corregido** (A1): verificado por HTTP y SQL |
 | H-06 | 🟠 | La puesta al día no se ejecutaba al entrar. | Solo existía el POST de admin | ✅ **Corregido** (A1): `after()` en los 3 layouts |
-| H-07 | 🟡 | Prueba golden compara 300 probabilidades, no las 1 000. | `tests/golden.test.ts:54-63` | Abierto (A3) |
-| H-08 | 🟠 | Falta la prueba de la Capa 3 (AUC TS = scikit-learn ± 0,01). | Sin prueba de `lib/ml/entrenar.ts` | Abierto (A3) |
+| H-07 | 🟡 | Prueba golden compara 300 probabilidades, no las 1 000. | `tests/golden.test.ts:54-63` | ✅ **Corregido** (A3): columna `prob_modelo_final` en el golden; los 1 000 coinciden con error < 1e-6 |
+| H-08 | 🟠 | Falta la prueba de la Capa 3 (AUC TS = scikit-learn ± 0,01). | Sin prueba de `lib/ml/entrenar.ts` | ✅ **Corregido** (A3): `tests/entrenar.test.ts` con la partición exacta del C2: AUC 0,731 = 0,731 y matriz idéntica |
 | H-09 | 🟡 | Falta prueba automatizada de RLS con los 3 roles. | `docs/RLS_PRUEBAS.md` (marcado como desactualizado) | Abierto (A5) |
 | H-10 | 🟡 | No hay contador de cupo diario del LLM para el admin. | `lib/llm/servicio.ts` | Abierto (A6) |
 | H-11 | 🟡 | Falta el texto obligatorio de la Capa 3. | `components/admin/acciones-modelo.tsx:84` | ✅ **Corregido** (A2): texto literal del plan 5.4 en Admin → Modelos |
@@ -86,7 +89,15 @@ Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo.
 | H-37 | 🟡 | Admin sin historial de corridas, progreso por lotes ni tamaño de la base; bitácora sin filtros. | `/admin`, `/admin/generar` | Abierto |
 | H-38 | 🟡 | Las solicitudes generadas no tienen factores explicativos («Sin factores relevantes»). | `lib/generador/cartera.ts` (`factores: []`) | Abierto (A4) |
 | H-39 | 🟡 | Las billeteras simuladas acumulan saldos muy altos (cobertura de más de 100 veces la cuota). | Alertas en local | Abierto (A4) |
-| H-40 | 🟡 | «Reentrenar» usa los 1 000 datos UCI y no la cartera simulada (plan 5.4); AUC TS 0,759 frente a 0,731 de scikit-learn. | `POST /api/admin/modelo/reentrenar` | Abierto (A3) |
+| H-40 | 🟡 | «Reentrenar» usa los 1 000 datos UCI y no la cartera simulada (plan 5.4); AUC TS 0,759 frente a 0,731 de scikit-learn. | `POST /api/admin/modelo/reentrenar` | ✅ **Corregido** (A3): entrena con los préstamos simulados (objetivo > 30 días de atraso) y muestra «oficial vs reentrenado». El 0,759 venía de otra partición (ver H-08) |
+
+### Hallazgos de A3 (exactitud del ML)
+
+| ID | Sev. | Hallazgo | Evidencia | Estado |
+|---|---|---|---|---|
+| H-41 | 🟡 | `MODELOS.md` minimizaba que Gradient Boosting ganó en la prueba (AUC 0,750 vs 0,731; costo 181 vs 193). | `docs/MODELOS.md` §5 | ✅ **Corregido**: se explica que la elección fue por validación cruzada (0,804 vs 0,787) y que la diferencia está dentro del ruido |
+| H-42 | 🔵 | Borde heredado del C2: p = 0,15 exacto sería banda Bajo pero «riesgoso» para el umbral. | `lib/ml/artifacts.ts` (`bandaDe`) y `lib/ml/entrenar.ts` (`evaluar`) | **Aceptado**: no ocurre en los 1 000 casos (la más cercana está a 0,0004); documentado en `MODELOS.md` §6 |
+| H-43 | 🔵 | Faltaba una prueba de que los factores «sube / baja» suman el logit. | Sin prueba de `explicar()` | ✅ **Corregido**: `tests/explicacion.test.ts` |
 
 ## Decisiones del dueño (2026-11-29)
 

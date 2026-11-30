@@ -6,7 +6,7 @@ import { numero, porcentaje } from "@/components/formato";
 import { obtenerSesion } from "@/lib/auth";
 import { obtenerParametros } from "@/lib/config";
 import { leerBase } from "@/lib/db/store";
-import { artefactoMetricas } from "@/lib/ml/artifacts";
+import { artefactoMetricas, resumenOficial } from "@/lib/ml/artifacts";
 
 export const dynamic = "force-dynamic";
 
@@ -41,8 +41,8 @@ export default async function ModelosPage() {
     >
       <div className="space-y-5">
         <Aviso tipo="info">
-          Estas métricas son <strong>reales</strong> y provienen del artefacto versionado del C2. El reentrenamiento local
-          se guarda como versión simulada y jamás sobrescribe los números oficiales. La calibración usa pi{" "}
+          Estas métricas son <strong>reales</strong> y provienen del artefacto versionado del C2. El reentrenamiento usa la
+          cartera simulada, se guarda como versión aparte y jamás sobrescribe los números oficiales. La calibración usa pi{" "}
           {porcentaje(parametros.calibration.pi_objetivo, 1)} (<EtiquetaOrigen origen="supuesto" />).
         </Aviso>
 
@@ -100,7 +100,7 @@ export default async function ModelosPage() {
         </Tarjeta>
 
         <Tarjeta titulo="Versiones" descripcion="Reentrena, activa o conserva la versión oficial." icono={<Layers3 size={18} />}>
-          <AccionesModelo modelos={modelos} semillaInicial={Number(parametros.simulacion.semilla ?? 40129)} />
+          <AccionesModelo modelos={modelos} semillaInicial={Number(parametros.simulacion.semilla ?? 40129)} oficial={resumenOficial()} />
         </Tarjeta>
       </div>
     </Seccion>

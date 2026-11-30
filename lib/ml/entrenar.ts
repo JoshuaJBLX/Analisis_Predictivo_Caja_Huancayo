@@ -2,7 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { crearPrng, mezclar } from "@/lib/generador/prng";
 import { artefactoLogistica } from "@/lib/ml/artifacts";
-import type { PerfilML } from "@/lib/ml/predict";
+import { montoAReferenciaUCI, type PerfilML } from "@/lib/ml/predict";
+import { DIAS_ATRASO_MORA } from "@/lib/generador/kpis";
+import type { Database } from "@/lib/types";
 
 export interface FilaEntrenamiento extends PerfilML {
   id_credito: number;
@@ -34,6 +36,39 @@ interface ModeloTS {
 export function cargarFilasUCI(): FilaEntrenamiento[] {
   const ruta = path.join(process.cwd(), "ml", "artifacts", "perfiles_uci.json");
   return JSON.parse(fs.readFileSync(ruta, "utf8")) as FilaEntrenamiento[];
+}
+
+/** Capa 3 (plan 5.4; auditoría A3, H-40): reentrena con la CARTERA SIMULADA ACTUAL.
+ *  Una fila por préstamo con al menos una cuota exigible; mismas 18 variables que el modelo
+ *  oficial; objetivo = el préstamo llegó a más de 30 días de atraso. Partición 70/30
+ *  estratificada con semilla. NUNCA reemplaza al oficial ni toca ml/artifacts. */
+export function filasDeCartera(db: Database, hoy: string): FilaEntrenamiento[] {
+  const categoricas = artefactoLogistica().features_categoricas;
+  const clientes = new Map(db.clientes.map((c) => [c.id, c]));
+  const productos = new Map(db.productos.map((p) => [p.id, p]));
+  const cuotasPorPrestamo = new Map<string, Database["cuotas"]>();
+  for (const c of db.cuotas) {
+    const lista = cuotasPorPrestamo.get(c.prestamo_id);
+    if (lista) lista.push(c); else cuotasPorPrestamo.set(c.prestamo_id, [c]);
+  }
+  const filas: FilaEntrenamiento[] = [];
+  db.prestamos.forEach((p, i) => {
+    const cliente = clientes.get(p.cliente_id);
+    const producto = productos.get(p.producto_id);
+    const cuotas = (cuotasPorPrestamo.get(p.id) ?? []).filter((c) => c.fecha_vencimiento <= hoy);
+    if (!cliente || cuotas.length === 0) return;
+    const registro = cliente as unknown as Record<string, string>;
+    filas.push({
+      id_credito: i + 1,
+      ...Object.fromEntries(categoricas.map((c) => [c, String(registro[c])])),
+      plazo_meses: p.plazo_meses,
+      // En modo local producto_id ya es el código del producto (p. ej. "consumo").
+      monto_dm: montoAReferenciaUCI(p.monto, producto?.codigo ?? p.producto_id),
+      edad: cliente.edad,
+      mal_pagador: cuotas.some((c) => c.dias_atraso > DIAS_ATRASO_MORA) ? 1 : 0,
+    } as unknown as FilaEntrenamiento);
+  });
+  return filas;
 }
 
 function splitEstratificado<T extends { mal_pagador: number }>(filas: T[], semilla: number) {
@@ -85,13 +120,22 @@ function construirMatriz(filas: FilaEntrenamiento[], categoricas: string[], nume
   };
 }
 
-/** Regresión logística L2 por Newton-Raphson: equivalente a scikit-learn con C del artefacto. */
+/** Regresión logística L2 por Newton-Raphson: equivalente a scikit-learn con C del artefacto.
+ *  Hace su propia partición 70/30 estratificada con semilla. */
 export function entrenarLogistica(filas: FilaEntrenamiento[], semilla = 40129): {
+  modelo: ModeloTS; metricas: MetricasEntrenamiento;
+} {
+  const { train, test } = splitEstratificado(filas, semilla);
+  return entrenarConParticion(train, test);
+}
+
+/** Igual que `entrenarLogistica`, con una partición dada (auditoría A3, H-08: permite comparar
+ *  contra scikit-learn con EXACTAMENTE la misma partición que usó el C2). */
+export function entrenarConParticion(train: FilaEntrenamiento[], test: FilaEntrenamiento[]): {
   modelo: ModeloTS; metricas: MetricasEntrenamiento;
 } {
   const categoricas = artefactoLogistica().features_categoricas;
   const numericas = artefactoLogistica().features_numericas;
-  const { train, test } = splitEstratificado(filas, semilla);
   const { X, media, escala, categorias } = construirMatriz(train, categoricas, numericas);
   const y = train.map((f) => f.mal_pagador);
   const p = X[0]?.length ?? 0;
