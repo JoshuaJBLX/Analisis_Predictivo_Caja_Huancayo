@@ -11,7 +11,7 @@ Todo indicador de la interfaz indica si su línea base es **real**, **oficial UC
 | KPI | Fórmula implementada | Unidad | Línea base | Meta | Origen de la línea base |
 |---|---|---|---|---|---|
 | Ratio de mora (real) | Cartera atrasada / colocaciones | % | **4,44 %** (jun-2026) | ≤ 4,0 % (propuesta del grupo) | PCR · fuente real citada en `FUENTES.md` |
-| Ratio de mora simulado | `saldo_atrasado / saldo_vigente`: saldo (capital pendiente, incluidas cuotas futuras) de los préstamos con **alguna cuota con más de 30 días de atraso** / saldo total vigente, calculado con lo conocido a esa fecha | % | Primer cálculo del sistema | ≤ 4,0 % (propuesta del grupo) | Simulado · **no comparable con SBS**, ver S-19 |
+| Ratio de mora simulado | `saldo_atrasado / saldo_vigente`: saldo (capital pendiente, incluidas cuotas futuras) de los préstamos con **alguna cuota con más de 30 días de atraso** / saldo total vigente, calculado con lo conocido a esa fecha; los **castigados** (atraso > 120 días, S-21) quedan fuera | % | Primer cálculo del sistema | ≤ 4,0 % (propuesta del grupo) | Simulado · **no comparable con SBS**, ver S-19 |
 | Saldo vigente | Suma del capital de cuotas no pagadas de préstamos desembolsados hasta la fecha | S/ | Primer cálculo | — | Simulado |
 | Saldo atrasado | Suma del capital de cuotas en estado `vencida` | S/ | Primer cálculo | — | Simulado |
 | Cuotas en riesgo atendidas | Cuotas en riesgo con recordatorio antes del vencimiento / cuotas en riesgo | % | Primer cálculo | ≥ 90 % (propuesta del grupo) | Simulado |
@@ -28,7 +28,8 @@ Todo indicador de la interfaz indica si su línea base es **real**, **oficial UC
 La mora **real** de la Caja se mide con cartera atrasada (vencida + cobranza judicial) y umbrales de 15/30/30-90 días según el tipo de crédito. El indicador simulado **no los reproduce**:
 
 - usa un solo umbral de 30 días de atraso para todos los tipos de crédito;
-- no hay cobranza judicial, castigos ni reprogramaciones;
+- castiga (saca del ratio) todo préstamo con más de 120 días de atraso (S-21);
+- no hay cobranza judicial ni reprogramaciones;
 - el denominador es el saldo de capital pendiente de la cartera simulada, no colocaciones contables.
 
 ### Consulta SQL de verificación (Supabase → SQL Editor)
@@ -46,13 +47,15 @@ c as (
 s as (
   select prestamo_id,
          sum(capital) filter (where not pagada) as saldo,
-         bool_or(not pagada and fecha - fecha_vencimiento > 30) as en_mora
+         max(fecha - fecha_vencimiento) filter (where not pagada and fecha_vencimiento <= fecha) as atraso_max
   from c group by prestamo_id
 )
-select round(100 * coalesce(sum(saldo) filter (where en_mora), 0) / nullif(sum(saldo), 0), 4) as mora_pct,
+-- Los castigados (atraso > 120 días, supuesto S-21) quedan fuera del ratio.
+select round(100 * coalesce(sum(saldo) filter (where atraso_max > 30), 0) / nullif(sum(saldo), 0), 4) as mora_pct,
        sum(saldo) as saldo_vigente,
-       coalesce(sum(saldo) filter (where en_mora), 0) as saldo_atrasado
-from s;
+       coalesce(sum(saldo) filter (where atraso_max > 30), 0) as saldo_atrasado
+from s
+where coalesce(atraso_max, 0) <= 120;
 -- Comparar con:
 select fecha, round(mora_simulada, 4), saldo_vigente, saldo_atrasado
 from public.kpi_diario order by fecha desc limit 1;

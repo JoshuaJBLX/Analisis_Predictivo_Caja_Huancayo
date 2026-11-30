@@ -308,6 +308,10 @@ export interface Simulacion {
   efecto_recordatorio: number;
   ticket_promedio_real: number;
   recarga_media_soles: number;
+  /** S-21: atraso (días) desde el cual un préstamo se castiga y sale del ratio de mora. */
+  dias_castigo: number;
+  /** S-22: proporción de clientes generados con un préstamo en curso a la fecha de generación. */
+  proporcion_clientes_activos: number;
   region_por_defecto: string;
   max_clientes_por_corrida: number;
   definicion_mora_simulada: string;

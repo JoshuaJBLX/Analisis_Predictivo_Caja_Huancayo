@@ -1,7 +1,7 @@
 /** KPI diario de la cartera simulada (plan 4.3). Hallazgo H-21: la fórmula anterior
  *  dividía el saldo vencido entre sí mismo (solo daba 0 % o 100 %) y usaba estados futuros. */
 import { describe, expect, it } from "vitest";
-import { calcularKpiDiario, recalcularKpisHistorico } from "@/lib/generador/kpis";
+import { calcularKpiDiario, estadoPrestamo, recalcularKpisHistorico } from "@/lib/generador/kpis";
 import type { Cuota, Database, Prestamo } from "@/lib/types";
 
 function base(): Database {
@@ -98,6 +98,21 @@ describe("KPI de mora simulada (plan 4.3)", () => {
     const b = calcularKpiDiario(db, F);
     expect({ ...a, created_at: "" }).toEqual({ ...b, created_at: "" });
     expect(calcularKpiDiario(base(), F).mora_simulada).toBe(0);
+  });
+
+  it("castigo (S-21): con atraso > 120 días el préstamo sale del numerador y del denominador", () => {
+    const db = base();
+    db.prestamos.push(prestamo("viejo"), prestamo("sano"));
+    db.cuotas.push(cuota("viejo", 1, "2025-01-15", 900));                       // 166 días de atraso al 30-jun
+    db.cuotas.push(cuota("sano", 1, "2025-09-01", 100));
+    db.cuotas[1].estado = "pendiente";
+    const kpi = calcularKpiDiario(db, F);
+    expect(kpi.saldo_vigente).toBe(100);
+    expect(kpi.mora_simulada).toBe(0);
+    expect(estadoPrestamo(db.cuotas.filter((c) => c.prestamo_id === "viejo"), F)).toBe("castigado");
+    // A los 100 días todavía no estaba castigado: contaba como mora.
+    expect(calcularKpiDiario(db, "2025-04-25").mora_simulada).toBeCloseTo(90, 6);
+    expect(estadoPrestamo(db.cuotas.filter((c) => c.prestamo_id === "viejo"), "2025-04-25")).toBe("en_mora");
   });
 
   it("el histórico recalculado tiene valores intermedios (no solo 0 % / 100 %)", () => {

@@ -47,7 +47,7 @@ describe("config/parametros.json", () => {
     expect(pequena?.origen).toBe("supuesto");
     expect(pequena?.fuente).toContain("Tarifario");
     expect(parametros.calibration.pi_origen).toBeCloseTo(0.30, 6);
-    expect(parametros.calibration.pi_objetivo).toBeCloseTo(0.044, 6);
+    expect(parametros.calibration.pi_objetivo).toBeCloseTo(0.15, 6);
     expect(parametros.frecuencias.map((f) => f.codigo)).toEqual(["Mensual", "Quincenal", "Semanal", "Diaria"]);
     expect(parametros.simulacion.atraso_corto_por_frecuencia.Diaria).toBeCloseTo(0.002, 6);
     expect(parametros.simulacion.efecto_recordatorio).toBeCloseTo(0.15, 6);

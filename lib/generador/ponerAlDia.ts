@@ -1,7 +1,7 @@
 import { hoyLima, obtenerParametros, sumarDias } from "@/lib/config";
 import { estadoDelSistema, id, leerBase, mutarBase } from "@/lib/db/store";
 import { crearPrng, semillaDesde } from "@/lib/generador/prng";
-import { calcularKpiDiario, recalcularKpisHistorico, VERSION_KPI } from "@/lib/generador/kpis";
+import { calcularKpiDiario, estadoPrestamo, recalcularKpisHistorico, VERSION_KPI } from "@/lib/generador/kpis";
 import { redondear } from "@/lib/generador/amortizacion";
 import type { Cuota, Database, Movimiento } from "@/lib/types";
 
@@ -172,11 +172,14 @@ function procesarDia(db: Database, fecha: string): void {
     });
   }
 
+  const cuotasPorPrestamo = new Map<string, Cuota[]>();
+  for (const c of db.cuotas) {
+    const lista = cuotasPorPrestamo.get(c.prestamo_id);
+    if (lista) lista.push(c); else cuotasPorPrestamo.set(c.prestamo_id, [c]);
+  }
   for (const prestamo of db.prestamos) {
-    const cuotas: Cuota[] = db.cuotas.filter((c) => c.prestamo_id === prestamo.id);
-    if (cuotas.some((c) => c.estado === "vencida")) prestamo.estado = "en_mora";
-    else if (cuotas.length && cuotas.every((c) => c.estado === "pagada" || c.estado === "pagada_tarde")) prestamo.estado = "cancelado";
-    else prestamo.estado = "vigente";
+    if (prestamo.fecha_desembolso > fecha) continue;
+    prestamo.estado = estadoPrestamo(cuotasPorPrestamo.get(prestamo.id) ?? [], fecha);
   }
 
   const kpi = calcularKpiDiario(db, fecha);

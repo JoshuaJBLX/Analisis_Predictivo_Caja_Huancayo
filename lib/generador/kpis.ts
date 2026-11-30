@@ -1,14 +1,20 @@
-import { sumarDias } from "@/lib/config";
-import type { Cuota, Database, KpiDiario, Prestamo } from "@/lib/types";
+import { obtenerParametros, sumarDias } from "@/lib/config";
+import type { Cuota, Database, EstadoPrestamo, KpiDiario, Prestamo } from "@/lib/types";
 
 /** Versión de la definición de los KPI diarios. Si cambia, la puesta al día recalcula
  *  todo el histórico de kpi_diario (ver ponerAlDia). Historial:
  *  · (sin versión) hasta 2026-11-29: mora = cuotas vencidas / cuotas vencidas → solo 0 % o 100 % (H-21).
- *  · "plan-4.3-v2": definición del plan maestro, sección 4.3, calculada "a la fecha". */
-export const VERSION_KPI = "plan-4.3-v2";
+ *  · "plan-4.3-v2": definición del plan maestro, sección 4.3, calculada "a la fecha".
+ *  · "plan-4.3-v3": + castigo (S-21): los préstamos con atraso > dias_castigo salen del ratio (H-28). */
+export const VERSION_KPI = "plan-4.3-v3";
 
 /** Atraso a partir del cual un préstamo cuenta como "en mora" (plan 4.3: "> 30 días"). */
 export const DIAS_ATRASO_MORA = 30;
+
+/** S-21: atraso a partir del cual el préstamo se castiga (por defecto 120 días). */
+export function diasCastigo(): number {
+  return obtenerParametros().simulacion.dias_castigo ?? 120;
+}
 
 function diasEntre(desde: string, hasta: string): number {
   return Math.round((Date.parse(`${hasta}T00:00:00Z`) - Date.parse(`${desde}T00:00:00Z`)) / 86400000);
@@ -19,6 +25,21 @@ function diasEntre(desde: string, hasta: string): number {
 export function pagadaAl(cuota: Cuota, fecha: string): boolean {
   if (cuota.estado !== "pagada" && cuota.estado !== "pagada_tarde") return false;
   return cuota.fecha_pago ? cuota.fecha_pago <= fecha : true;
+}
+
+/** Estado de un préstamo al cierre de `fecha`, a partir de sus cuotas:
+ *  cancelado (todo pagado) · castigado (alguna cuota impaga con atraso > S-21) ·
+ *  en_mora (alguna cuota impaga ya vencida) · vigente (al día). */
+export function estadoPrestamo(cuotas: Cuota[], fecha: string): EstadoPrestamo {
+  if (cuotas.length > 0 && cuotas.every((c) => pagadaAl(c, fecha))) return "cancelado";
+  let maxAtraso = -1;
+  for (const c of cuotas) {
+    if (!pagadaAl(c, fecha) && c.fecha_vencimiento <= fecha) {
+      maxAtraso = Math.max(maxAtraso, diasEntre(c.fecha_vencimiento, fecha));
+    }
+  }
+  if (maxAtraso > diasCastigo()) return "castigado";
+  return maxAtraso >= 0 ? "en_mora" : "vigente";
 }
 
 /** Capital pendiente de un préstamo al cierre de `fecha` (incluye cuotas futuras). */
@@ -33,12 +54,15 @@ export function saldoPendiente(prestamo: Prestamo, cuotas: Cuota[], fecha = "999
  *  Ratio de mora simulado = saldo de los préstamos con ALGUNA cuota con más de 30 días de
  *  atraso / saldo total vigente. "Saldo" = capital de las cuotas aún no pagadas, incluidas
  *  las que vencen después. Todo se evalúa con lo que se sabía al cierre de `fecha`.
+ *  Los préstamos CASTIGADOS (alguna cuota con atraso > S-21, 120 días) salen del numerador
+ *  y del denominador, como en la mora que publican las Cajas.
  *  Simplificación frente a la SBS: un solo umbral de 30 días para todos los tipos de
- *  crédito, sin cobranza judicial, castigos ni reprogramaciones (ver FUENTES.md §3). */
+ *  crédito, sin cobranza judicial ni reprogramaciones (ver FUENTES.md §3). */
 export function calcularKpiDiario(db: Database, fecha: string): KpiDiario {
   const prestamos = new Map(db.prestamos.filter((p) => p.fecha_desembolso <= fecha).map((p) => [p.id, p]));
   const saldoPorPrestamo = new Map<string, number>();
-  const prestamosEnMora = new Set<string>();
+  const atrasoMaximo = new Map<string, number>();
+  const castigo = diasCastigo();
   const enSieteDias = sumarDias(fecha, 7);
   let exigibles = 0;
   let vencidas = 0;
@@ -57,7 +81,8 @@ export function calcularKpiDiario(db: Database, fecha: string): KpiDiario {
       if (pagada && c.fecha_pago && c.fecha_pago <= c.fecha_vencimiento) pagadasATiempo++;
       if (!pagada) {
         vencidas++;
-        if (diasEntre(c.fecha_vencimiento, fecha) > DIAS_ATRASO_MORA) prestamosEnMora.add(prestamo.id);
+        const atraso = diasEntre(c.fecha_vencimiento, fecha);
+        atrasoMaximo.set(prestamo.id, Math.max(atrasoMaximo.get(prestamo.id) ?? 0, atraso));
       }
     } else if (!pagada && c.fecha_vencimiento <= enSieteDias) {
       proximas++;
@@ -72,8 +97,10 @@ export function calcularKpiDiario(db: Database, fecha: string): KpiDiario {
   let saldoVigente = 0;
   let saldoAtrasado = 0;
   for (const [prestamoId, saldo] of saldoPorPrestamo) {
+    const atraso = atrasoMaximo.get(prestamoId) ?? 0;
+    if (atraso > castigo) continue; // castigado: fuera del ratio
     saldoVigente += saldo;
-    if (prestamosEnMora.has(prestamoId)) saldoAtrasado += saldo;
+    if (atraso > DIAS_ATRASO_MORA) saldoAtrasado += saldo;
   }
 
   return {

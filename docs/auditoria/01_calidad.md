@@ -142,15 +142,72 @@ Datos que quedaron en la base real: cartera de 50 clientes (semilla 40129), las 
   - la consulta SQL independiente da **exactamente** lo mismo que la app (93,2568 %, saldo vigente S/ 63 622,12, saldo atrasado S/ 59 331,95);
   - el histórico ahora tiene 273 valores distintos (517 días intermedios) y un promedio de **9,9 %** en 2026.
 
-### 6.4 Hallazgo nuevo: la cartera generada "se vacía" (H-28 🔴, abierto → A4)
+## 7. La cartera generada "se vaciaba" (H-28 🔴 → corregido)
 
-La fórmula ya es correcta, pero **la mora de hoy da 93 %** por cómo el generador arma la cartera (SQL en la base real, 50 clientes):
+### 7.1 Qué pasaba
 
-- **No queda ningún préstamo al día:** de 71 préstamos, 63 ya están **cancelados** y 8 en mora; ninguno vigente. El plazo promedio es de solo 5,5 meses y el último desembolso fue el 22-sep-2026. El plan 5.2.7 pide que haya préstamos vigentes, cancelados y en mora.
-- **La calibración π' sí funciona:** solo 3 préstamos (4,2 %) nacieron "morosos", cerca del 4,44 % real.
-- **Pero 5 de los 8 préstamos en mora son de clientes "pagadores"** que no tenían saldo en la billetera el día del cobro y quedaron más de 30 días atrasados.
+Con la fórmula ya correcta, **la mora de hoy daba 93 %** (base real, 50 clientes):
+- de 71 préstamos, 63 estaban cancelados y 8 en mora, sin ninguno vigente;
+- 5 de los 8 en mora eran de **buenos pagadores**.
 
-Se corrige en el generador (A4). Puede requerir decisiones de supuestos (desembolsos más recientes, castigo de préstamos antiguos, liquidez de la billetera), que se consultarán antes.
+Medición en local (150 clientes, semillas 40129 / 7 / 2026): solo **10 %–14 %** de los préstamos tenían saldo hoy, la mora de hoy era **99 %–100 %** y había entre **11 y 17** préstamos de pagadores en mora.
+
+**Causas (en `lib/generador/cartera.ts`, versión anterior):**
+1. La fecha de desembolso se limitaba a `diasTotales - nCuotas × diasCuota - 5`: **todo préstamo debía terminar antes de hoy**. El plan 5.2.7 pide que haya préstamos vigentes, cancelados y en mora.
+2. El ingreso mínimo era 1,3 veces la cuota de **un periodo**. En un préstamo diario eso es 1,3 veces la cuota de un día, aunque se pagan 30 cuotas al mes; luego se restaban egresos del 35 %–65 %. **Los buenos pagadores se quedaban sin saldo.**
+3. "Retrasos en el pasado" (UCI) dejaba una cuota **impaga para siempre** en un préstamo anterior, en vez de un atraso pagado.
+4. **H-19:** la fecha de cada solicitud era el día de la generación, así que en Power BI todas caían el mismo día.
+5. **H-20:** `estimarFilas` suponía 26 movimientos y 30 cuotas por cliente; en realidad son unos 65 y 62.
+
+### 7.2 Decisiones del dueño y supuestos nuevos
+
+| Supuesto | Valor | Por qué |
+|---|---|---|
+| **S-21** Castigo | 120 días de atraso (decisión del dueño) | Atraso de la categoría "Pérdida" de la SBS para micro y pequeña empresa y consumo. La mora publicada excluye castigos. La fuente se verifica en A7. |
+| **S-22** Renovación | 75 % de clientes con préstamo en curso hoy (decisión del dueño) | En una Caja la mayoría renueva su crédito. |
+| **S-23** Ingreso coherente | Cuota mensual / ingreso dentro del rango de la categoría UCI `cuota_sobre_ingreso`; cuota + egresos ≤ 90 % del ingreso | Corrige la causa 2 y deja el perfil coherente con UCI (plan 5.2). |
+| **S-16** π' por defecto | **0,15** (antes 0,044) | El plan 5.2.4 dice que π' "se elige para que la mora simulada quede cerca de la real". π' es la probabilidad de que un préstamo caiga en impago **en su vida**, no el ratio de mora. Con castigo a 120 días, cada moroso pesa en la mora solo unos 90 días. |
+
+Barrido de π' (300 clientes, semillas 40129 / 7 / 2026), mora de hoy:
+
+| π' | Resultado |
+|---|---|
+| 0,044 | 2,5 / 1,5 / 0,3 % |
+| 0,10 | 4,4 / 2,1 / 0,3 % |
+| 0,15 | 5,4 / 3,5 / 0,7 % |
+| 0,20 | 6,2 / 4,3 / 2,6 % |
+
+Con **π' = 0,15** y 200 clientes, en 6 semillas: 8,2 / 2,7 / 3,4 / 1,8 / 5,6 / 5,2 %. El **promedio es 4,5 %**, frente al 4,44 % real de PCR. La mora de una sola cartera varía bastante porque depende de pocos préstamos atrasados.
+
+### 7.3 Qué cambió en el código
+
+- **`lib/generador/cartera.ts`:**
+  - el préstamo actual sigue en curso con probabilidad S-22 y los anteriores van antes, uno tras otro, sin superponerse;
+  - el plazo del préstamo actual es el del crédito UCI remuestreado, acotado al producto y a la frecuencia;
+  - el ingreso sigue S-23;
+  - "Retrasos en el pasado" = una cuota pagada entre 10 y 45 días tarde;
+  - la solicitud se fecha de 1 a 5 días antes del desembolso;
+  - búsquedas de cuotas con índice (antes recorría toda la lista por cada pago).
+- **`lib/generador/kpis.ts`:** castigo en el ratio y `estadoPrestamo()` único, que también usa la puesta al día. `VERSION_KPI` pasa a `plan-4.3-v3`, así que los históricos se recalculan solos.
+- **`estimarFilas`:** promedios medidos (H-20).
+
+### 7.4 Resultado (local, 150 clientes, semillas 40129 / 7 / 2026)
+
+| Indicador | Antes | Después |
+|---|---|---|
+| Préstamos con saldo hoy | 10 %–14 % | **58 %–63 %** |
+| Préstamos de pagadores en mora | 11–17 | **0** |
+| Mora de hoy | 99 %–100 % | **2,4 %–5,4 %** con 300 clientes |
+
+### 7.5 Pruebas
+
+- `tests/cartera.test.ts` (8 casos): hay préstamos en curso, terminados y atrasados; mora de hoy en un rango creíble; pagadores sin mora; ingreso coherente con su categoría; solicitudes fechadas antes del desembolso; préstamos sin superponerse; "retrasos en el pasado" pagados tarde; castigo y estimación de filas. **Con el generador viejo fallan los 8.**
+- `tests/kpis.test.ts`: +1 caso de castigo.
+- `tests/auditoria/medir_cartera.test.ts`: script de medición reproducible, que se activa con `RS_MEDIR_CARTERA=1`.
+
+### 7.6 Pendiente
+
+La cartera que ya está en Supabase (50 clientes) se generó con el generador viejo. Hay que **borrarla y regenerarla** (pedido de permiso al dueño, porque es un borrado definitivo).
 
 ---
 

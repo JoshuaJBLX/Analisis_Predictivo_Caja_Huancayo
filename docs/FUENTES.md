@@ -78,7 +78,7 @@
 
 Contablemente, la cartera atrasada son las cuentas **1405 (Vencidos) + 1406 (En Cobranza Judicial)**; los reestructurados (1403) y refinanciados (1404) pertenecen a la *cartera de alto riesgo*, no a la cartera atrasada (SBS, Manual de Contabilidad, Cap. IV).
 
-**Simplificación del prototipo:** nuestro «ratio de mora simulado» = saldo de los préstamos con alguna cuota con más de 30 días de atraso / saldo total vigente (plan 4.3). Se simplifica en tres puntos: (a) no aplicamos los umbrales de 15/30/90 días por tipo de crédito, sino un único umbral de 30 días para todos; (b) no modelamos cobranza judicial (cuenta 1406); (c) no separamos reestructurados/refinanciados. Por eso el indicador simulado es una **prueba de consistencia**, nunca una métrica oficial comparable con el 3,79 % / 4,44 % publicados.
+**Simplificación del prototipo:** nuestro «ratio de mora simulado» = saldo de los préstamos con alguna cuota con más de 30 días de atraso / saldo total vigente (plan 4.3). Se simplifica en tres puntos: (a) no aplicamos los umbrales de 15/30/90 días por tipo de crédito, sino un único umbral de 30 días para todos, y castigamos (sacamos del ratio) los préstamos con más de 120 días de atraso (supuesto S-21); (b) no modelamos cobranza judicial (cuenta 1406); (c) no separamos reestructurados/refinanciados. Por eso el indicador simulado es una **prueba de consistencia**, nunca una métrica oficial comparable con el 3,79 % / 4,44 % publicados.
 
 ## 4. Convenciones
 

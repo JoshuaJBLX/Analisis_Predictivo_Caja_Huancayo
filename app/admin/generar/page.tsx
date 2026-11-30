@@ -14,7 +14,7 @@ export default async function GenerarPage() {
   const parametros = obtenerParametros();
   const maxClientes = Number(parametros.simulacion.max_clientes_por_corrida ?? 300);
   const semilla = Number(parametros.simulacion.semilla ?? 40129);
-  const pi = Number(parametros.calibration.pi_objetivo ?? 0.044);
+  const pi = Number(parametros.calibration.pi_objetivo ?? 0.15);
 
   return (
     <Seccion
