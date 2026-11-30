@@ -1,8 +1,10 @@
 import Link from "next/link";
-import { CreditCard } from "lucide-react";
+import { CreditCard, UserRound } from "lucide-react";
 import { contextoCliente } from "@/components/servidor/contexto-cliente";
+import { FormularioPerfil } from "@/components/cliente/formulario-perfil";
 import { FormularioSolicitud } from "@/components/cliente/formulario-solicitud";
-import { Aviso, Seccion } from "@/components/ui";
+import { Aviso, Seccion, Tarjeta } from "@/components/ui";
+import { perfilCompleto } from "@/lib/perfil53";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +36,14 @@ export default async function SolicitarPage() {
             <Link href="/registro" className="underline">Crear cuenta</Link> para enviar solicitudes.
           </Aviso>
         )}
-        <FormularioSolicitud productos={productos} />
+        {cliente && !perfilCompleto(cliente) ? (
+          // Plan 5.3: el formulario de perfil se llena la primera vez, antes de solicitar.
+          <Tarjeta titulo="Antes de tu primera solicitud: completa tu perfil" descripcion="Solo se pide una vez. Luego podrás editarlo en «Mi perfil»." icono={<UserRound size={18} />}>
+            <FormularioPerfil valores={{}} ingreso={0} egreso={0} textoBoton="Guardar y continuar" />
+          </Tarjeta>
+        ) : (
+          <FormularioSolicitud productos={productos} />
+        )}
       </div>
     </Seccion>
   );

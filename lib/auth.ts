@@ -115,7 +115,7 @@ function crearClienteRegistrado(db: Database, datos: DatosRegistro, userId: stri
     estado_cuenta: "Sin cuenta corriente", historial_crediticio: "Sin créditos o todos pagados",
     proposito: "Otros", ahorro: "Sin ahorro / desconocido", antiguedad_empleo: "Desempleado",
     cuota_sobre_ingreso: "< 20 %", otros_deudores: "Ninguno", anios_residencia: "< 1 año",
-    patrimonio: "Sin bienes / desconocido", otros_planes_pago: "Ninguna", vivienda: "Gratuita",
+    patrimonio: "Sin bienes / desconocido", otros_planes_pago: "Ninguno", vivienda: "Gratuita",
     n_creditos_banco: "1", tipo_empleo: "No calificado", dependientes: "0 a 2", telefono: "Sí",
     ingreso_mensual_soles: 0, egreso_mensual_soles: 0,
     segmento: "S3 · Adultos con créditos pequeños", created_at: ahora,
