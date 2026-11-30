@@ -32,6 +32,17 @@ No guardes aquí claves ni contraseñas. Variables (en `.env.local` y en Vercel)
 3. Las otras instancias ven la versión nueva (se consulta cada 1,5 s como máximo) y releen.
 4. **Usuarios:** las cuentas demo y los clientes que se registran se crean con la API de administración de Auth, con el correo ya confirmado (el plan gratis limita los correos por hora). El servidor crea su perfil, cliente y billetera.
 
+## Reiniciar y generar la cartera
+
+1. **Borrar la cartera** (definitivo): SQL Editor → pegar `scripts/reiniciar_cartera.sql` → **Run** → confirmar. Conserva las cuentas demo, los productos y el modelo oficial.
+2. **Generar la cartera nueva:** desde la app (Admin → Generar cartera) o con:
+
+   ```powershell
+   $env:RS_GENERAR_SUPABASE = "1"; $env:RS_N_CLIENTES = "300"; npx vitest run tests/auditoria/generar_cartera_supabase.test.ts
+   ```
+
+   Ese script solo genera si la base no tiene clientes.
+
 ## Aplicar en un proyecto nuevo
 
 SQL Editor → **New query** → pegar `0001_esquema.sql` → **Run**; repetir con `0002_seguridad.sql`, `0003_concurrencia.sql` y `0004_version_kpi.sql`. Luego configurar las 3 variables y entrar a la app: el servidor crea el catálogo, el estado del sistema, el modelo oficial y las cuentas demo.

@@ -205,9 +205,32 @@ Con **π' = 0,15** y 200 clientes, en 6 semillas: 8,2 / 2,7 / 3,4 / 1,8 / 5,6 / 
 - `tests/kpis.test.ts`: +1 caso de castigo.
 - `tests/auditoria/medir_cartera.test.ts`: script de medición reproducible, que se activa con `RS_MEDIR_CARTERA=1`.
 
-### 7.6 Pendiente
+### 7.6 Cartera regenerada en Supabase (2026-11-29)
 
-La cartera que ya está en Supabase (50 clientes) se generó con el generador viejo. Hay que **borrarla y regenerarla** (pedido de permiso al dueño, porque es un borrado definitivo).
+**Borrado de la cartera vieja (51 clientes):**
+- El dueño autorizó el borrado.
+- El conector de Supabase rechazó dos veces el SQL destructivo, así que **el dueño lo ejecutó en el panel** con `supabase/scripts/reiniciar_cartera.sql`.
+- Se conservaron las 3 cuentas demo, los productos y el modelo oficial.
+
+**Cartera nueva** (`tests/auditoria/generar_cartera_supabase.test.ts`, que solo genera si la base está vacía), con 300 clientes y semilla 40129:
+- 387 préstamos, 18 666 cuotas y 19 413 movimientos;
+- 25 s en total;
+- base de **31 MB** de los 500 MB gratis.
+
+**Verificación por SQL en la base real:**
+- la mora de hoy calculada por la app es **5,4247 %** y la consulta independiente de `docs/KPIS.md` da **5,4247 %**: idénticas;
+- el saldo vigente (S/ 12 438 153,70) y el atrasado (S/ 674 726,51) también son idénticos;
+- préstamos: **216 vigentes, 142 cancelados, 11 en mora y 18 castigados**;
+- 1 solo préstamo de un buen pagador atrasado;
+- solicitudes repartidas en 284 fechas distintas;
+- 488 cuotas vencen en los próximos 7 días (material para las alertas);
+- histórico: 193 valores distintos, máximo 5,77 % y promedio de 2026 de 1,84 %. La mora sube hacia hoy a medida que la cartera crece.
+
+**App en modo Supabase:**
+- login de los 3 roles: 200;
+- `/analista` y `/admin` muestran **mora simulada 5,42 %**;
+- el cliente demo ve un saldo de S/ 84 183, 21 cuotas por pagar y la próxima con vencimiento el 30/11/2026;
+- sin errores en el log.
 
 ---
 

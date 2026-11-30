@@ -9,7 +9,7 @@
 | Prompt | Tema | Estado |
 |---|---|---|
 | A0 | Arranque e inventario | ✅ Hecho |
-| A1 | Build, calidad y pruebas (+ capa de datos Supabase, fórmula de mora y generador) | ✅ Hecho (falta regenerar la cartera de Supabase con permiso) |
+| A1 | Build, calidad y pruebas (+ capa de datos Supabase, fórmula de mora y generador) | ✅ Hecho |
 | A2 | Cumplimiento funcional por rol | Pendiente |
 | A3 | Exactitud del ML | Pendiente |
 | A4 | Generador y puesta al día | Pendiente |
@@ -62,7 +62,7 @@ Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo.
 | H-19 | 🟡 | En la cartera generada, la fecha de cada solicitud era el **día de la generación** (`created_at`) y no la del desembolso: en Power BI todas caían el mismo día. | `lib/generador/cartera.ts` (versión anterior) | ✅ **Corregido** (A1): fecha de 1 a 5 días antes del desembolso; prueba en `tests/cartera.test.ts` |
 | H-20 | 🟡 | `estimarFilas` subestimaba: suponía 26 movimientos y 30 cuotas por cliente; hay unos 65 y 62. | `lib/generador/cartera.ts` (`estimarFilas`) | ✅ **Corregido** (A1): promedios medidos; la prueba exige un error menor al 25 % |
 | H-21 | 🔴 | **Mora simulada falsa: siempre 0 % o 100 %.** El denominador solo sumaba las cuotas vencidas (las mismas del numerador) y el histórico usaba estados futuros. No cumplía el plan 4.3 ni S-19. | SQL en la base real: 698 días con 2 valores distintos; `lib/generador/kpis.ts` (versión anterior) | ✅ **Corregido** (A1): fórmula del plan 4.3 "a la fecha" + recálculo automático (`version_kpi`). La app y una consulta SQL independiente coinciden exactamente; el histórico ahora tiene 273 valores. 5 de las 7 pruebas nuevas fallan con la fórmula vieja |
-| H-28 | 🔴 | **La cartera generada se vaciaba:** todo préstamo terminaba antes de hoy y el ingreso no alcanzaba para pagar, así que la mora de hoy daba 93 %–100 %, con 11 a 17 pagadores en mora por semilla. | SQL en la base real (50 clientes) y medición local con 3 semillas; `lib/generador/cartera.ts` (versión anterior) | ✅ **Corregido** (A1): renovación S-22, ingreso S-23, castigo S-21 y π' = 0,15 (S-16). Ahora hay 58 %–63 % de préstamos con saldo hoy, 0 pagadores en mora y la mora de hoy da en promedio 4,5 % (6 semillas). 8 pruebas nuevas, que fallan con el generador viejo. **Falta regenerar la cartera de Supabase (con permiso)** |
+| H-28 | 🔴 | **La cartera generada se vaciaba:** todo préstamo terminaba antes de hoy y el ingreso no alcanzaba para pagar, así que la mora de hoy daba 93 %–100 %, con 11 a 17 pagadores en mora por semilla. | SQL en la base real (50 clientes) y medición local con 3 semillas; `lib/generador/cartera.ts` (versión anterior) | ✅ **Corregido** (A1): renovación S-22, ingreso S-23, castigo S-21 y π' = 0,15 (S-16). Ahora hay 58 %–63 % de préstamos con saldo hoy, 0 pagadores en mora y la mora de hoy da en promedio 4,5 % (6 semillas). 8 pruebas nuevas, que fallan con el generador viejo. Cartera de Supabase regenerada (300 clientes): mora de hoy de 5,42 %, idéntica a la consulta SQL independiente |
 | H-22 | 🔵 | ESLint revisaba `.venv` (3 avisos). | `eslint.config.mjs` | ✅ **Corregido** (A1) |
 | H-23 | 🔵 | Notificación de nueva solicitud a analistas solo en modo local. | `app/api/cliente/solicitud/route.ts` | ✅ **Corregido** (A1, junto con H-05) |
 | H-24 | 🟡 | El "lock" de `estado_sistema` en la puesta al día nunca se guardaba en verdadero (se ponía y quitaba en la misma operación). | `lib/generador/ponerAlDia.ts` | ✅ **Corregido** por el bloqueo en la base (H-04) |
@@ -78,7 +78,8 @@ Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo.
 4. **Python para A3:** entorno `.venv` con scikit-learn 1.9.1, pandas 3.1.1 y numpy 2.5.5 (misma versión de scikit-learn que usó el constructor).
 5. **Generador (H-28):** castigo a los **120 días** de atraso (S-21) y **75 %** de clientes con préstamo en curso hoy (S-22). El auditor ajustó π' por defecto a 0,15 (S-16), como prevé el plan 5.2.4, para que la mora simulada quede cerca de la real.
 
-## Datos de prueba en la base real
+## Datos en la base real (proyecto `riesgoscore-huancayo`)
 
-- Cartera de 50 clientes (semilla 40129) y las 3 cuentas demo: se conservan.
-- 1 cliente de prueba de A1 (`auditoria.a1.…@demo.local`): borrable antes de la sustentación, **con permiso del dueño**.
+- **2026-11-29:** el dueño borró la cartera vieja (generador anterior, 51 clientes) y el cliente de prueba `auditoria.a1.…` ejecutando en el panel `supabase/scripts/reiniciar_cartera.sql`. El conector rechazó el SQL destructivo, así que no lo ejecutó el auditor.
+- **Cartera vigente:** 300 clientes, semilla 40129, π' 0,15 (`tests/auditoria/generar_cartera_supabase.test.ts`). Mora de hoy 5,42 %. Base de 31 MB.
+- Cuentas demo: `cliente@`, `analista@` y `admin@demo.local` (contraseña en `DEMO_PASSWORD`, fuera del repo).
