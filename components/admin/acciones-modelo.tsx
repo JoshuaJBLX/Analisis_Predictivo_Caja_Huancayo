@@ -78,6 +78,10 @@ export function AccionesModelo({ modelos, semillaInicial }: { modelos: ModeloVis
     <div className="space-y-5">
       <div className="rounded-xl border border-borde bg-fondo/50 p-4">
         <p className="flex items-center gap-2 font-semibold text-texto"><RefreshCw size={16} className="text-celeste" /> Reentrenamiento local</p>
+        {/* Texto obligatorio del plan 5.4 (auditoría H-11). */}
+        <p className="mt-2 rounded-lg border border-dorado/40 bg-dorado/10 p-3 text-sm font-medium text-texto">
+          Prueba de consistencia sobre datos simulados. No mide precisión real. Demuestra que el sistema puede reentrenarse cuando lleguen datos reales de la Caja.
+        </p>
         <p className="mt-1 text-sm text-texto-suave">
           Entrena una regresión logística sobre el dataset UCI con la misma partición estratificada. El resultado se
           guarda como <code className="rounded bg-superficie px-1">reentrenado_simulado</code> y nunca sobrescribe los

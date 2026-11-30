@@ -32,6 +32,7 @@ interface Fila {
   plazoMeses: number;
   frecuencia: string;
   banda: "Bajo" | "Medio" | "Alto";
+  segmento: string;
   probBruta: number;
   probCalibrada: number;
   factores: Factor[];
@@ -142,7 +143,7 @@ export function TablaSolicitudes({ filas }: { filas: Fila[] }) {
                   <Dato etiqueta="Prob. bruta" valor={porcentaje(fila.probBruta)} />
                   <Dato etiqueta="Prob. calibrada" valor={porcentaje(fila.probCalibrada)} acento />
                   <Dato etiqueta="Cuota estimada" valor={dinero(fila.cuotaEstimada)} />
-                  <Dato etiqueta="Solicitud" valor={fila.id.slice(0, 8)} />
+                  <Dato etiqueta="Segmento (K-Means)" valor={fila.segmento} />
                 </div>
 
                 <div className="mt-4 grid gap-4 md:grid-cols-2">

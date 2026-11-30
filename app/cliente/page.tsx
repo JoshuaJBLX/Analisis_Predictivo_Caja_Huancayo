@@ -91,7 +91,7 @@ export default async function PortalClientePage() {
               <div className="flex justify-between"><span className="text-texto-suave">Estado</span><PildoraEstado estado={ultima.estado} /></div>
             </div>
           ) : (
-            <div className="mt-3"><Vacio mensaje="Aún no registas solicitudes. Puedes solicitar un crédito simulado." /></div>
+            <div className="mt-3"><Vacio mensaje="Aún no registras solicitudes. Puedes solicitar un crédito simulado." /></div>
           )}
         </Tarjeta>
       </div>

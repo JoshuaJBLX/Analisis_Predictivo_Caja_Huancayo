@@ -210,8 +210,7 @@ export function FormularioGeneracion({
             ))}
           </div>
           <p className="mt-3 text-xs text-texto-suave">
-            Ejecuta “Poner al día” desde el <a href="/admin" className="text-celeste hover:underline">panel</a> para
-            proyectar la cartera hasta hoy.
+            La cartera ya quedó al día de hoy; mañana se actualiza sola al entrar. También puedes usar «Poner al día» en el <a href="/admin" className="text-celeste hover:underline">panel</a>.
           </p>
         </div>
       )}

@@ -148,7 +148,7 @@ export default async function InicioPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Tarjeta titulo="Bandas oficiales" descripcion="Distribución y tasa real de mal pago por banda en eldataset UCI." icono={<Database size={18} />}>
+        <Tarjeta titulo="Bandas oficiales" descripcion="Distribución y tasa real de mal pago por banda en el dataset UCI." icono={<Database size={18} />}>
           <div className="overflow-x-auto">
             <table className="tabla-datos w-full text-left text-sm">
               <thead className="text-texto-suave">
