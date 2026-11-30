@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { autorizar, errorServidor } from "@/lib/api";
 import { leerBase } from "@/lib/db/store";
+import { ProveedorNoDisponible } from "@/lib/llm/proveedores";
 import { ejecutarIntencion, redactarRespuesta } from "@/lib/llm/servicio";
 
 const esquema = z.object({ mensaje: z.string().min(3).max(300) });
@@ -14,9 +15,21 @@ export async function POST(request: Request) {
     if ("respuesta" in acceso) return acceso.respuesta;
     const { mensaje } = esquema.parse(await request.json());
     const db = await leerBase();
-    const { datos, descripcion } = await ejecutarIntencion(mensaje, db);
-    const texto = await redactarRespuesta(mensaje, datos);
-    return NextResponse.json({ ok: true, texto, descripcion, datos });
+    try {
+      const { datos, descripcion, intencion, conLLM } = await ejecutarIntencion(mensaje, db);
+      const texto = await redactarRespuesta(mensaje, datos, intencion);
+      return NextResponse.json({
+        ok: true, disponible: conLLM, texto,
+        descripcion: conLLM ? descripcion : `${descripcion} · sin IA generativa (regla de respaldo)`,
+        datos,
+      });
+    } catch (error) {
+      // H-33: sin claves, sin cupo o pregunta no reconocida → aviso claro, nunca error 500.
+      if (error instanceof ProveedorNoDisponible) {
+        return NextResponse.json({ ok: false, disponible: false, texto: error.message, descripcion: "IA generativa no disponible", datos: null });
+      }
+      throw error;
+    }
   } catch (error) {
     return errorServidor(error);
   }

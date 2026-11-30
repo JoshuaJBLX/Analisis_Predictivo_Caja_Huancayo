@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { hoyLima } from "@/lib/config";
+import { hoyLima, sumarDias } from "@/lib/config";
 import { id, leerBase, mutarBase } from "@/lib/db/store";
 import { consultarProveedor, extraerJSON, proveedoresDisponibles, ProveedorNoDisponible } from "@/lib/llm/proveedores";
 import type { Banda, Database, OpinionIA, ProveedorIA } from "@/lib/types";
@@ -131,11 +131,44 @@ const esquemaIntencion = z.object({
   mes: z.string().regex(/^\d{4}-\d{2}$/).optional(),
 });
 
-export async function ejecutarIntencion(mensaje: string, db: Database): Promise<{ datos: unknown; descripcion: string }> {
+type Intencion = z.infer<typeof esquemaIntencion>;
+
+/** Respaldo SIN LLM (auditoría A2, H-33): reconoce las preguntas guiadas con reglas simples,
+ *  para que el chat siga respondiendo con la misma lista blanca si no hay claves o no hay cupo. */
+export function clasificarSinLLM(mensaje: string): Intencion | null {
+  const t = mensaje.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  if (/vence|vencen|vencimiento|por vencer/.test(t)) {
+    const n = Number(/(\d{1,2})\s*d/.exec(t)?.[1] ?? 7);
+    return { intencion: "cuotas_por_vencer", dias: Math.min(30, Math.max(1, n)) };
+  }
+  const banda = /banda\s+(alta|alto|media|medio|baja|bajo)/.exec(t)?.[1];
+  if (banda) return { intencion: "clientes_banda", banda: banda.startsWith("alt") ? "Alto" : banda.startsWith("med") ? "Medio" : "Bajo" };
+  if (/mora/.test(t)) return { intencion: "mora_actual" };
+  return null;
+}
+
+/** Texto de respuesta sin LLM, a partir de los datos de la consulta segura. */
+export function textoSinLLM(intencion: Intencion["intencion"], datos: unknown): string {
+  const d = datos as Record<string, unknown> & { total?: number };
+  switch (intencion) {
+    case "cuotas_por_vencer":
+      return `Hay ${d.total ?? 0} cuotas pendientes que vencen en los próximos ${d.dias ?? 7} días (datos simulados).`;
+    case "clientes_banda":
+      return `Hay ${d.total ?? 0} clientes con solicitudes en banda ${String(d.banda ?? "")} (datos simulados).`;
+    case "mora_actual": {
+      const ultimo = (d.serie as { mora_simulada: number; fecha: string }[] | undefined)?.[0];
+      return ultimo
+        ? `La mora simulada al ${ultimo.fecha} es ${ultimo.mora_simulada.toFixed(2)} % (meta propuesta ≤ 4,0 %).`
+        : "Todavía no hay KPI de mora calculados.";
+    }
+    default:
+      return "Consulta realizada sobre los KPI simulados del mes.";
+  }
+}
+
+export async function ejecutarIntencion(mensaje: string, db: Database): Promise<{ datos: unknown; descripcion: string; intencion: Intencion["intencion"]; conLLM: boolean }> {
   const proveedores = proveedoresDisponibles();
-  if (!proveedores.length) throw new ProveedorNoDisponible("IA generativa no disponible");
-  let intencion: z.infer<typeof esquemaIntencion> | undefined;
-  let ultimo: unknown;
+  let intencion: Intencion | undefined;
   for (const proveedor of proveedores) {
     try {
       const r = await consultarProveedor(proveedor, [
@@ -144,27 +177,36 @@ export async function ejecutarIntencion(mensaje: string, db: Database): Promise<
       ]);
       intencion = esquemaIntencion.parse(extraerJSON(r.texto));
       break;
-    } catch (error) { ultimo = error; }
+    } catch { /* se intenta el siguiente proveedor y luego el respaldo sin LLM */ }
   }
-  if (!intencion) throw ultimo instanceof Error ? ultimo : new Error("No se pudo interpretar la pregunta");
+  const conLLM = Boolean(intencion);
+  intencion ??= clasificarSinLLM(mensaje) ?? undefined;
+  if (!intencion) {
+    throw new ProveedorNoDisponible(
+      "IA generativa no disponible y no reconocí la pregunta. Prueba una de las consultas guiadas: cuotas que vencen en N días, clientes de banda Alta/Media/Baja o la mora actual.",
+    );
+  }
   const hoy = hoyLima();
   let datos: unknown;
   switch (intencion.intencion) {
     case "cuotas_por_vencer": {
-      const limite = new Date(`${hoy}T00:00:00Z`);
-      limite.setUTCDate(limite.getUTCDate() + (intencion.dias ?? 7));
-      const tope = limite.toISOString().slice(0, 10);
-      datos = db.cuotas.filter((c) => c.estado === "pendiente" && c.fecha_vencimiento >= hoy && c.fecha_vencimiento <= tope)
-        .map((c) => ({ fecha: c.fecha_vencimiento, monto: c.monto, estado: c.estado }))
-        .slice(0, 20);
+      const dias = intencion.dias ?? 7;
+      const tope = sumarDias(hoy, dias);
+      const lista = db.cuotas.filter((c) => c.estado === "pendiente" && c.fecha_vencimiento >= hoy && c.fecha_vencimiento <= tope);
+      datos = {
+        total: lista.length, dias,
+        muestra: lista.slice(0, 20).map((c) => ({ fecha: c.fecha_vencimiento, monto: c.monto, estado: c.estado })),
+      };
       break;
     }
     case "clientes_banda": {
       const banda = intencion.banda ?? "Alto";
       const ids = new Set(db.solicitudes.filter((s) => s.banda === banda).map((s) => s.cliente_id));
-      datos = db.clientes.filter((c) => ids.has(c.id)).map((c) => ({
-        codigo: c.codigo, banda, segmento: c.segmento,
-      })).slice(0, 20);
+      const lista = db.clientes.filter((c) => ids.has(c.id));
+      datos = {
+        total: lista.length, banda,
+        muestra: lista.slice(0, 20).map((c) => ({ codigo: c.codigo, banda, segmento: c.segmento })),
+      };
       break;
     }
     case "kpi_mes": {
@@ -176,13 +218,14 @@ export async function ejecutarIntencion(mensaje: string, db: Database): Promise<
       break;
     }
     default:
-      datos = db.kpi_diario.slice(-1).map((k) => ({ mora_simulada: k.mora_simulada, fecha: k.fecha }));
+      datos = { serie: db.kpi_diario.slice(-1).map((k) => ({ mora_simulada: k.mora_simulada, fecha: k.fecha })) };
   }
-  return { datos, descripcion: `Consulta segura: ${intencion.intencion}` };
+  return { datos, descripcion: `Consulta segura: ${intencion.intencion}`, intencion: intencion.intencion, conLLM };
 }
 
-export async function redactarRespuesta(pregunta: string, datos: unknown): Promise<string> {
+export async function redactarRespuesta(pregunta: string, datos: unknown, intencion?: Intencion["intencion"]): Promise<string> {
   const proveedores = proveedoresDisponibles();
+  if (!proveedores.length && intencion) return textoSinLLM(intencion, datos);
   for (const proveedor of proveedores) {
     try {
       const r = await consultarProveedor(proveedor, [
@@ -192,5 +235,5 @@ export async function redactarRespuesta(pregunta: string, datos: unknown): Promi
       return esquemaTexto.parse(extraerJSON(r.texto)).texto;
     } catch { /* respaldo */ }
   }
-  return `Datos consultados: ${JSON.stringify(datos).slice(0, 600)}`;
+  return intencion ? textoSinLLM(intencion, datos) : `Datos consultados: ${JSON.stringify(datos).slice(0, 600)}`;
 }
