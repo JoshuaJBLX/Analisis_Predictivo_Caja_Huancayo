@@ -6,12 +6,14 @@ import { id, mutarBase } from "@/lib/db/store";
 import { redondear } from "@/lib/generador/amortizacion";
 import { artefactoLogistica } from "@/lib/ml/artifacts";
 import { calcularCuota, calibrar, factoresTop, montoAReferenciaUCI, perfilDesdeCliente, predecir, segmentar } from "@/lib/ml/predict";
+import { excedeLimite } from "@/lib/limites";
 import { categoriaCreditosBanco, categoriaCuotaIngreso, cuotasPorMes, perfilCompleto } from "@/lib/perfil53";
 
 const esquema = z.object({
-  producto_id: z.string().min(1), monto: z.number().positive(),
-  plazo_meses: z.number().int().positive(), frecuencia: z.string().min(3),
-  n_cuotas: z.number().int().positive().optional(),
+  producto_id: z.string().min(1).max(64), monto: z.number().positive().max(10_000_000),
+  plazo_meses: z.number().int().positive().max(600), frecuencia: z.enum(["Mensual", "Quincenal", "Semanal", "Diaria"]),
+  // Se acepta por compatibilidad, pero se ignora: el n.º de cuotas se calcula en el servidor (A5).
+  n_cuotas: z.number().int().positive().max(1000).optional(),
 });
 
 export async function POST(request: Request) {
@@ -21,6 +23,8 @@ export async function POST(request: Request) {
     const datos = esquema.parse(await request.json());
     const params = obtenerParametros();
     const resultado = await mutarBase((db) => {
+      const limite = excedeLimite(db, "crear_solicitud", acceso.sesion.user_id);
+      if (limite) return { error: limite, status: 429 };
       const cliente = db.clientes.find((c) => c.id === acceso.sesion.cliente_id);
       const producto = db.productos.find((p) => p.id === datos.producto_id);
       if (!cliente || !producto) return { error: "Cliente o producto no encontrado" };
@@ -28,7 +32,9 @@ export async function POST(request: Request) {
       if (datos.monto < producto.monto_min_soles || datos.monto > producto.monto_max_soles) return { error: "Monto fuera del rango del producto" };
       if (datos.plazo_meses < producto.plazo_min_meses || datos.plazo_meses > producto.plazo_max_meses) return { error: "Plazo fuera del rango del producto" };
       const dias: Record<string, number> = { Mensual: 30, Quincenal: 15, Semanal: 7, Diaria: 1 };
-      const nCuotas = Math.min(240, datos.n_cuotas ?? Math.max(1, Math.round((datos.plazo_meses * 30) / (dias[datos.frecuencia] ?? 30))));
+      // Auditoría A5: antes se aceptaba el n.º de cuotas del navegador aunque no cuadrara con el
+      // plazo (por ejemplo, 12 meses con 240 cuotas mensuales).
+      const nCuotas = Math.min(240, Math.max(1, Math.round((datos.plazo_meses * 30) / (dias[datos.frecuencia] ?? 30))));
       const tea = redondear(producto.tea_min, 4);
       // Plan 5.3 (auditoría A2, H-34): perfil obligatorio y dos atributos CALCULADOS.
       if (!perfilCompleto(cliente)) return { error: "Completa tu perfil (ingreso y preguntas) antes de solicitar un crédito." };
@@ -68,7 +74,9 @@ export async function POST(request: Request) {
       });
       return { solicitud };
     });
-    if ("error" in resultado) return NextResponse.json(resultado, { status: 400 });
+    if ("error" in resultado) {
+      return NextResponse.json({ error: resultado.error }, { status: "status" in resultado && resultado.status === 429 ? 429 : 400 });
+    }
     return NextResponse.json({ ok: true, ...resultado });
   } catch (error) {
     return errorServidor(error);

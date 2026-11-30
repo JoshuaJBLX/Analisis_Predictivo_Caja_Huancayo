@@ -5,6 +5,7 @@ import { hoyLima } from "@/lib/config";
 import { id, leerBase, mutarBase } from "@/lib/db/store";
 import { resumenOficial } from "@/lib/ml/artifacts";
 import { entrenarLogistica, filasDeCartera } from "@/lib/ml/entrenar";
+import { excedeLimite, respuestaLimite } from "@/lib/limites";
 
 const esquema = z.object({ semilla: z.number().int().min(1).max(2147483647).optional() });
 
@@ -15,7 +16,10 @@ export async function POST(request: Request) {
     const acceso = await autorizar(["admin"]);
     if ("respuesta" in acceso) return acceso.respuesta;
     const { semilla } = esquema.parse(await request.json().catch(() => ({})));
-    const filas = filasDeCartera(await leerBase(), hoyLima());
+    const base = await leerBase();
+    const limite = excedeLimite(base, "reentrenar_modelo", acceso.sesion.user_id);
+    if (limite) return respuestaLimite(limite);
+    const filas = filasDeCartera(base, hoyLima());
     const positivos = filas.filter((f) => f.mal_pagador === 1).length;
     if (filas.length < 100 || positivos < 15 || filas.length - positivos < 15) {
       return NextResponse.json({

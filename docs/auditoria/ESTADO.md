@@ -1,8 +1,8 @@
 # Estado de auditoría · RiesgoScore Huancayo
 
-- **Última actualización:** 2026-11-30 · Prompt **A4** (generador y puesta al día)
-- **Ramas:** `auditoria` (A0) → `auditoria-a1` (A1) → `auditoria-a2` (A2) → `auditoria-a3` (A3) → `auditoria-a4` (A4)
-- **Informes:** [`00_inventario.md`](00_inventario.md) · [`01_calidad.md`](01_calidad.md) · [`02_funcional.md`](02_funcional.md) · [`03_ml.md`](03_ml.md) · [`04_generador.md`](04_generador.md)
+- **Última actualización:** 2026-11-30 · Prompt **A5** (seguridad)
+- **Ramas:** `auditoria` (A0) → `auditoria-a1` (A1) → `auditoria-a2` (A2) → `auditoria-a3` (A3) → `auditoria-a4` (A4) → `auditoria-a5` (A5)
+- **Informes:** [`00_inventario.md`](00_inventario.md) · [`01_calidad.md`](01_calidad.md) · [`02_funcional.md`](02_funcional.md) · [`03_ml.md`](03_ml.md) · [`04_generador.md`](04_generador.md) · [`05_seguridad.md`](05_seguridad.md)
 
 ## Avance por prompt
 
@@ -13,7 +13,7 @@
 | A2 | Cumplimiento funcional por rol | ✅ Hecho (pendientes 🟡 no bloqueantes) |
 | A3 | Exactitud del ML | ✅ Hecho (cifras oficiales del C2 intactas) |
 | A4 | Generador y puesta al día | ✅ Hecho (renovaciones S-27 por decisión del dueño) |
-| A5 | Seguridad | Pendiente |
+| A5 | Seguridad | ✅ Hecho (H-15 queda para el dueño del repositorio) |
 | A6 | IA generativa | Pendiente |
 | A7 | Honestidad de datos y fuentes | Pendiente |
 | A8 | Exportación Power BI | Pendiente |
@@ -29,7 +29,11 @@
 | `npm install` | OK, 0 vulnerabilidades | 2026-11-29 |
 | `npm run lint` | 0 errores, 0 avisos | 2026-11-30 |
 | `npm run typecheck` | 0 errores | 2026-11-30 |
-| `npm test` | 18 archivos / 99 pruebas en verde (A4; 6 pruebas de integración, medición y generación se activan aparte) | 2026-11-30 |
+| `npm test` | 19 archivos / 102 pruebas en verde (A5; las de integración, rutas, medición y generación se activan aparte) | 2026-11-30 |
+| RLS en Supabase real con los 3 roles + anónimo (`RS_PRUEBA_SUPABASE=1`, `tests/rls.integracion.test.ts`) | 9/9 en verde | 2026-11-30 |
+| Rutas por rol por HTTP, servidor local (`tests/auditoria/rutas_roles.test.ts`) | 6/6 en verde: 401/403, cuota ajena, 12 entradas inválidas, topes 429 | 2026-11-30 |
+| Claves en el historial de Git y en `.next/static` | Ninguna clave de servicio ni de IA; 0 valores privados en el navegador (ver H-55) | 2026-11-30 |
+| `npm audit --omit=dev` | 0 vulnerabilidades | 2026-11-30 |
 | Recorrido funcional A2 (navegador + API, 3 roles + público) | Ver `02_funcional.md`; repetido contra Supabase real | 2026-11-29 |
 | `npm run build` | Correcto | 2026-11-30 |
 | Golden ML: TS = Python en los 1 000 créditos | Error máximo < 1e-6 | 2026-11-30 |
@@ -55,13 +59,13 @@ Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo.
 | H-06 | 🟠 | La puesta al día no se ejecutaba al entrar. | Solo existía el POST de admin | ✅ **Corregido** (A1): `after()` en los 3 layouts |
 | H-07 | 🟡 | Prueba golden compara 300 probabilidades, no las 1 000. | `tests/golden.test.ts:54-63` | ✅ **Corregido** (A3): columna `prob_modelo_final` en el golden; los 1 000 coinciden con error < 1e-6 |
 | H-08 | 🟠 | Falta la prueba de la Capa 3 (AUC TS = scikit-learn ± 0,01). | Sin prueba de `lib/ml/entrenar.ts` | ✅ **Corregido** (A3): `tests/entrenar.test.ts` con la partición exacta del C2: AUC 0,731 = 0,731 y matriz idéntica |
-| H-09 | 🟡 | Falta prueba automatizada de RLS con los 3 roles. | `docs/RLS_PRUEBAS.md` (marcado como desactualizado) | Abierto (A5) |
-| H-10 | 🟡 | No hay contador de cupo diario del LLM para el admin. | `lib/llm/servicio.ts` | Abierto (A6) |
+| H-09 | 🟡 | Falta prueba automatizada de RLS con los 3 roles. | `docs/RLS_PRUEBAS.md` (marcado como desactualizado) | ✅ **Corregido** (A5): `tests/rls.integracion.test.ts` 9/9 contra el Supabase real; documento reescrito |
+| H-10 | 🟡 | No hay contador de cupo diario del LLM para el admin. | `lib/llm/servicio.ts` | Parcial (A5): cada consulta queda en la bitácora y hay tope diario (`lib/limites.ts`); falta mostrar el cupo en el panel (A6) |
 | H-11 | 🟡 | Falta el texto obligatorio de la Capa 3. | `components/admin/acciones-modelo.tsx:84` | ✅ **Corregido** (A2): texto literal del plan 5.4 en Admin → Modelos |
 | H-12 | 🔵 | `__pycache__` versionado en Git. | `ml/scripts/__pycache__/…pyc` | ✅ **Corregido** (A1): quitado del índice y excluido en `.gitignore` |
 | H-13 | 🔵 | El plan maestro está en la raíz y no en `docs/`; hay copias duplicadas. | Raíz del repo | Abierto |
 | H-14 | 🔵 | Cliente registrado: edad solo por año; DNI fijo `****0000`; clave `Threshold` inconsistente. | `lib/auth.ts`, `lib/db/store.ts` | ✅ Edad y `Threshold`→`umbral` corregidos. DNI fijo **aceptado**: el registro no pide DNI (dato ficticio enmascarado) |
-| H-15 | 🟡 | El repositorio de GitHub es **público**; el plan (Prompt 0) pedía privado. Todo lo que se suba es visible. | API de GitHub: `"private": false` | Abierto (A5; decide el dueño del repo) |
+| H-15 | 🟡 | El repositorio de GitHub es **público**; el plan (Prompt 0) pedía privado. Todo lo que se suba es visible. | API de GitHub: `"private": false` | Abierto: **decide JoshuaJBLX** (dueño). A5 verificó que no hay claves activas en el historial; se recomienda hacerlo privado |
 | H-16 | 🟡 | Fechas de negocio tomadas en UTC (después de las 7 p. m. en Lima daban "mañana"). | `lib/auth.ts` (fecha de registro), `lib/export/estrella.ts` (fecha de solicitud) | ✅ **Corregido** (A1): `fechaLimaDe()` + prueba |
 | H-17 | 🟡 | El registro aceptaba menores de edad (los convertía en 18). | `lib/auth.ts` (`Math.max(18, …)`) | ✅ **Corregido** (A1): rechaza menores de 18; verificado por HTTP |
 | H-18 | 🟡 | Mensajes de validación en inglés ("Too small: expected number to be >=50"). | `POST /api/cliente/recarga` con monto 25 | Abierto (A9) |
@@ -83,7 +87,7 @@ Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo.
 | H-29 | 🔴 | En modo local, las páginas no veían lo que guardaban las rutas: cada parte del servidor tenía su propia copia de la base y nunca la releía (admin: 150 clientes generados, panel en 0; clienta registrada «sin cliente asociado»). | Navegador + `data/base.json`; `lib/db/store.ts` (`leerLocal`) | ✅ **Corregido**: relectura por fecha de modificación; prueba que falla con el código anterior |
 | H-30 | 🔴 | TEA real del tarifario mostrada 100 veces más chica («0.27 % – 1.14 %» en vez de 26,82 % – 114,13 %). | `components/cliente/formulario-solicitud.tsx:159` | ✅ **Corregido** + `tests/formato.test.ts` |
 | H-31 | 🟡 | Fechas de marcas de tiempo mostradas en UTC («30/11» siendo 29 en Lima). | `components/formato.ts` (`fechaCorta`) | ✅ **Corregido** + prueba |
-| H-32 | 🟠 | El docente no podía entrar: el login decía que la contraseña demo «la define el docente». | `components/auth/formulario-acceso.tsx` | ✅ **Corregido** (decisión del dueño): botones de acceso de un clic (`/api/auth/demo`); la contraseña no sale del servidor. **A5 debe limitar el abuso**, porque cualquiera puede entrar como admin |
+| H-32 | 🟠 | El docente no podía entrar: el login decía que la contraseña demo «la define el docente». | `components/auth/formulario-acceso.tsx` | ✅ **Corregido** (decisión del dueño): botones de acceso de un clic (`/api/auth/demo`); la contraseña no sale del servidor. Abuso limitado en A5 con topes diarios (H-61) |
 | H-33 | 🟠 | Chat del analista sin claves de IA → error 500. | `POST /api/ia/chat` | ✅ **Corregido**: respaldo sin IA con la misma lista blanca; aviso amable si no reconoce la pregunta |
 | H-34 | 🟠 | El perfil no seguía el formulario 5.3 (categorías alemanas en crudo, campos calculados elegibles, sin ingreso, no exigido antes de solicitar); los clientes nuevos se evaluaban con un perfil pesimista por defecto. Además, un valor por defecto inválido (`"Ninguna"`). | Navegador; `components/cliente/formulario-perfil.tsx`, `lib/auth.ts` | ✅ **Corregido**: `lib/perfil53.ts` + perfil obligatorio + cálculo de cuota/ingreso y n.º de créditos; `tests/perfil53.test.ts` |
 | H-35 | 🟠 | Panel del analista sin los 9 KPIs del plan 4.3 (fórmula, línea base, meta) y sin evolución desde ene-2025. | `app/analista/page.tsx` | ✅ **Corregido**: `lib/kpis-panel.ts`, tabla de 9 KPIs y serie mensual |
@@ -116,6 +120,19 @@ Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo.
 | H-52 | 🟡 | El aviso de 500 MB solo miraba la corrida nueva (nunca saltaba). | `estimarFilas` | ✅ **Corregido**: suma la base actual; muestra «Base después de generar» |
 | H-53 | 🔵 | Puesta al día con búsquedas lineales (cada cuota recorría todos los préstamos). | `procesarDia` | ✅ **Corregido**: mapas; 75 días × 100 clientes ≈ 0,4 s |
 | H-54 | 🔵 | Reentrenar (A3) buscaba el producto solo por código; en modo local usaba un rango de montos por defecto. | `filasDeCartera` | ✅ **Corregido**: la traducción acepta id o código |
+
+### Hallazgos de A5 (seguridad)
+
+| ID | Sev. | Hallazgo | Evidencia | Estado |
+|---|---|---|---|---|
+| H-55 | 🟡 | El primer commit publicó un `AUTH_SECRET` real en `.env.example` (sigue en el historial público). | Commit `f6fc03f` | **Mitigado**: solo firma sesiones del modo local; producción usa Supabase Auth; `.env.local` usa otro valor. No reutilizarlo nunca |
+| H-56 | 🟠 | La acción de servidor `estimarFilasServidor` leía la base completa sin pedir sesión. | `app/admin/generar/acciones.ts` | ✅ **Corregido**: exige admin |
+| H-57 | 🔵 | Rol equivocado respondía 401 en vez de 403. | `lib/api.ts` | ✅ **Corregido** + prueba por HTTP |
+| H-58 | 🟡 | La solicitud aceptaba un n.º de cuotas incoherente con el plazo (12 meses con 240 cuotas); textos sin largo máximo. | `POST /api/cliente/solicitud` | ✅ **Corregido**: cuotas calculadas en el servidor |
+| H-59 | 🟡 | La región del registro (texto libre) llegaba al prompt de la IA. | `app/api/ia/opinion/route.ts` | ✅ **Corregido**: lista cerrada de 25 regiones (`lib/regiones.ts`) |
+| H-60 | 🟡 | Contraseña y correo sin largo máximo, semilla negativa aceptada, JSON roto → 500. | Rutas de registro, login, generar | ✅ **Corregido**: máximos y 400 |
+| H-61 | 🟠 | Sin topes contra abuso con el acceso demo de un clic (H-32): generador, IA, recargas, solicitudes, recordatorios y registros. | Sin límites en el código | ✅ **Corregido**: `lib/limites.ts`, 429 en español |
+| H-62 | 🔵 | Sin cabeceras de seguridad (clickjacking) y con `X-Powered-By`. | `next.config.ts` | ✅ **Corregido** y verificado con `curl` |
 
 ## Decisiones del dueño (2026-11-29)
 

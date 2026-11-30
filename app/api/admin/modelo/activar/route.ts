@@ -3,7 +3,7 @@ import { z } from "zod";
 import { autorizar, errorServidor } from "@/lib/api";
 import { id, mutarBase } from "@/lib/db/store";
 
-const esquema = z.object({ modelo_id: z.string().min(1) });
+const esquema = z.object({ modelo_id: z.string().min(1).max(64) });
 
 /** Activa exactamente un modelo y sincroniza la versión del estado del sistema. */
 export async function POST(request: Request) {

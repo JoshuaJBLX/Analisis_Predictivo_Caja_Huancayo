@@ -3,7 +3,7 @@ import { iniciarSesion } from "@/lib/auth";
 import { errorServidor } from "@/lib/api";
 import { z } from "zod";
 
-const esquema = z.object({ email: z.email(), password: z.string().min(1) });
+const esquema = z.object({ email: z.email().max(254), password: z.string().min(1).max(128) });
 
 export async function POST(request: Request) {
   try {
