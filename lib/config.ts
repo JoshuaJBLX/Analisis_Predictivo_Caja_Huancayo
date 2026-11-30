@@ -189,12 +189,18 @@ export function productosActivos(): Producto[] {
   return obtenerParametros().productos.filter((p) => p.activo !== false);
 }
 
-/** Fecha actual en America/Lima en formato YYYY-MM-DD (sin depender del servidor UTC). */
-export function hoyLima(): string {
+/** Día civil (YYYY-MM-DD) en America/Lima de una marca de tiempo ISO. Evita el error de
+ *  `iso.slice(0, 10)`, que da el día en UTC: después de las 7 p. m. en Lima ya es "mañana". */
+export function fechaLimaDe(instante: string | Date): string {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: obtenerParametros().zona_horaria || "America/Lima",
     year: "numeric", month: "2-digit", day: "2-digit",
-  }).format(new Date());
+  }).format(typeof instante === "string" ? new Date(instante) : instante);
+}
+
+/** Fecha actual en America/Lima en formato YYYY-MM-DD (sin depender del servidor UTC). */
+export function hoyLima(): string {
+  return fechaLimaDe(new Date());
 }
 
 export function sumarDias(fecha: string, dias: number): string {

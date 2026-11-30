@@ -1,5 +1,5 @@
 import JSZip from "jszip";
-import { hoyLima, obtenerParametros, sumarDias } from "@/lib/config";
+import { fechaLimaDe, hoyLima, obtenerParametros, sumarDias } from "@/lib/config";
 import type { Database } from "@/lib/types";
 
 type Fila = Record<string, string | number | boolean | null>;
@@ -122,7 +122,7 @@ export async function exportarEstrella(db: Database): Promise<ResultadoExportaci
       .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
     return {
       solicitud_id: s.id, cliente_id: s.cliente_id, producto_id: s.producto_id,
-      fecha: s.created_at.slice(0, 10), monto: s.monto, plazo_meses: s.plazo_meses,
+      fecha: fechaLimaDe(s.created_at), monto: s.monto, plazo_meses: s.plazo_meses,
       frecuencia: s.frecuencia, prob_riesgo_bruta: s.prob_riesgo_bruta,
       prob_calibrada: s.prob_calibrada, banda: s.banda, segmento: s.segmento,
       estado: s.estado, coincide_llm: opinion ? (opinion.coincide_con_ml ? 1 : 0) : -1,

@@ -8,6 +8,7 @@ export default defineConfig([
   globalIgnores([
     ".next/**",
     "node_modules/**",
+    ".venv/**",
     "ml/**",
     "data/**",
     "03_PowerBI/**",
