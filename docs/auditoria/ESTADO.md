@@ -131,5 +131,6 @@ Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo.
 ## Datos en la base real (proyecto `riesgoscore-huancayo`)
 
 - **2026-11-29:** el dueño borró la cartera vieja (generador anterior, 51 clientes) y el cliente de prueba `auditoria.a1.…` ejecutando en el panel `supabase/scripts/reiniciar_cartera.sql`. El conector rechazó el SQL destructivo, así que no lo ejecutó el auditor.
-- **Cartera vigente:** 300 clientes, semilla 40129, π' 0,15 (`tests/auditoria/generar_cartera_supabase.test.ts`). Mora de hoy 5,42 %. Base de 31 MB.
+- **2026-11-30 (A4):** el dueño volvió a ejecutar `reiniciar_cartera.sql` y el auditor generó la cartera con el generador corregido (H-44 a H-54, S-26 y S-27).
+- **Cartera vigente:** 300 clientes, semilla 40129, π' 0,15 (`tests/auditoria/generar_cartera_supabase.test.ts`): 416 préstamos, 20 082 cuotas y 26 323 movimientos. Mora de hoy **3,51 %**: la app y la consulta SQL independiente de `docs/KPIS.md` coinciden exactamente (3,5051 %; saldo vigente S/ 1 538 652,69). Verificación por SQL: 0 billeteras descuadradas, 0 saldos negativos, 0 solicitudes sin factores, 0 ingresos sobre S/ 12 000, 0 pagos antes del vencimiento, 0 buenos pagadores en mora; monto medio S/ 10 074. La base mide 46 MB: incluye el espacio de las filas borradas, que Postgres reutiliza pero no devuelve.
 - Cuentas demo: `cliente@`, `analista@` y `admin@demo.local` (contraseña en `DEMO_PASSWORD`, fuera del repo).
