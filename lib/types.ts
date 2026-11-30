@@ -1,5 +1,7 @@
 /** Tipos del sistema RiesgoScore Huancayo.
- * Los nombres de columna coinciden con supabase/migrations para facilitar la exportación. */
+ * FUENTE DE VERDAD del esquema: supabase/migrations/0001_esquema.sql es su espejo
+ * columna por columna (lo verifica tests/esquema.test.ts). Si agregas un campo aquí,
+ * agrégalo también en una migración nueva. */
 
 export type Rol = "cliente" | "analista" | "admin";
 export type Banda = "Bajo" | "Medio" | "Alto";
@@ -273,7 +275,7 @@ export interface Sesion {
 
 export interface Database {
   usuarios_locales: UsuarioLocal[];
-  perfiles: { id: string; user_id: string; rol: Rol; cliente_id?: string; nombre: string; created_at: string }[];
+  perfiles: { id: string; user_id: string; rol: Rol; cliente_id?: string; nombre: string; email?: string; created_at: string }[];
   clientes: Cliente[];
   billeteras: Billetera[];
   movimientos: Movimiento[];

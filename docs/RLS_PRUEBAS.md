@@ -2,6 +2,8 @@
 
 > **Prototipo académico · Universidad Continental · No es un canal oficial de Caja Huancayo · Datos de clientes simulados.**
 
+> ⚠️ **DESACTUALIZADO desde la auditoría A1 (2026-11-29).** Las consultas de este documento corresponden al esquema anterior (IDs numéricos, `nombre_visible`, migraciones `0002`–`0004` viejas), que se reemplazó porque no coincidía con el código (hallazgo H-01). El modelo de permisos vigente está en `supabase/migrations/0002_seguridad.sql` y `supabase/README.md`. Las pruebas automatizadas de RLS con los 3 roles se escriben en la auditoría **A5**. Las cuentas demo ya **no** se crean a mano: las crea el servidor.
+
 Este documento explica cómo crear los tres usuarios demo y cómo comprobar que:
 
 1. un cliente **no** lee datos de otro cliente;

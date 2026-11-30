@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { hoyLima, obtenerParametros, sumarDias } from "@/lib/config";
-import { estadoDelSistema, id, modoSupabase, mutarBase } from "@/lib/db/store";
+import { estadoDelSistema, id, mutarBase } from "@/lib/db/store";
 import { cronograma, redondear } from "@/lib/generador/amortizacion";
 import { crearPrng, entero, mezclar, ponderado, seleccionar, type Prng } from "@/lib/generador/prng";
 import { recalcularKpisHistorico } from "@/lib/generador/kpis";
@@ -305,17 +305,15 @@ export async function generarCorrida(opciones: OpcionesCorrida): Promise<Corrida
       else p.estado = "vigente";
     }
 
-    // En modo local, vincula el primer cliente de la corrida con la cuenta demo
-    // «cliente@demo.local» para que su portal funcione justo después de generar.
-    // En Supabase los usuarios viven en auth.users y el vínculo se hace en RLS_PRUEBAS.md.
-    if (!modoSupabase) {
-      const demo = db.usuarios_locales.find((u) => u.email === "cliente@demo.local" && !u.cliente_id);
-      const primero = db.clientes.find((c) => c.corrida_id === corridaId);
-      if (demo && primero) {
-        demo.cliente_id = primero.id;
-        const perfil = db.perfiles.find((p) => p.user_id === demo.id);
-        if (perfil) perfil.cliente_id = primero.id;
-      }
+    // Vincula el primer cliente de la corrida con la cuenta demo «cliente@demo.local»
+    // para que su portal funcione justo después de generar (modo local y Supabase).
+    const primero = db.clientes.find((c) => c.corrida_id === corridaId);
+    const demoLocal = db.usuarios_locales.find((u) => u.email === "cliente@demo.local");
+    const perfilDemo = db.perfiles.find((p) => p.email === "cliente@demo.local")
+      ?? (demoLocal ? db.perfiles.find((p) => p.user_id === demoLocal.id) : undefined);
+    if (primero && perfilDemo && !perfilDemo.cliente_id) {
+      perfilDemo.cliente_id = primero.id;
+      if (demoLocal && !demoLocal.cliente_id) demoLocal.cliente_id = primero.id;
     }
 
     // La corrida ya dejó la cartera al día: evitar que ponerAlDia replayee los

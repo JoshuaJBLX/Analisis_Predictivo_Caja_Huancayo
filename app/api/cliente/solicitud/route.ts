@@ -47,9 +47,10 @@ export async function POST(request: Request) {
         created_at: new Date().toISOString(),
       };
       db.solicitudes.push(solicitud);
-      for (const analista of db.usuarios_locales.filter((u) => u.rol === "analista")) {
+      // Se usan los perfiles (existen en modo local y en Supabase), no usuarios_locales.
+      for (const analista of db.perfiles.filter((p) => p.rol === "analista")) {
         db.notificaciones.push({
-          id: id(), usuario_id: analista.id, tipo: "nueva_solicitud",
+          id: id(), usuario_id: analista.user_id, tipo: "nueva_solicitud",
           texto: `Nueva solicitud ${cliente.codigo} · banda ${solicitud.banda}`,
           leido: false, created_at: new Date().toISOString(),
         });
