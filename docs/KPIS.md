@@ -17,7 +17,7 @@ Todo indicador de la interfaz indica si su línea base es **real**, **oficial UC
 | Cuotas en riesgo atendidas | Cuotas en riesgo con recordatorio antes del vencimiento / cuotas en riesgo | % | Primer cálculo | ≥ 90 % (propuesta del grupo) | Simulado |
 | Pago tras recordatorio | Cuotas pagadas entre 0 y 3 días después del vencimiento con recordatorio / cuotas con recordatorio | % | Primer cálculo | Monitorear | Simulado; meta no propuesta |
 | Pagos a tiempo | Cuotas `pagada` o `pagada_tarde` con `fecha_pago ≤ fecha_vencimiento` / cuotas exigibles | % | Primer cálculo | Subir mes a mes | Simulado |
-| Coincidencia ML vs LLM | Opiniones IA que coinciden con la banda del ML / opiniones registradas | % | — | Monitoreo | Sistema (solo si hay proveedor configurado) |
+| Coincidencia ML vs LLM | Solicitudes cuya opinión de IA más reciente coincide con la banda del ML / solicitudes con opinión válida (auditoría A8: misma definición en el panel del analista, el del admin y `coincide_llm` del ZIP) | % | — | Monitoreo | Sistema (solo si hay proveedor configurado) |
 
 **Implementación:** `lib/generador/kpis.ts` calcula la fila diaria; `ponerAlDia` la reescribe de forma idempotente. La tabla `kpi_diario` y el CSV `fact_kpi_diario.csv` contienen exactamente estos campos.
 

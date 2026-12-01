@@ -18,6 +18,7 @@ import { leerBase } from "@/lib/db/store";
 import { usoDiario } from "@/lib/limites";
 import { usoLLMHoy } from "@/lib/llm/cupo";
 import { modeloGemini, modelosOpenRouter } from "@/lib/llm/proveedores";
+import { coincidenciaPorSolicitud } from "@/lib/kpis-panel";
 
 
 export const dynamic = "force-dynamic";
@@ -32,11 +33,10 @@ export default async function AdminPage() {
     .map(([tabla, filas]) => ({ tabla, total: Array.isArray(filas) ? filas.length : 0 }))
     .sort((a, b) => a.tabla.localeCompare(b.tabla));
   const bitacora = db.bitacora.slice().sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 8);
-  const opinionesValidas = db.opiniones_ia.filter((o) =>
-    o.entidad_tipo === "solicitud" && o.coincide_con_ml !== null && !o.error);
-  const acuerdoIA = opinionesValidas.length
-    ? opinionesValidas.filter((o) => o.coincide_con_ml === true).length / opinionesValidas.length
-    : null;
+  // Auditoría A8: misma definición que el panel del analista y la exportación (una por solicitud).
+  const coincidencias = [...coincidenciaPorSolicitud(db).values()];
+  const opinionesValidas = coincidencias;
+  const acuerdoIA = coincidencias.length ? coincidencias.filter(Boolean).length / coincidencias.length : null;
 
   const proveedores = [
     process.env.OPENROUTER_API_KEY ? "OpenRouter" : null,
@@ -71,7 +71,7 @@ export default async function AdminPage() {
           <Kpi
             etiqueta="Acuerdo IA ↔ ML"
             valor={acuerdoIA === null ? "—" : porcentaje(acuerdoIA, 1)}
-            nota={`${numero(opinionesValidas.length)} opiniones con veredicto · tri-estado -1/0/1 en el ZIP`}
+            nota={`${numero(opinionesValidas.length)} solicitudes con opinión válida · igual que coincide_llm del ZIP`}
             icono={<Bot size={17} />}
             tono="azul"
           />

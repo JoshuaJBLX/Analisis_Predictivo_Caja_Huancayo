@@ -1,8 +1,8 @@
 # Estado de auditoría · RiesgoScore Huancayo
 
-- **Última actualización:** 2026-11-30 · Prompt **A7** (honestidad de datos y fuentes)
-- **Ramas:** `auditoria` (A0) → `auditoria-a1` (A1) → `auditoria-a2` (A2) → `auditoria-a3` (A3) → `auditoria-a4` (A4) → `auditoria-a5` (A5) → `auditoria-a6` (A6) → `auditoria-a7` (A7)
-- **Informes:** [`00_inventario.md`](00_inventario.md) · [`01_calidad.md`](01_calidad.md) · [`02_funcional.md`](02_funcional.md) · [`03_ml.md`](03_ml.md) · [`04_generador.md`](04_generador.md) · [`05_seguridad.md`](05_seguridad.md) · [`06_llm.md`](06_llm.md) · [`07_datos_fuentes.md`](07_datos_fuentes.md)
+- **Última actualización:** 2026-11-30 · Prompt **A8** (exportación a Power BI)
+- **Ramas:** `auditoria` (A0) → `auditoria-a1` (A1) → `auditoria-a2` (A2) → `auditoria-a3` (A3) → `auditoria-a4` (A4) → `auditoria-a5` (A5) → `auditoria-a6` (A6) → `auditoria-a7` (A7) → `auditoria-a8` (A8)
+- **Informes:** [`00_inventario.md`](00_inventario.md) · [`01_calidad.md`](01_calidad.md) · [`02_funcional.md`](02_funcional.md) · [`03_ml.md`](03_ml.md) · [`04_generador.md`](04_generador.md) · [`05_seguridad.md`](05_seguridad.md) · [`06_llm.md`](06_llm.md) · [`07_datos_fuentes.md`](07_datos_fuentes.md) · [`08_powerbi.md`](08_powerbi.md)
 
 ## Avance por prompt
 
@@ -16,7 +16,7 @@
 | A5 | Seguridad | ✅ Hecho (H-15 queda para el dueño del repositorio) |
 | A6 | IA generativa | ✅ Hecho sin claves (evaluación real y opiniones guardadas ⏳ cuando haya una clave) |
 | A7 | Honestidad de datos y fuentes | ✅ Hecho (0 cifras reales sin fuente) |
-| A8 | Exportación Power BI | Pendiente |
+| A8 | Exportación Power BI | ✅ Hecho (medidas DAX = KPIs de la app) |
 | A9 | UX, accesibilidad y rendimiento | Pendiente |
 | A10 | Pre-despliegue | Pendiente |
 | A11 | Despliegue y verificación | Pendiente |
@@ -29,7 +29,8 @@
 | `npm install` | OK, 0 vulnerabilidades | 2026-11-29 |
 | `npm run lint` | 0 errores, 0 avisos | 2026-11-30 |
 | `npm run typecheck` | 0 errores | 2026-11-30 |
-| `npm test` | 22 archivos / 124 pruebas en verde (A7; las de integración, rutas, medición, generación y evaluación real de la IA se activan aparte) | 2026-11-30 |
+| `npm test` | 23 archivos / 130 pruebas en verde (A8; las de integración, rutas, medición, generación y evaluación real de la IA se activan aparte) | 2026-11-30 |
+| ZIP de Power BI desde el Supabase real (`tests/auditoria/export_supabase.test.ts`) | Válido; mora 3,5051 %, pagos a tiempo 97,59 % y aprobación ágil 49,28 % iguales en DAX y en la app | 2026-11-30 |
 | Honestidad de datos (`tests/datos-fuentes.test.ts`) | 83 valores con origen; cifras reales con fuente; S-01 a S-27 documentados; banner | 2026-11-30 |
 | Modelos y límites de IA en las páginas oficiales (OpenRouter, Gemini) | Los 2 modelos configurados ya no existían; límites `:free` 20/min y 50/día confirmados | 2026-11-30 |
 | IA con fallos simulados (`tests/ia-robustez.test.ts`) | 9/9: sin claves, 401, 429, tiempo agotado, no JSON, caché, cupo, modo demo | 2026-11-30 |
@@ -154,6 +155,16 @@ Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo.
 | H-68 | 🟡 | La fuente de los 120 días de castigo (S-21) no estaba verificada. | `SUPUESTOS.md` S-21 («se verifica en A7») | ✅ **Verificado**: Glosario SBS SF-0002, «Pérdida: atraso mayor a 120 días calendario» (pequeña, micro y consumo); FUENTES.md fila 35 |
 | H-69 | 🔵 | Un valor sin origen (`calibration.formula_origen`) y la serie de 11 CMAC sin fuente pública nombrada. | `tests/datos-fuentes.test.ts` | ✅ **Corregido** |
 | H-70 | 🔵 | La guía del docente decía π' = 4,4 % (desde A1 es 15 %). | `docs/GUIA_DOCENTE.md` | ✅ **Corregido** |
+
+### Hallazgos de A8 (exportación a Power BI)
+
+| ID | Sev. | Hallazgo | Evidencia | Estado |
+|---|---|---|---|---|
+| H-71 | 🟠 | Dos medidas DAX de la guía no daban los KPIs de la app: la mora sumaba todos los días y «pagos a tiempo» contaba las pagadas tarde sobre todas las cuotas. | `docs/POWERBI.md` §4 (versión anterior) | ✅ **Corregido**: fecha de corte; DAX = app hasta la cuarta decimal |
+| H-72 | 🟡 | Faltaba `fecha_pago` en `fact_cuotas` («Pago tras recordatorio» no se podía calcular) y medidas para 4 de los 9 KPIs. | `lib/export/estrella.ts` | ✅ **Corregido**: columna nueva y medidas de los 9 KPIs |
+| H-73 | 🟡 | Tres definiciones distintas de «coincidencia ML vs IA» (analista, admin y ZIP). | `lib/kpis-panel.ts`, `app/admin/page.tsx`, exportador | ✅ **Corregido**: `coincidenciaPorSolicitud()` única |
+| H-74 | 🟡 | La guía pedía un orden imposible (`nombre_mes` por `orden`), no usaba carpeta + parámetro como el C2 y le faltaban las páginas nuevas. | `docs/POWERBI.md` | ✅ **Corregido**: guía reescrita |
+| H-75 | 🔵 | El exportador buscaba préstamo y billetera recorriendo toda la tabla por cada fila. | `lib/export/estrella.ts` | ✅ **Corregido**: mapas; 0,7 s con la cartera real |
 
 ## Decisiones del dueño (2026-11-29)
 

@@ -31,6 +31,19 @@ function valorReal(clave: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+/** Auditoría A8: coincidencia ML vs IA por SOLICITUD (la opinión válida más reciente de cada una).
+ *  Es la misma definición en el panel del analista, el del admin y la exportación a Power BI.
+ *  Devuelve solicitud → true (coincide) / false (difiere); las solicitudes sin opinión no están. */
+export function coincidenciaPorSolicitud(db: Database): Map<string, boolean> {
+  const ultima = new Map<string, { created_at: string; coincide: boolean }>();
+  for (const o of db.opiniones_ia) {
+    if (o.entidad_tipo !== "solicitud" || o.error || o.coincide_con_ml === null || o.coincide_con_ml === undefined) continue;
+    const previa = ultima.get(o.entidad_id);
+    if (!previa || o.created_at > previa.created_at) ultima.set(o.entidad_id, { created_at: o.created_at, coincide: o.coincide_con_ml });
+  }
+  return new Map([...ultima].map(([id, v]) => [id, v.coincide]));
+}
+
 export function calcularKpisPanel(db: Database): FilaKpi[] {
   const hoy = hoyLima();
   const meta = Number(obtenerParametros().meta_mora ?? META_MORA);
@@ -59,7 +72,7 @@ export function calcularKpisPanel(db: Database): FilaKpi[] {
   const pagoTras = conRecordatorio.filter((c) => c.fecha_pago && c.fecha_pago >= c.fecha_vencimiento &&
     c.fecha_pago <= sumarDias(c.fecha_vencimiento, 3));
   const pagosTiempo = ultimo ? pct(ultimo.cuotas_pagadas_tiempo, ultimo.cuotas_exigibles) : null;
-  const opiniones = db.opiniones_ia.filter((o) => !o.error && o.coincide_con_ml !== null && o.coincide_con_ml !== undefined);
+  const coincidencias = [...coincidenciaPorSolicitud(db).values()];
   const aprobacionAgil = pct(db.solicitudes.filter((s) => s.banda === "Bajo").length, db.solicitudes.length);
   const atendidas = pct(enRiesgo.filter((c) => c.recordatorio_enviado_en).length, enRiesgo.length);
   const moraReal = valorReal("mora_jun2026_pct");
@@ -113,8 +126,8 @@ export function calcularKpisPanel(db: Database): FilaKpi[] {
       base: "Primer cálculo", meta: "Subir mes a mes", origenValor: "simulado", origenMeta: "supuesto", cumple: null,
     },
     {
-      nombre: "Coincidencia ML vs IA generativa", valor: pct(opiniones.filter((o) => o.coincide_con_ml).length, opiniones.length), unidad: "%",
-      formula: "Opiniones de la IA que coinciden con la banda del ML / opiniones válidas",
+      nombre: "Coincidencia ML vs IA generativa", valor: pct(coincidencias.filter(Boolean).length, coincidencias.length), unidad: "%",
+      formula: "Solicitudes cuya opinión de IA más reciente coincide con la banda del ML / solicitudes con opinión válida",
       base: "—", meta: "Monitoreo", origenValor: "simulado", origenMeta: "supuesto", cumple: null,
     },
   ];
