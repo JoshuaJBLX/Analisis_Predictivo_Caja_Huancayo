@@ -50,7 +50,7 @@ Abre `http://localhost:3000`. Si no hay cartera generada, el portal cliente most
 6. Revisa `/cliente/cuotas`: paga una cuota desde el saldo. Comprueba que el saldo se actualiza y que el movimiento queda registrado.
 7. Muestra `/cliente/notificaciones` y `/cliente/perfil` (perfil UCI de 15 atributos; sin etiqueta latente).
 
-**Pregunta disparadora:** ¿por qué la probabilidad calibrada difiere de la bruta si el modelo no cambió? (Respuesta: corrección de prior de 30 % a 4,4 %, supuesto S-16.)
+**Pregunta disparadora:** ¿por qué la probabilidad calibrada difiere de la bruta si el modelo no cambió? (Respuesta: corrección de prior de 30 % a 15 %, supuesto S-16; desde la auditoría A1 el π' por defecto es 0,15 para que la mora simulada quede cerca de la real.)
 
 ---
 

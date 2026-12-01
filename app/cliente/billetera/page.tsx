@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight, Wallet } from "lucide-react";
 import { contextoCliente } from "@/components/servidor/contexto-cliente";
 import { FormularioRecarga } from "@/components/cliente/formulario-recarga";
+import { obtenerParametros } from "@/lib/config";
 import { Aviso, EtiquetaOrigen, Kpi, PildoraEstado, Tarjeta, Vacio } from "@/components/ui";
 import { dinero, fechaCorta } from "@/components/formato";
 
@@ -81,7 +82,7 @@ export default async function BilleteraPage() {
         </Tarjeta>
 
         <div className="space-y-4">
-          <FormularioRecarga saldoActual={billetera.saldo} />
+          <FormularioRecarga saldoActual={billetera.saldo} minimo={obtenerParametros().simulacion.recarga_min_soles} maximo={obtenerParametros().simulacion.recarga_max_soles} />
           <Tarjeta titulo="Estado de la billetera">
             <div className="flex items-center justify-between text-sm">
               <span className="text-texto-suave">Moneda</span><span className="font-medium">{billetera.moneda}</span>

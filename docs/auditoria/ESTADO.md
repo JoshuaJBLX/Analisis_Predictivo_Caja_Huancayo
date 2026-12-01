@@ -1,8 +1,8 @@
 # Estado de auditoría · RiesgoScore Huancayo
 
-- **Última actualización:** 2026-11-30 · Prompt **A6** (IA generativa)
-- **Ramas:** `auditoria` (A0) → `auditoria-a1` (A1) → `auditoria-a2` (A2) → `auditoria-a3` (A3) → `auditoria-a4` (A4) → `auditoria-a5` (A5) → `auditoria-a6` (A6)
-- **Informes:** [`00_inventario.md`](00_inventario.md) · [`01_calidad.md`](01_calidad.md) · [`02_funcional.md`](02_funcional.md) · [`03_ml.md`](03_ml.md) · [`04_generador.md`](04_generador.md) · [`05_seguridad.md`](05_seguridad.md) · [`06_llm.md`](06_llm.md)
+- **Última actualización:** 2026-11-30 · Prompt **A7** (honestidad de datos y fuentes)
+- **Ramas:** `auditoria` (A0) → `auditoria-a1` (A1) → `auditoria-a2` (A2) → `auditoria-a3` (A3) → `auditoria-a4` (A4) → `auditoria-a5` (A5) → `auditoria-a6` (A6) → `auditoria-a7` (A7)
+- **Informes:** [`00_inventario.md`](00_inventario.md) · [`01_calidad.md`](01_calidad.md) · [`02_funcional.md`](02_funcional.md) · [`03_ml.md`](03_ml.md) · [`04_generador.md`](04_generador.md) · [`05_seguridad.md`](05_seguridad.md) · [`06_llm.md`](06_llm.md) · [`07_datos_fuentes.md`](07_datos_fuentes.md)
 
 ## Avance por prompt
 
@@ -15,7 +15,7 @@
 | A4 | Generador y puesta al día | ✅ Hecho (renovaciones S-27 por decisión del dueño) |
 | A5 | Seguridad | ✅ Hecho (H-15 queda para el dueño del repositorio) |
 | A6 | IA generativa | ✅ Hecho sin claves (evaluación real y opiniones guardadas ⏳ cuando haya una clave) |
-| A7 | Honestidad de datos y fuentes | Pendiente |
+| A7 | Honestidad de datos y fuentes | ✅ Hecho (0 cifras reales sin fuente) |
 | A8 | Exportación Power BI | Pendiente |
 | A9 | UX, accesibilidad y rendimiento | Pendiente |
 | A10 | Pre-despliegue | Pendiente |
@@ -29,7 +29,8 @@
 | `npm install` | OK, 0 vulnerabilidades | 2026-11-29 |
 | `npm run lint` | 0 errores, 0 avisos | 2026-11-30 |
 | `npm run typecheck` | 0 errores | 2026-11-30 |
-| `npm test` | 21 archivos / 115 pruebas en verde (A6; las de integración, rutas, medición, generación y evaluación real de la IA se activan aparte) | 2026-11-30 |
+| `npm test` | 22 archivos / 124 pruebas en verde (A7; las de integración, rutas, medición, generación y evaluación real de la IA se activan aparte) | 2026-11-30 |
+| Honestidad de datos (`tests/datos-fuentes.test.ts`) | 83 valores con origen; cifras reales con fuente; S-01 a S-27 documentados; banner | 2026-11-30 |
 | Modelos y límites de IA en las páginas oficiales (OpenRouter, Gemini) | Los 2 modelos configurados ya no existían; límites `:free` 20/min y 50/día confirmados | 2026-11-30 |
 | IA con fallos simulados (`tests/ia-robustez.test.ts`) | 9/9: sin claves, 401, 429, tiempo agotado, no JSON, caché, cupo, modo demo | 2026-11-30 |
 | RLS en Supabase real con los 3 roles + anónimo (`RS_PRUEBA_SUPABASE=1`, `tests/rls.integracion.test.ts`) | 9/9 en verde | 2026-11-30 |
@@ -80,7 +81,7 @@ Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo.
 | H-24 | 🟡 | El "lock" de `estado_sistema` en la puesta al día nunca se guardaba en verdadero (se ponía y quitaba en la misma operación). | `lib/generador/ponerAlDia.ts` | ✅ **Corregido** por el bloqueo en la base (H-04) |
 | H-25 | 🔵 | Aviso de Supabase: `control_concurrencia` tiene RLS sin políticas. | Security Advisor | **Aceptado**: es intencional, solo la usa el servidor con la clave secreta |
 | H-26 | 🟡 | Escrituras de unos 1,8 s por la distancia a la base (São Paulo). | Log de `next dev` | Abierto (A9/A10: región `gru1` en Vercel) |
-| H-27 | 🔵 | Límites de recarga (S/ 50 a 5 000) fijos en el código, sin origen en `parametros.json`. | `app/api/cliente/recarga/route.ts:8` | Abierto (A7) |
+| H-27 | 🔵 | Límites de recarga (S/ 50 a 5 000) fijos en el código, sin origen en `parametros.json`. | `app/api/cliente/recarga/route.ts:8` | ✅ **Corregido** (A7): `simulacion.recarga_min_soles` / `recarga_max_soles` (S-12); mensaje en español |
 
 ### Hallazgos de A2 (recorrido funcional)
 
@@ -144,6 +145,15 @@ Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo.
 | H-64 | 🟠 | La segunda opinión solo probaba el primer proveedor: nunca usaba el respaldo Gemini. | `segundaOpinion` (`proveedores.slice(0, 1)`) | ✅ **Corregido** + prueba 401 → Gemini |
 | H-65 | 🟡 | No existía la evaluación LLM vs logística exigida en `MODELOS.md`. | `docs/MODELOS.md` §8 («otro agente completará») | 🔧 Método implementado y probado con proveedor simulado; **números ⏳** cuando haya clave (`RS_EVALUAR_LLM=1`) |
 | H-66 | 🟡 | Sin modo demo: al día siguiente, sin cupo o clave, no se veía ninguna opinión. | Caché solo del mismo día | ✅ **Corregido**: se muestra la última opinión válida guardada con su fecha; precálculo ⏳ (`RS_PRECALCULAR_OPINIONES=1`) |
+
+### Hallazgos de A7 (honestidad de datos y fuentes)
+
+| ID | Sev. | Hallazgo | Evidencia | Estado |
+|---|---|---|---|---|
+| H-67 | 🟡 | La página «Real vs simulado» decía «1 supuesto declarado» (hay 27), mostraba «—» en los umbrales SBS, tenía una errata y no listaba los supuestos. | Navegador, `app/fuentes/page.tsx` | ✅ **Corregido**: tabla de los 27 supuestos leída de SUPUESTOS.md; valores agrupados completos; «real · derivado» |
+| H-68 | 🟡 | La fuente de los 120 días de castigo (S-21) no estaba verificada. | `SUPUESTOS.md` S-21 («se verifica en A7») | ✅ **Verificado**: Glosario SBS SF-0002, «Pérdida: atraso mayor a 120 días calendario» (pequeña, micro y consumo); FUENTES.md fila 35 |
+| H-69 | 🔵 | Un valor sin origen (`calibration.formula_origen`) y la serie de 11 CMAC sin fuente pública nombrada. | `tests/datos-fuentes.test.ts` | ✅ **Corregido** |
+| H-70 | 🔵 | La guía del docente decía π' = 4,4 % (desde A1 es 15 %). | `docs/GUIA_DOCENTE.md` | ✅ **Corregido** |
 
 ## Decisiones del dueño (2026-11-29)
 

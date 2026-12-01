@@ -4,6 +4,9 @@ import { Aviso, EtiquetaOrigen, Kpi, Seccion, Tarjeta } from "@/components/ui";
 import { dinero, numero, porcentaje } from "@/components/formato";
 import { obtenerParametros } from "@/lib/config";
 import { artefactoMetricas } from "@/lib/ml/artifacts";
+import { leerSupuestos } from "@/lib/supuestos";
+import fs from "node:fs";
+import path from "node:path";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +26,24 @@ function textoValor(valor: unknown): string {
   return "—";
 }
 
+/** Auditoría A7: algunas entradas agrupan varios valores (por ejemplo, los umbrales SBS por tipo
+ *  de crédito) y no tienen un "valor" propio; antes se mostraban como «—». */
+function valorDeEntrada(dato: Entrada | undefined): string {
+  if (!dato) return "—";
+  if ("valor" in dato) return textoValor(dato.valor);
+  const partes = Object.entries(dato)
+    .filter(([, v]) => v && typeof v === "object" && "valor" in (v as object))
+    .map(([k, v]) => `${etiquetaClave(k)}: ${textoValor((v as Entrada).valor)}`);
+  return partes.length ? partes.join(" · ") : "—";
+}
+
+/** Cuenta los valores con origen "supuesto" en todo parametros.json. */
+function contarSupuestos(nodo: unknown): number {
+  if (!nodo || typeof nodo !== "object") return 0;
+  const propio = (nodo as Entrada).origen === "supuesto" && "valor" in (nodo as object) ? 1 : 0;
+  return propio + Object.values(nodo).reduce((s: number, v) => s + contarSupuestos(v), 0);
+}
+
 function etiquetaClave(clave: string): string {
   return clave
     .replaceAll("_", " ")
@@ -40,7 +61,8 @@ export default function FuentesPage() {
   const contexto = parametros.contexto_real as Record<string, Entrada>;
   const entradas = Object.entries(contexto);
   const reales = entradas.filter(([, dato]) => dato?.origen === "real");
-  const supuestos = entradas.filter(([, dato]) => dato?.origen !== "real");
+  const supuestosDoc = leerSupuestos();
+  const valoresSupuestos = contarSupuestos(JSON.parse(fs.readFileSync(path.join(process.cwd(), "config", "parametros.json"), "utf8")));
 
   return (
     <Seccion
@@ -51,7 +73,7 @@ export default function FuentesPage() {
       <div className="space-y-5">
         <div className="grid gap-4 sm:grid-cols-3">
           <Kpi etiqueta="Indicadores reales" valor={String(reales.length)} nota="Con fuente pública verificada" icono={<BadgeCheck size={17} />} tono="verde" />
-          <Kpi etiqueta="Declarados supuestos" valor={String(supuestos.length)} nota="Decisión documentada del grupo" icono={<Database size={17} />} tono="ambar" />
+          <Kpi etiqueta="Supuestos documentados" valor={String(supuestosDoc.length)} nota={`S-01 a S-${String(supuestosDoc.length).padStart(2, "0")} · ${valoresSupuestos} valores con origen «supuesto» en la configuración`} icono={<Database size={17} />} tono="ambar" />
           <Kpi etiqueta="Métricas UCI" valor={numero(oficiales.auc_cv_media as number, 3)} nota="AUC CV · no se recalcula" icono={<BadgeCheck size={17} />} />
         </div>
 
@@ -82,8 +104,8 @@ export default function FuentesPage() {
                   return (
                     <tr key={clave} className="border-b border-borde/60 last:border-0">
                       <td className="px-3 py-2 pr-4 font-medium">{etiquetaClave(clave)}</td>
-                      <td className="max-w-xs overflow-hidden truncate px-3 py-2 pr-4 text-texto-suave" title={textoValor(dato?.valor)}>{textoValor(dato?.valor)}</td>
-                      <td className="px-3 py-2 pr-4"><EtiquetaOrigen origen={origen} /></td>
+                      <td className="max-w-xs overflow-hidden truncate px-3 py-2 pr-4 text-texto-suave" title={valorDeEntrada(dato)}>{valorDeEntrada(dato)}</td>
+                      <td className="px-3 py-2 pr-4"><EtiquetaOrigen origen={origen} texto={dato?.tipo === "derivado" ? "real · derivado" : undefined} /></td>
                       <td className="max-w-xl px-3 py-2 whitespace-normal text-xs text-texto-suave">
                         {url ? <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-start gap-1 text-celeste hover:underline"><ExternalLink size={12} className="mt-0.5 shrink-0" /> {detalle}</a> : detalle}
                       </td>
@@ -115,7 +137,7 @@ export default function FuentesPage() {
                 <dd className="font-medium">{dinero(Number(parametros.simulacion.ticket_promedio_real ?? 0), 0)}</dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="text-texto-suave">Meta propuesta de mora</dt>
+                <dt className="text-texto-suave">Meta de mora · propuesta del grupo (S-20)</dt>
                 <dd className="font-medium">{String(parametros.meta_mora_texto ?? "≤ 4,0 %")}</dd>
               </div>
             </dl>
@@ -130,11 +152,39 @@ export default function FuentesPage() {
               <div className="flex justify-between"><dt className="text-texto-suave">Mora jun-2026 (real)</dt><dd className="font-semibold">{porcentaje(Number(contexto.mora_jun2026_pct?.valor ?? 0), 2, true)}</dd></div>
             </dl>
             <p className="mt-4 text-xs text-texto-suave">
-              El calibrate usa π objetivo {porcentaje(parametros.calibration.pi_objetivo)} como{" "}
+              La calibración usa π objetivo {porcentaje(parametros.calibration.pi_objetivo)} como{" "}
               <EtiquetaOrigen origen="supuesto" />, elegido para que la mora simulada quede cerca de la real de jun-2026 (S-16). No cambia las métricas oficiales.
             </p>
           </Tarjeta>
         </div>
+
+        {/* Auditoría A7: la lista completa de supuestos, leída de docs/SUPUESTOS.md. */}
+        <Tarjeta titulo={`Supuestos del prototipo (${supuestosDoc.length})`} descripcion="Todo valor que no tiene fuente pública es un supuesto: aquí está cada uno con su valor. La justificación y cómo desactivarlo están en SUPUESTOS.md." icono={<Database size={18} />}>
+          <EtiquetaOrigen origen="supuesto" />
+          <div className="mt-3 max-h-[28rem] overflow-auto rounded-xl border border-borde">
+            <table className="tabla-datos w-full text-left text-sm">
+              <thead className="sticky top-0 bg-superficie">
+                <tr className="border-b border-borde">
+                  <th className="px-3 py-2">ID</th>
+                  <th className="px-3 py-2">Supuesto</th>
+                  <th className="px-3 py-2">Valor usado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {supuestosDoc.map((s) => (
+                  <tr key={s.id} className="border-b border-borde/60 align-top last:border-0">
+                    <td className="px-3 py-2 font-semibold text-dorado">{s.id}</td>
+                    <td className="px-3 py-2">{s.tema}</td>
+                    <td className="px-3 py-2 text-xs text-texto-suave">{s.valor.length > 220 ? `${s.valor.slice(0, 220)}…` : s.valor}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-3 text-xs text-texto-suave">
+            Detalle completo en <Link href="/docs/SUPUESTOS.md" className="text-celeste hover:underline">SUPUESTOS.md</Link>.
+          </p>
+        </Tarjeta>
 
         <Aviso tipo="alerta">
           Este prototipo no es un canal oficial de Caja Huancayo. Ninguna operación, saldo o notificación representa dinero real.
