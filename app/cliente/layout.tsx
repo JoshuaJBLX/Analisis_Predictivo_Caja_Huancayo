@@ -4,7 +4,9 @@ import { after } from "next/server";
 import { Bell, CreditCard, FileText, LayoutDashboard, UserRound, Wallet } from "lucide-react";
 import { EtiquetaOrigen, Aviso } from "@/components/ui";
 import { obtenerSesion } from "@/lib/auth";
-import { programarPuestaAlDia } from "@/lib/generador/ponerAlDia";
+import { estadoPuestaAlDia, programarPuestaAlDia } from "@/lib/generador/ponerAlDia";
+import { leerBase } from "@/lib/db/store";
+import { AvisoPuestaAlDia } from "@/components/aviso-puesta-al-dia";
 
 export const dynamic = "force-dynamic";
 
@@ -22,12 +24,14 @@ export default async function ClienteLayout({ children }: Readonly<{ children: R
   if (!sesion || sesion.rol !== "cliente") redirect("/login");
   // Puesta al día automática al entrar, sin bloquear la página (H-06).
   after(() => programarPuestaAlDia());
+  // A9 (H-82): ¿esta página se arma con datos de un día anterior? El aviso lo dice y se actualiza solo.
+  const puesta = estadoPuestaAlDia(await leerBase());
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-texto">Hola, {sesion.nombre}</h1>
+          <p className="text-xl font-semibold text-texto">Hola, {sesion.nombre}</p>
           <p className="mt-1 text-sm text-texto-suave">Portal del cliente · datos simulados</p>
         </div>
         <EtiquetaOrigen origen="simulado" />
@@ -44,6 +48,8 @@ export default async function ClienteLayout({ children }: Readonly<{ children: R
           </Link>
         ))}
       </nav>
+
+      <AvisoPuestaAlDia alDiaInicial={puesta.alDia} ultimaFecha={puesta.ultimaFecha} />
 
       <Aviso>
         Tu billetera, tus solicitudes y tus cuotas son ejemplos generados para la demostración. Los pagos no mueven dinero real.

@@ -41,6 +41,7 @@ export default async function PortalClientePage() {
 
   return (
     <div className="space-y-5">
+      <h1 className="sr-only">Inicio del portal del cliente</h1>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi etiqueta="Saldo de billetera" valor={dinero(billetera.saldo)} nota="Monedero simulado en PEN" icono={<Wallet size={17} />} tono="verde" />
         <Kpi etiqueta="Cuotas por pagar" valor={String(cuotas.filter((c) => c.estado === "pendiente").length)} nota="Pendientes de vencimiento" icono={<FileText size={17} />} />
@@ -63,7 +64,7 @@ export default async function PortalClientePage() {
                   <tbody>
                     {cuotas.slice(0, 6).map((c) => (
                       <tr key={c.id} className="border-b border-borde/60 last:border-0">
-                        <td className={`py-2 pr-4 ${c.fecha_vencimiento < hoy && c.estado === "vencida" ? "font-semibold text-coral" : ""}`}>
+                        <td className={`py-2 pr-4 ${c.fecha_vencimiento < hoy && c.estado === "vencida" ? "font-semibold text-coral-claro" : ""}`}>
                           {fechaCorta(c.fecha_vencimiento)}
                         </td>
                         <td className="py-2 pr-4">#{c.numero}</td>

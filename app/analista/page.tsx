@@ -61,7 +61,7 @@ export default async function AnalistaPage() {
                 {kpis.map((k) => (
                   <tr key={k.nombre} className="border-b border-borde/50 align-top">
                     <td className="py-2 pr-3 font-medium text-texto">{k.nombre}</td>
-                    <td className={`py-2 pr-3 font-semibold ${k.cumple === true ? "text-verde" : k.cumple === false ? "text-coral" : "text-texto"}`}>
+                    <td className={`py-2 pr-3 font-semibold ${k.cumple === true ? "text-verde" : k.cumple === false ? "text-coral-claro" : "text-texto"}`}>
                       {formato(k)}{k.cumple === true ? " ✓" : k.cumple === false ? " ✗" : ""}
                     </td>
                     <td className="py-2 pr-3 text-texto-suave">{k.formula}</td>
@@ -91,7 +91,7 @@ export default async function AnalistaPage() {
           <Tarjeta titulo="Saldos simulados" descripcion={`Corte ${fechaCorta(ultimo?.fecha)}`}>
             <dl className="space-y-3 text-sm">
               <div className="flex justify-between border-b border-borde/60 pb-2"><dt className="text-texto-suave">Vigente</dt><dd className="font-semibold text-verde">{dinero(ultimo?.saldo_vigente ?? 0)}</dd></div>
-              <div className="flex justify-between border-b border-borde/60 pb-2"><dt className="text-texto-suave">Atrasado</dt><dd className="font-semibold text-coral">{dinero(ultimo?.saldo_atrasado ?? 0)}</dd></div>
+              <div className="flex justify-between border-b border-borde/60 pb-2"><dt className="text-texto-suave">Atrasado</dt><dd className="font-semibold text-coral-claro">{dinero(ultimo?.saldo_atrasado ?? 0)}</dd></div>
               <div className="flex justify-between"><dt className="text-texto-suave">Pagos tras recordatorio</dt><dd className="font-semibold">{numero(ultimo?.pagos_tras_recordatorio ?? 0)}</dd></div>
             </dl>
             <p className="mt-4"><EtiquetaOrigen origen="simulado" /></p>

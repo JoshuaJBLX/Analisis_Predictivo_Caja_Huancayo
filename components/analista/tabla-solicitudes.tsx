@@ -1,12 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Eye, Search, Sparkles, XCircle } from "lucide-react";
+import { Actualizando, BusquedaUrl, Paginacion, useFiltrosUrl } from "@/components/filtros-url";
+import type { FilaSolicitud } from "@/lib/vistas/solicitudes";
 import { CLASE_BOTON_SECUNDARIO, CLASE_INPUT, Mensaje, PildoraEstado } from "@/components/ui";
 import { dinero, fechaCorta, leerRespuesta, mensajeError, numero, porcentaje } from "@/components/formato";
 
-interface Factor { etiqueta: string; contribucion: number; direccion: "sube" | "baja" }
+type Factor = FilaSolicitud["factores"][number];
 interface Opinion {
   id: string;
   proveedor: string;
@@ -19,47 +21,50 @@ interface Opinion {
   coincide_con_ml: boolean | null;
 }
 
-interface Fila {
-  id: string;
-  clienteId: string;
-  clienteCodigo: string;
-  clienteNombre: string;
-  clienteEdad: number;
-  clienteRegion: string;
-  productoNombre: string;
-  monto: number;
-  cuotaEstimada: number;
-  plazoMeses: number;
-  frecuencia: string;
-  banda: "Bajo" | "Medio" | "Alto";
-  segmento: string;
-  probBruta: number;
-  probCalibrada: number;
-  factores: Factor[];
-  estado: string;
-  motivo?: string;
-  createdAt: string;
-}
+type Fila = FilaSolicitud;
 
 interface ResultadoDecision { ok: boolean; estado: string }
 interface ResultadoOpinion { opiniones: Opinion[]; disponible: boolean; mensaje: string }
 
-export function TablaSolicitudes({ filas }: { filas: Fila[] }) {
+const ETIQUETAS_ESTADO: [string, string][] = [
+  ["pendiente", "Pendientes"],
+  ["observada", "Observadas"],
+  ["aprobada", "Aprobadas"],
+  ["rechazada", "Rechazadas"],
+];
+
+/** Auditoría A9 (H-77): recibe solo la página visible (20 solicitudes); búsqueda, estado y
+ *  página van en la URL y los resuelve el servidor. */
+export function TablaSolicitudes({
+  filas,
+  total,
+  pagina,
+  paginas,
+  filtradas,
+  porEstado,
+  filtros,
+}: {
+  filas: Fila[];
+  total: number;
+  pagina: number;
+  paginas: number;
+  filtradas: number;
+  porEstado: Record<string, number>;
+  filtros: { q: string; estado: string };
+}) {
   const router = useRouter();
-  const [busqueda, setBusqueda] = useState("");
-  const [estado, setEstado] = useState("todas");
+  const { fijar, pendiente } = useFiltrosUrl();
   const [motivos, setMotivos] = useState<Record<string, string>>({});
   const [procesando, setProcesando] = useState<string | null>(null);
+  const [accion, setAccion] = useState("");
   const [opiniones, setOpiniones] = useState<Record<string, ResultadoOpinion>>({});
   const [error, setError] = useState<string | null>(null);
 
-  const visibles = useMemo(() => filas.filter((f) => {
-    const coincide = `${f.clienteCodigo} ${f.clienteNombre} ${f.clienteRegion}`.toLowerCase().includes(busqueda.toLowerCase());
-    return coincide && (estado === "todas" || f.estado === estado);
-  }), [filas, busqueda, estado]);
+  const visibles = filas;
 
   async function decidir(fila: Fila, decision: "aprobada" | "observada" | "rechazada") {
     setProcesando(fila.id);
+    setAccion(`Registrando la decisión (${decision})…`);
     setError(null);
     try {
       const respuesta = await fetch("/api/analista/decision", {
@@ -78,6 +83,7 @@ export function TablaSolicitudes({ filas }: { filas: Fila[] }) {
 
   async function pedirOpinion(fila: Fila) {
     setProcesando(fila.id);
+    setAccion("Consultando la segunda opinión de IA…");
     setError(null);
     try {
       const respuesta = await fetch("/api/ia/opinion", {
@@ -99,24 +105,30 @@ export function TablaSolicitudes({ filas }: { filas: Fila[] }) {
       <div className="flex flex-wrap gap-3 rounded-xl border border-borde bg-fondo/50 p-3">
         <div className="relative min-w-64 flex-1">
           <Search size={15} className="absolute left-3 top-3 text-texto-suave" aria-hidden />
-          <input className={`${CLASE_INPUT} pl-9`} placeholder="Buscar por código, nombre o región…" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+          <BusquedaUrl
+            className={`${CLASE_INPUT} pl-9`}
+            etiqueta="Buscar solicitudes por código, nombre o región"
+            placeholder="Buscar por código, nombre o región…"
+            valor={filtros.q}
+            alCambiar={(q) => fijar({ q })}
+          />
         </div>
-        <select className={CLASE_INPUT + " max-w-52"} value={estado} onChange={(e) => setEstado(e.target.value)} aria-label="Filtrar por estado">
-          <option value="todas">Todos los estados</option>
-          <option value="pendiente">Pendientes</option>
-          <option value="observada">Observadas</option>
-          <option value="aprobada">Aprobadas</option>
-          <option value="rechazada">Rechazadas</option>
+        <select className={CLASE_INPUT + " max-w-56"} value={filtros.estado} onChange={(e) => fijar({ estado: e.target.value })} aria-label="Filtrar por estado">
+          <option value="todas">Todos los estados ({numero(total)})</option>
+          {ETIQUETAS_ESTADO.map(([valor, texto]) => (
+            <option key={valor} value={valor}>{texto} ({numero(porEstado[valor] ?? 0)})</option>
+          ))}
         </select>
-        <p className="self-center text-sm text-texto-suave">{visibles.length} de {filas.length} solicitudes</p>
+        <p className="self-center text-sm text-texto-suave">{numero(filtradas)} de {numero(total)} solicitudes</p>
       </div>
+      <Actualizando activo={pendiente} />
 
       <Mensaje texto={error} />
 
       {visibles.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-borde p-8 text-center text-sm text-texto-suave">No hay solicitudes que coincidan con el filtro.</p>
+        <p className="rounded-xl border border-dashed border-borde p-8 text-center text-sm text-texto-suave">No hay solicitudes que coincidan con el filtro. Cambia la búsqueda o elige «Todos los estados».</p>
       ) : (
-        <div className="space-y-4">
+        <div className={`space-y-4 transition-opacity ${pendiente ? "opacity-60" : ""}`} aria-busy={pendiente}>
           {visibles.map((fila) => {
             const suben = fila.factores.filter((f) => f.direccion === "sube").slice(0, 3);
             const bajan = fila.factores.filter((f) => f.direccion === "baja").slice(0, 3);
@@ -148,7 +160,7 @@ export function TablaSolicitudes({ filas }: { filas: Fila[] }) {
 
                 <div className="mt-4 grid gap-4 md:grid-cols-2">
                   <div className="rounded-xl border border-coral/30 bg-coral/5 p-3">
-                    <p className="text-sm font-semibold text-coral">Factores que suben</p>
+                    <p className="text-sm font-semibold text-coral-claro">Factores que suben</p>
                     {suben.length ? suben.map((f) => <FactorFila key={f.etiqueta} factor={f} sube />) : <p className="mt-1 text-xs text-texto-suave">Sin factores relevantes.</p>}
                   </div>
                   <div className="rounded-xl border border-verde/30 bg-verde/5 p-3">
@@ -168,12 +180,13 @@ export function TablaSolicitudes({ filas }: { filas: Fila[] }) {
                   <button type="button" onClick={() => decidir(fila, "observada")} disabled={decidida || procesando === fila.id} className={CLASE_BOTON_SECUNDARIO + " border-dorado/40 text-dorado"}>
                     <Eye size={14} /> Observar
                   </button>
-                  <button type="button" onClick={() => decidir(fila, "rechazada")} disabled={decidida || procesando === fila.id} className={CLASE_BOTON_SECUNDARIO + " border-coral/40 text-coral"}>
+                  <button type="button" onClick={() => decidir(fila, "rechazada")} disabled={decidida || procesando === fila.id} className={CLASE_BOTON_SECUNDARIO + " border-coral/40 text-coral-claro"}>
                     <XCircle size={14} /> Rechazar
                   </button>
                   <button type="button" onClick={() => pedirOpinion(fila)} disabled={procesando === fila.id} className={CLASE_BOTON_SECUNDARIO + " border-celeste/40 text-celeste"}>
                     <Sparkles size={14} /> Segunda opinión IA
                   </button>
+                  {procesando === fila.id && <span role="status" className="self-center text-sm text-celeste">{accion}</span>}
                 </div>
 
                 {opinion && (
@@ -200,6 +213,15 @@ export function TablaSolicitudes({ filas }: { filas: Fila[] }) {
           })}
         </div>
       )}
+
+      <Paginacion
+        pagina={pagina}
+        paginas={paginas}
+        filtradas={filtradas}
+        unidad="solicitudes"
+        deshabilitado={pendiente}
+        alCambiar={(p) => fijar({ pagina: p })}
+      />
     </div>
   );
 }
@@ -217,7 +239,7 @@ function FactorFila({ factor, sube = false }: { factor: Factor; sube?: boolean }
   return (
     <div className="mt-2 flex justify-between gap-2 text-xs">
       <span className="text-texto">{factor.etiqueta}</span>
-      <span className={sube ? "font-semibold text-coral" : "font-semibold text-verde"}>
+      <span className={sube ? "font-semibold text-coral-claro" : "font-semibold text-verde"}>
         {sube ? "+" : "−"} {numero(Math.abs(factor.contribucion), 3)}
       </span>
     </div>

@@ -55,6 +55,7 @@ function baseVacia(): Database {
 let cache: Database | null = null;
 let versionCache: number | null = null;
 let versionVerificadaEn = 0;
+let lecturaEnCurso: { version: number; promesa: Promise<Database> } | null = null;
 let cola: Promise<unknown> = Promise.resolve();
 
 // ---------------------------------------------------------------------------
@@ -232,7 +233,19 @@ export async function leerBase(): Promise<Database> {
   const version = await versionRemota();
   versionVerificadaEn = Date.now();
   if (!cache || version !== versionCache) {
-    cache = await leerSupabase();
+    // Auditoría A9 (H-86): el diseño, la página y la puesta al día piden la base a la vez;
+    // con una instancia recién encendida eso eran varias descargas completas en paralelo.
+    // Ahora las lecturas simultáneas de la misma versión comparten una sola descarga.
+    if (!lecturaEnCurso || lecturaEnCurso.version !== version) {
+      const promesa = leerSupabase();
+      const lectura = { version, promesa };
+      lecturaEnCurso = lectura;
+      promesa.then(
+        () => { if (lecturaEnCurso === lectura) lecturaEnCurso = null; },
+        () => { if (lecturaEnCurso === lectura) lecturaEnCurso = null; },
+      );
+    }
+    cache = await lecturaEnCurso.promesa;
     versionCache = version;
   }
   return cache;

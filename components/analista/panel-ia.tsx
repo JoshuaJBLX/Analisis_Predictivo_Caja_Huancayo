@@ -90,7 +90,7 @@ export function PanelIA() {
           ))}
         </div>
         <form onSubmit={preguntar} className="mt-4 flex flex-wrap gap-2">
-          <input className={CLASE_INPUT + " flex-1"} value={mensaje} onChange={(e) => setMensaje(e.target.value)} placeholder="Escribe tu pregunta…" />
+          <input className={CLASE_INPUT + " flex-1"} value={mensaje} onChange={(e) => setMensaje(e.target.value)} placeholder="Escribe tu pregunta…" aria-label="Pregunta para el asistente de IA" maxLength={300} />
           <button type="submit" disabled={cargandoChat} className={CLASE_BOTON}>
             <Send size={15} aria-hidden /> {cargandoChat ? "Consultando…" : "Preguntar"}
           </button>

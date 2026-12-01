@@ -207,7 +207,7 @@ export function FormularioSolicitud({ productos }: { productos: ProductoVista[] 
             </dl>
 
             <div className="mt-4 space-y-3">
-              <p className="flex items-center gap-1 text-sm font-semibold text-coral"><ArrowUpRight size={15} /> Factores que suben el riesgo</p>
+              <p className="flex items-center gap-1 text-sm font-semibold text-coral-claro"><ArrowUpRight size={15} /> Factores que suben el riesgo</p>
               {suben.length ? suben.map((f) => <FilaFactor key={f.etiqueta} factor={f} />) : <p className="text-xs text-texto-suave">Sin factores principales.</p>}
               <p className="flex items-center gap-1 text-sm font-semibold text-verde"><ArrowDownRight size={15} /> Factores que bajan el riesgo</p>
               {bajan.length ? bajan.map((f) => <FilaFactor key={f.etiqueta} factor={f} />) : <p className="text-xs text-texto-suave">Sin factores principales.</p>}
@@ -232,7 +232,7 @@ function FilaFactor({ factor }: { factor: Factor }) {
   return (
     <div className="flex items-start justify-between gap-3 rounded-lg bg-fondo/50 px-3 py-2 text-xs">
       <span className="text-texto">{factor.etiqueta}</span>
-      <span className={`shrink-0 font-semibold ${sube ? "text-coral" : "text-verde"}`}>
+      <span className={`shrink-0 font-semibold ${sube ? "text-coral-claro" : "text-verde"}`}>
         {sube ? "+" : "−"} {numero(Math.abs(factor.contribucion), 3)}
       </span>
     </div>

@@ -78,7 +78,7 @@ export function PruebaIA({ proveedores, modoDoble, cupo }: { proveedores: string
                     <span key={m} className="block break-all">{i > 0 ? `respaldo: ${m}` : m}</span>
                   ))}
                 </td>
-                <td className={`px-3 py-2 font-semibold ${p.usadas >= p.limite ? "text-riesgo" : "text-texto"}`}>
+                <td className={`px-3 py-2 font-semibold ${p.usadas >= p.limite ? "text-coral-claro" : "text-texto"}`}>
                   {p.usadas} / {p.limite}{p.usadas >= p.limite ? " · agotado" : ""}
                 </td>
               </tr>

@@ -18,6 +18,7 @@ export default async function LoginPage() {
 
   return (
     <div className="mx-auto max-w-xl">
+      <h1 className="sr-only">Ingresar a RiesgoScore Huancayo</h1>
       <Tarjeta titulo="Ingresar al prototipo" descripcion="Selecciona un rol demo o crea tu propia cuenta de cliente." icono={<LogIn size={19} />}>
         <FormularioAcceso correosDemo={["cliente@demo.local", "analista@demo.local", "admin@demo.local"]} />
       </Tarjeta>

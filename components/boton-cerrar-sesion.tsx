@@ -32,7 +32,7 @@ export function BotonCerrarSesion() {
         <LogOut size={14} aria-hidden />
         {cargando ? "Saliendo…" : "Cerrar sesión"}
       </button>
-      {error && <span className="text-xs text-coral">{error}</span>}
+      {error && <span className="text-xs text-coral-claro">{error}</span>}
     </div>
   );
 }

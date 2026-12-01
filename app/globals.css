@@ -8,6 +8,9 @@
   --rs-dorado: #F2C14E;
   --rs-verde: #3DDC97;
   --rs-riesgo: #C8102E;
+  /* Auditoría A9 (H-79): el coral del plan sobre fondos teñidos daba 3,9–4,3:1. Para TEXTO se usa
+     este tono más claro del mismo color (≥ 5:1, WCAG AA); los rellenos siguen con --rs-coral. */
+  --rs-coral-claro: #FF7A88;
 
   --rs-superficie: color-mix(in srgb, var(--rs-fondo) 86%, var(--rs-celeste) 14%);
   --rs-borde: color-mix(in srgb, var(--rs-fondo) 70%, var(--rs-celeste) 30%);
@@ -24,6 +27,7 @@
   --color-dorado: var(--rs-dorado);
   --color-verde: var(--rs-verde);
   --color-riesgo: var(--rs-riesgo);
+  --color-coral-claro: var(--rs-coral-claro);
   --color-superficie: var(--rs-superficie);
   --color-borde: var(--rs-borde);
   --color-texto: var(--rs-texto);
@@ -45,7 +49,7 @@ body {
 .tabla-datos th {
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  font-size: 0.72rem;
+  font-size: 0.75rem; /* A9 (H-80): mínimo 12 px */
   color: var(--rs-texto-suave);
 }
 

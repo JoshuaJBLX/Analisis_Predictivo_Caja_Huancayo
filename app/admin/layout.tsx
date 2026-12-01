@@ -4,7 +4,9 @@ import { after } from "next/server";
 import { DatabaseZap, Download, Layers3, LayoutDashboard, Sparkles } from "lucide-react";
 import { Aviso, EtiquetaOrigen } from "@/components/ui";
 import { obtenerSesion } from "@/lib/auth";
-import { programarPuestaAlDia } from "@/lib/generador/ponerAlDia";
+import { estadoPuestaAlDia, programarPuestaAlDia } from "@/lib/generador/ponerAlDia";
+import { leerBase } from "@/lib/db/store";
+import { AvisoPuestaAlDia } from "@/components/aviso-puesta-al-dia";
 
 export const dynamic = "force-dynamic";
 
@@ -20,12 +22,14 @@ export default async function AdminLayout({ children }: Readonly<{ children: Rea
   if (!sesion || sesion.rol !== "admin") redirect("/login");
   // Puesta al día automática al entrar, sin bloquear la página (H-06).
   after(() => programarPuestaAlDia());
+  // A9 (H-82): ¿esta página se arma con datos de un día anterior? El aviso lo dice y se actualiza solo.
+  const puesta = estadoPuestaAlDia(await leerBase());
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-texto">Consola de administración</h1>
+          <p className="text-2xl font-semibold text-texto">Consola de administración</p>
           <p className="mt-1 text-sm text-texto-suave">{sesion.nombre} · operaciones sobre datos simulados</p>
         </div>
         <EtiquetaOrigen origen="simulado" />
@@ -38,6 +42,8 @@ export default async function AdminLayout({ children }: Readonly<{ children: Rea
           </Link>
         ))}
       </nav>
+
+      <AvisoPuestaAlDia alDiaInicial={puesta.alDia} ultimaFecha={puesta.ultimaFecha} />
 
       <Aviso tipo="info">
         <Sparkles size={14} className="inline" /> Las claves de los proveedores de IA se usan solo en el servidor y
