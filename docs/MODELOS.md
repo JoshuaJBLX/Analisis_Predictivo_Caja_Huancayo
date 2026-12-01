@@ -420,7 +420,56 @@ La fila contiene el perfil completo, así que la prueba golden de TypeScript (`t
 
 ## 8. IA generativa
 
-Los modelos de IA generativa se configuran por entorno (identificadores de modelo en variables de entorno); **otro agente completará los proveedores** y su documentación específica. Esta capa es independiente del modelo oficial: si no hay proveedor disponible, el sistema debe seguir funcionando con el ML y mostrar «IA generativa no disponible».
+La IA generativa es una **segunda opinión opcional**. Nunca cambia la decisión ni el estado de una solicitud: eso lo hacen el modelo oficial (ML) y el analista. Si no hay proveedor, el sistema sigue funcionando con el ML y muestra «IA generativa no disponible».
+
+### 8.1 Proveedores y modelos (verificados el 2026-11-30, auditoría A6)
+
+| Proveedor | Papel | Modelo por defecto (`.env`) | Límite gratuito | Fuente |
+|---|---|---|---|---|
+| OpenRouter | Principal | `google/gemma-4-31b-it:free` y, de respaldo dentro de OpenRouter, `google/gemma-4-26b-a4b-it:free` (parámetro `models`) | Modelos `:free`: **20 pedidos/minuto y 50 pedidos/día** sin créditos comprados (1 000/día con ≥ 10 créditos) | openrouter.ai/docs/api-reference/limits y openrouter.ai/api/v1/models |
+| Google Gemini | Respaldo | `gemini-3.5-flash-lite` (gratuito, sin fecha de apagado) | Depende del modelo y del proyecto; **solo se ve en AI Studio** (la página oficial ya no publica la tabla). La app usa un tope interno de 100/día | ai.google.dev/gemini-api/docs/rate-limits, /pricing y /deprecations |
+
+Los modelos anteriores ya no funcionaban:
+- `deepseek/deepseek-r1-0528:free` salió del catálogo de OpenRouter, que hoy tiene 10 modelos `:free`.
+- `gemini-2.0-flash` se apagó el 1-jun-2026.
+
+En el plan gratuito de Gemini, Google puede usar el contenido para mejorar sus productos. Es aceptable porque los datos son simulados (plan 5.6). Los catálogos gratuitos cambian seguido: los modelos se cambian en `OPENROUTER_MODEL` (varios separados por coma) y `GEMINI_MODEL`, sin tocar el código.
+
+### 8.2 Robustez (probada en `tests/ia-robustez.test.ts`)
+
+- **Respaldo:** OpenRouter → Gemini en la opinión, el resumen y el chat. Hasta A6, la opinión solo probaba el primer proveedor.
+- **Tiempo y reintentos:** cada pedido espera como máximo 12 s y se reintenta una vez si el error es 429, 5xx o de red. Un 401 o 404 no se reintenta.
+- **JSON:** se pide JSON directo (`response_format` y `responseMimeType`) y se valida con un esquema. Si la respuesta es inválida, se descarta y no se guarda.
+- **Caché:** la misma opinión no se vuelve a pedir el mismo día.
+- **Cupo:** cada pedido real queda en la bitácora. El admin ve el cupo usado hoy por proveedor, y un proveedor agotado se salta para no recibir errores 429.
+- **Modo demo:** si hoy no hay clave o cupo, o el proveedor falla, se muestra la **última opinión válida guardada**, con su fecha. Nunca se inventa una.
+- **Topes diarios (A5):** 40 consultas por usuario y 150 para toda la demo.
+
+### 8.3 Evaluación del LLM frente a la regresión logística
+
+- **Método** (`lib/llm/evaluacion.ts`, probado con un proveedor simulado en `tests/ia-evaluacion.test.ts`):
+  - Se toma una muestra **estratificada** de los 300 créditos de **prueba** del C2: por defecto 60, con 18 malos, como en la prueba (30 %).
+  - Se piden en **lotes de 10** casos por pedido: 6 pedidos en total.
+  - El LLM y la logística (umbral 0,15) se comparan en **los mismos casos** con AUC, exactitud, recall, precisión, costo (5·FN + FP) y % de acuerdo.
+- **Calidad:** 10 casos (3 Bajo, 4 Medio, 3 Alto). Se revisa que vengan veredicto, probabilidad, confianza, 3 factores y explicación en español, y que «coincide con el ML» esté bien calculado.
+- **Resultados: pendientes.** Este equipo no tiene claves de IA (decisión del dueño, 2026-11-30). Cuando haya una clave en `.env.local`:
+
+  ```powershell
+  $env:RS_EVALUAR_LLM = "1"; npx vitest run tests/auditoria/evaluar_llm.test.ts
+  ```
+
+  El resultado queda en `ml/evaluacion/llm_vs_logistica.json` y debe copiarse a esta sección con su interpretación.
+- **Cómo leerlo:** la logística se entrenó con esos datos y el LLM no. Si el LLM queda por debajo, eso respalda usarlo solo como segunda opinión. Si coincide mucho, aporta poco más que el ML.
+
+### 8.4 Opiniones guardadas para la sustentación
+
+Con una clave configurada, este comando guarda opiniones de las solicitudes del cliente demo, de las pendientes y de cada banda en la base:
+
+```powershell
+$env:RS_PRECALCULAR_OPINIONES = "1"; npx vitest run tests/auditoria/precalcular_opiniones.test.ts
+```
+
+Después, el modo demo las muestra aunque en la sustentación no haya cupo.
 
 ---
 

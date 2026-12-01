@@ -101,6 +101,7 @@ El repositorio `JoshuaJBLX/Analisis_Predictivo_Caja_Huancayo` ya existe y es pú
 | `SUPABASE_SERVICE_ROLE_KEY` | **Obligatoria si** se configura la URL; **nunca marcar como public**. El servidor no degrada a `anon` | Production / Preview |
 | `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | Opcional; sin clave, la IA degrada | Production / Preview |
 | `GEMINI_API_KEY`, `GEMINI_MODEL`, `LLM_MODO_DOBLE` | Opcional | Production / Preview |
+| `OPENROUTER_LIMITE_DIARIO`, `GEMINI_LIMITE_DIARIO` | Opcional (50 y 100 por defecto): cupo diario que respeta la app; ver `docs/MODELOS.md` §8 | Production / Preview |
 | `NEXT_PUBLIC_APP_URL` | `https://<dominio-de-vercel>` | Production |
 | `ZONA_HORARIA` | `America/Lima` | Todos |
 

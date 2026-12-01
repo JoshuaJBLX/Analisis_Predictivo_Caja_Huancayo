@@ -10,7 +10,15 @@ interface Resumen {
   disponible: boolean;
 }
 
-export function PruebaIA({ proveedores, modoDoble }: { proveedores: string[]; modoDoble: boolean }) {
+export interface CupoIA {
+  modelos: { openrouter: string; gemini: string };
+  proveedores: { nombre: string; configurado: boolean; usadas: number; limite: number }[];
+  consultasHoy: number;
+  consultasLimite: number;
+  opinionesGuardadas: number;
+}
+
+export function PruebaIA({ proveedores, modoDoble, cupo }: { proveedores: string[]; modoDoble: boolean; cupo: CupoIA }) {
   const [cargando, setCargando] = useState(false);
   const [respuesta, setRespuesta] = useState<Resumen | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -49,6 +57,40 @@ export function PruebaIA({ proveedores, modoDoble }: { proveedores: string[]; mo
           </dd>
         </div>
       </dl>
+
+      {/* Auditoría A6 (H-10): cupo usado hoy. Cada pedido real al proveedor queda en la bitácora. */}
+      <div className="overflow-x-auto rounded-lg border border-borde">
+        <table className="tabla-datos w-full text-left text-sm">
+          <caption className="px-3 pt-2 text-left text-xs font-semibold uppercase tracking-wide text-texto-suave">Cupo de hoy (hora de Lima)</caption>
+          <thead className="text-xs text-texto-suave">
+            <tr className="border-b border-borde">
+              <th className="px-3 py-2">Proveedor</th>
+              <th className="px-3 py-2">Modelo</th>
+              <th className="px-3 py-2">Pedidos hoy</th>
+            </tr>
+          </thead>
+          <tbody>
+            {cupo.proveedores.map((p) => (
+              <tr key={p.nombre} className="border-b border-borde/60 last:border-0">
+                <td className="px-3 py-2 font-medium">{p.nombre}{p.configurado ? "" : " · sin clave"}</td>
+                <td className="px-3 py-2 text-xs">
+                  {(p.nombre === "OpenRouter" ? cupo.modelos.openrouter : cupo.modelos.gemini).split(" → ").map((m, i) => (
+                    <span key={m} className="block break-all">{i > 0 ? `respaldo: ${m}` : m}</span>
+                  ))}
+                </td>
+                <td className={`px-3 py-2 font-semibold ${p.usadas >= p.limite ? "text-riesgo" : "text-texto"}`}>
+                  {p.usadas} / {p.limite}{p.usadas >= p.limite ? " · agotado" : ""}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="px-3 pb-2 text-xs text-texto-suave">
+          Consultas a la IA de toda la demo hoy: {cupo.consultasHoy} / {cupo.consultasLimite}. Opiniones guardadas para el
+          modo demo: {cupo.opinionesGuardadas} solicitudes o clientes. OpenRouter :free permite 50 pedidos por día sin
+          créditos; el límite de Gemini se ve en AI Studio y aquí se usa un tope interno.
+        </p>
+      </div>
 
       <p className="text-xs text-texto-suave">
         Solo se consulta este estado de configuración. Las claves API nunca se envían al navegador ni se imprimen en

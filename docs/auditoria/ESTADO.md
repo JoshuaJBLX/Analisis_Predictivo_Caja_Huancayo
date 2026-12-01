@@ -1,8 +1,8 @@
 # Estado de auditoría · RiesgoScore Huancayo
 
-- **Última actualización:** 2026-11-30 · Prompt **A5** (seguridad)
-- **Ramas:** `auditoria` (A0) → `auditoria-a1` (A1) → `auditoria-a2` (A2) → `auditoria-a3` (A3) → `auditoria-a4` (A4) → `auditoria-a5` (A5)
-- **Informes:** [`00_inventario.md`](00_inventario.md) · [`01_calidad.md`](01_calidad.md) · [`02_funcional.md`](02_funcional.md) · [`03_ml.md`](03_ml.md) · [`04_generador.md`](04_generador.md) · [`05_seguridad.md`](05_seguridad.md)
+- **Última actualización:** 2026-11-30 · Prompt **A6** (IA generativa)
+- **Ramas:** `auditoria` (A0) → `auditoria-a1` (A1) → `auditoria-a2` (A2) → `auditoria-a3` (A3) → `auditoria-a4` (A4) → `auditoria-a5` (A5) → `auditoria-a6` (A6)
+- **Informes:** [`00_inventario.md`](00_inventario.md) · [`01_calidad.md`](01_calidad.md) · [`02_funcional.md`](02_funcional.md) · [`03_ml.md`](03_ml.md) · [`04_generador.md`](04_generador.md) · [`05_seguridad.md`](05_seguridad.md) · [`06_llm.md`](06_llm.md)
 
 ## Avance por prompt
 
@@ -14,7 +14,7 @@
 | A3 | Exactitud del ML | ✅ Hecho (cifras oficiales del C2 intactas) |
 | A4 | Generador y puesta al día | ✅ Hecho (renovaciones S-27 por decisión del dueño) |
 | A5 | Seguridad | ✅ Hecho (H-15 queda para el dueño del repositorio) |
-| A6 | IA generativa | Pendiente |
+| A6 | IA generativa | ✅ Hecho sin claves (evaluación real y opiniones guardadas ⏳ cuando haya una clave) |
 | A7 | Honestidad de datos y fuentes | Pendiente |
 | A8 | Exportación Power BI | Pendiente |
 | A9 | UX, accesibilidad y rendimiento | Pendiente |
@@ -29,7 +29,9 @@
 | `npm install` | OK, 0 vulnerabilidades | 2026-11-29 |
 | `npm run lint` | 0 errores, 0 avisos | 2026-11-30 |
 | `npm run typecheck` | 0 errores | 2026-11-30 |
-| `npm test` | 19 archivos / 102 pruebas en verde (A5; las de integración, rutas, medición y generación se activan aparte) | 2026-11-30 |
+| `npm test` | 21 archivos / 115 pruebas en verde (A6; las de integración, rutas, medición, generación y evaluación real de la IA se activan aparte) | 2026-11-30 |
+| Modelos y límites de IA en las páginas oficiales (OpenRouter, Gemini) | Los 2 modelos configurados ya no existían; límites `:free` 20/min y 50/día confirmados | 2026-11-30 |
+| IA con fallos simulados (`tests/ia-robustez.test.ts`) | 9/9: sin claves, 401, 429, tiempo agotado, no JSON, caché, cupo, modo demo | 2026-11-30 |
 | RLS en Supabase real con los 3 roles + anónimo (`RS_PRUEBA_SUPABASE=1`, `tests/rls.integracion.test.ts`) | 9/9 en verde | 2026-11-30 |
 | Rutas por rol por HTTP, servidor local (`tests/auditoria/rutas_roles.test.ts`) | 6/6 en verde: 401/403, cuota ajena, 12 entradas inválidas, topes 429 | 2026-11-30 |
 | Claves en el historial de Git y en `.next/static` | Ninguna clave de servicio ni de IA; 0 valores privados en el navegador (ver H-55) | 2026-11-30 |
@@ -60,7 +62,7 @@ Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo.
 | H-07 | 🟡 | Prueba golden compara 300 probabilidades, no las 1 000. | `tests/golden.test.ts:54-63` | ✅ **Corregido** (A3): columna `prob_modelo_final` en el golden; los 1 000 coinciden con error < 1e-6 |
 | H-08 | 🟠 | Falta la prueba de la Capa 3 (AUC TS = scikit-learn ± 0,01). | Sin prueba de `lib/ml/entrenar.ts` | ✅ **Corregido** (A3): `tests/entrenar.test.ts` con la partición exacta del C2: AUC 0,731 = 0,731 y matriz idéntica |
 | H-09 | 🟡 | Falta prueba automatizada de RLS con los 3 roles. | `docs/RLS_PRUEBAS.md` (marcado como desactualizado) | ✅ **Corregido** (A5): `tests/rls.integracion.test.ts` 9/9 contra el Supabase real; documento reescrito |
-| H-10 | 🟡 | No hay contador de cupo diario del LLM para el admin. | `lib/llm/servicio.ts` | Parcial (A5): cada consulta queda en la bitácora y hay tope diario (`lib/limites.ts`); falta mostrar el cupo en el panel (A6) |
+| H-10 | 🟡 | No hay contador de cupo diario del LLM para el admin. | `lib/llm/servicio.ts` | ✅ **Corregido** (A5 + A6): cada pedido real queda en la bitácora; el panel del admin muestra el cupo de hoy por proveedor y el sistema salta un proveedor agotado |
 | H-11 | 🟡 | Falta el texto obligatorio de la Capa 3. | `components/admin/acciones-modelo.tsx:84` | ✅ **Corregido** (A2): texto literal del plan 5.4 en Admin → Modelos |
 | H-12 | 🔵 | `__pycache__` versionado en Git. | `ml/scripts/__pycache__/…pyc` | ✅ **Corregido** (A1): quitado del índice y excluido en `.gitignore` |
 | H-13 | 🔵 | El plan maestro está en la raíz y no en `docs/`; hay copias duplicadas. | Raíz del repo | Abierto |
@@ -134,6 +136,15 @@ Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo.
 | H-61 | 🟠 | Sin topes contra abuso con el acceso demo de un clic (H-32): generador, IA, recargas, solicitudes, recordatorios y registros. | Sin límites en el código | ✅ **Corregido**: `lib/limites.ts`, 429 en español |
 | H-62 | 🔵 | Sin cabeceras de seguridad (clickjacking) y con `X-Powered-By`. | `next.config.ts` | ✅ **Corregido** y verificado con `curl` |
 
+### Hallazgos de A6 (IA generativa)
+
+| ID | Sev. | Hallazgo | Evidencia | Estado |
+|---|---|---|---|---|
+| H-63 | 🟠 | Los modelos por defecto ya no existían: `deepseek/deepseek-r1-0528:free` salió del catálogo de OpenRouter y `gemini-2.0-flash` se apagó el 1-jun-2026. La IA no habría funcionado aunque hubiera claves. | openrouter.ai/api/v1/models; página de deprecaciones de Gemini | ✅ **Corregido**: `google/gemma-4-31b-it:free` (+ respaldo) y `gemini-3.5-flash-lite`; JSON pedido directo |
+| H-64 | 🟠 | La segunda opinión solo probaba el primer proveedor: nunca usaba el respaldo Gemini. | `segundaOpinion` (`proveedores.slice(0, 1)`) | ✅ **Corregido** + prueba 401 → Gemini |
+| H-65 | 🟡 | No existía la evaluación LLM vs logística exigida en `MODELOS.md`. | `docs/MODELOS.md` §8 («otro agente completará») | 🔧 Método implementado y probado con proveedor simulado; **números ⏳** cuando haya clave (`RS_EVALUAR_LLM=1`) |
+| H-66 | 🟡 | Sin modo demo: al día siguiente, sin cupo o clave, no se veía ninguna opinión. | Caché solo del mismo día | ✅ **Corregido**: se muestra la última opinión válida guardada con su fecha; precálculo ⏳ (`RS_PRECALCULAR_OPINIONES=1`) |
+
 ## Decisiones del dueño (2026-11-29)
 
 1. **Capa de datos (H-01 a H-04):** se **ajusta el SQL al código** (IDs de texto, columnas faltantes) y se corrige la lectura paginada y el bloqueo en la base. Se mantiene Vercel + Supabase.
@@ -144,6 +155,7 @@ Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo.
 6. **Acceso del docente (H-32):** botones de acceso de un clic para los 3 roles demo.
 7. **Renovaciones en la puesta al día (H-45, 2026-11-30):** se agregan (S-27) para que la mora simulada no se dispare con el paso de los días. Amplía el punto 8 del plan.
 8. **Cartera de Supabase (2026-11-30):** se reemplaza por una generada con el generador corregido de A4 (el dueño ejecuta `reiniciar_cartera.sql`).
+9. **IA generativa (2026-11-30):** por ahora **sin claves**; la app funciona con el ML y el aviso, y los scripts de evaluación y precálculo quedan listos.
 
 ## Datos en la base real (proyecto `riesgoscore-huancayo`)
 

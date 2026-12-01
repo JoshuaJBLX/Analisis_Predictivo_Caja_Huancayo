@@ -91,6 +91,7 @@ Copia `.env.example` a `.env.local` y completa solo lo necesario:
 | `SUPABASE_SERVICE_ROLE_KEY` | Generador, puesta al día, columna protegida | **Solo servidor**; nunca con prefijo `NEXT_PUBLIC_` |
 | `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | Proveedor IA primario | Sí |
 | `GEMINI_API_KEY`, `GEMINI_MODEL`, `LLM_MODO_DOBLE` | Proveedor alterno / comparación | Sí |
+| `OPENROUTER_LIMITE_DIARIO`, `GEMINI_LIMITE_DIARIO` | Cupo diario por proveedor (auditoría A6) | Sí |
 | `NEXT_PUBLIC_APP_URL`, `ZONA_HORARIA` | Encabezados IA y fechas | No |
 
 ---
