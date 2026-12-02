@@ -1,5 +1,6 @@
 import JSZip from "jszip";
 import { fechaLimaDe, hoyLima, obtenerParametros, sumarDias } from "@/lib/config";
+import { coincidenciaPorSolicitud } from "@/lib/kpis-panel";
 import type { Database } from "@/lib/types";
 
 type Fila = Record<string, string | number | boolean | null>;
@@ -98,11 +99,17 @@ export async function exportarEstrella(db: Database): Promise<ResultadoExportaci
     region: r, orden: i + 1, origen: "supuesto",
   }));
 
+  // Auditoría A8: búsquedas con mapas (antes cada cuota y cada movimiento recorría toda la tabla).
+  const clienteDePrestamo = new Map(db.prestamos.map((p) => [p.id, p.cliente_id]));
+  const clienteDeBilletera = new Map(db.billeteras.map((b) => [b.id, b.cliente_id]));
   const factCuotas: Fila[] = db.cuotas.map((c) => ({
-    cuota_id: c.id, prestamo_id: c.prestamo_id, cliente_id: db.prestamos.find((p) => p.id === c.prestamo_id)?.cliente_id ?? "",
+    cuota_id: c.id, prestamo_id: c.prestamo_id, cliente_id: clienteDePrestamo.get(c.prestamo_id) ?? "",
     fecha: c.fecha_vencimiento, numero_cuota: c.numero, capital: c.capital, interes: c.interes,
     monto: c.monto, monto_pagado: c.monto_pagado, estado_cuota: c.estado,
     dias_atraso: c.dias_atraso, tuvo_recordatorio: c.recordatorio_enviado_en ? 1 : 0,
+    // Auditoría A8: sin la fecha de pago no se podía calcular «Pago tras recordatorio» (plan 4.3).
+    // Es un atributo (sin relación activa con dim_fecha): vacío si la cuota no se pagó.
+    fecha_pago: c.fecha_pago ?? null,
   }));
   const factPrestamos: Fila[] = db.prestamos.map((p) => ({
     prestamo_id: p.id, cliente_id: p.cliente_id, producto_id: p.producto_id,
@@ -111,21 +118,19 @@ export async function exportarEstrella(db: Database): Promise<ResultadoExportaci
     banda: p.banda, segmento: p.segmento, estado: p.estado,
   }));
   const factMovimientos: Fila[] = db.movimientos.map((m) => ({
-    movimiento_id: m.id, cliente_id: db.billeteras.find((b) => b.id === m.billetera_id)?.cliente_id ?? "",
+    movimiento_id: m.id, cliente_id: clienteDeBilletera.get(m.billetera_id) ?? "",
     fecha: m.fecha, tipo: m.tipo, monto: m.monto, medio: m.medio, saldo_resultante: m.saldo_resultante,
   }));
+  const coincidencias = coincidenciaPorSolicitud(db);
   const factSolicitudes: Fila[] = db.solicitudes.map((s) => {
     // Tri-estado: 1 coincide, 0 difiere, -1 sin opinión válida (no cuenta en el KPI).
-    const opinion = db.opiniones_ia
-      .filter((o) => o.entidad_tipo === "solicitud" && o.entidad_id === s.id && !o.error &&
-        o.coincide_con_ml !== null && o.coincide_con_ml !== undefined)
-      .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+    const opinion = coincidencias.get(s.id);
     return {
       solicitud_id: s.id, cliente_id: s.cliente_id, producto_id: s.producto_id,
       fecha: fechaLimaDe(s.created_at), monto: s.monto, plazo_meses: s.plazo_meses,
       frecuencia: s.frecuencia, prob_riesgo_bruta: s.prob_riesgo_bruta,
       prob_calibrada: s.prob_calibrada, banda: s.banda, segmento: s.segmento,
-      estado: s.estado, coincide_llm: opinion ? (opinion.coincide_con_ml ? 1 : 0) : -1,
+      estado: s.estado, coincide_llm: opinion === undefined ? -1 : opinion ? 1 : 0,
     };
   });
   const factKpi: Fila[] = db.kpi_diario.map((k) => ({
@@ -237,7 +242,7 @@ export async function exportarEstrella(db: Database): Promise<ResultadoExportaci
     "dim_region.csv": csv(dimRegion),
     "LEEME.txt": `RiesgoScore Huancayo · exportación OLAP ${fechaHoy}\nUTF-8, separador coma, punto decimal.\n` +
       `Prototipo académico: clientes y transacciones SIMULADOS. No es un canal oficial de Caja Huancayo.\n` +
-      `Hechos: fact_cuotas (grano cuota), fact_prestamos (préstamo), fact_movimientos (movimiento), fact_solicitudes (solicitud), fact_kpi_diario (día).\n` +
+      `Hechos: fact_cuotas (grano cuota; fecha = vencimiento, fecha_pago = atributo vacío si no se pagó), fact_prestamos (préstamo; fecha = desembolso), fact_movimientos (movimiento de billetera), fact_solicitudes (solicitud; fecha = creación, hora de Lima), fact_kpi_diario (día).\n` +
       `Dimensiones: dim_fecha (continua ${parametros.fecha_inicio} a ${fechaHoy}), dim_cliente, dim_producto, dim_frecuencia, dim_banda, dim_segmento, dim_estado_cuota, dim_region.\n` +
       `Todas las relaciones son 1:* desde la dimensión al hecho. Ordenar columnas "orden" por columna.\n` +
       `La mora simulada usa una definición simplificada; ver docs/KPIS.md.\n` +
