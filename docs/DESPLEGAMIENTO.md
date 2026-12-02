@@ -90,12 +90,18 @@ Agrega una por una en **Settings → Environment Variables**:
 | `DEMO_PASSWORD` | Contraseña de las tres cuentas demo (la misma de tu `.env.local`) | Production / Preview |
 | `CRON_SECRET` | **Nueva en A10.** 32 caracteres aleatorios (`openssl rand -hex 32`). Protege la tarea diaria (sección 4.4) | Production |
 | `NEXT_PUBLIC_APP_URL` | `https://<tu-proyecto>.vercel.app`. Solo se usa como referencia al llamar a OpenRouter | Production |
-| `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | Opcional; sin clave, la IA degrada y la app sigue funcionando | Production / Preview |
+| `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | Opcional; sin clave, la IA degrada y la app sigue funcionando. La clave se carga con `scripts/configurar-claves-ia.ps1` (ver abajo) | Production / Preview |
 | `GEMINI_API_KEY`, `GEMINI_MODEL`, `LLM_MODO_DOBLE` | Opcional | Production / Preview |
 | `OPENROUTER_LIMITE_DIARIO`, `GEMINI_LIMITE_DIARIO` | Opcional (50 y 100 por defecto). Ver `docs/MODELOS.md` §8 | Production / Preview |
 | `AUTH_SECRET` | **Solo para el modo local.** Con Supabase, Supabase Auth firma las sesiones; puede quedar definida sin problema | — |
 
 No hace falta `ZONA_HORARIA`. La zona `America/Lima` está en `config/parametros.json` y todo el código calcula «hoy» con ella, aunque Vercel corra en UTC (comprobado en A10).
+
+**Claves de IA (auditoría A12).** `scripts/configurar-claves-ia.ps1` pide la clave de OpenRouter (`sk-or-…`) y la de Google AI Studio (`AIza…`) sin mostrarlas, comprueba con cada proveedor que funcionan, las guarda en `.env.local` y las sube a Vercel como *Sensitive*. Después hay que volver a publicar (`vercel deploy --prod`) para que la página las use.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File ".\scripts\configurar-claves-ia.ps1"
+```
 
 Solo tres variables llevan prefijo `NEXT_PUBLIC_` y ninguna es secreta. Lo comprueba `tests/despliegue.test.ts`.
 
