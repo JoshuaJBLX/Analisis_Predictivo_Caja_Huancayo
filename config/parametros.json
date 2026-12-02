@@ -486,9 +486,9 @@
       "fuente": "UCI · South German Credit (id 522, DOI 10.24432/C5X89F, CC BY 4.0): 300 malos de 1 000 créditos; también en el cuaderno C2"
     },
     "pi_objetivo": {
-      "valor": 0.044,
+      "valor": 0.15,
       "origen": "supuesto",
-      "justificacion": "S-16: parámetro ajustable del administrador; redondeo de la mora real 4,44 % de jun-2026 para que la simulación arranque cerca de la realidad. No es una tasa oficial."
+      "justificacion": "S-16: parámetro ajustable del administrador (plan 5.2.4: se elige para que la mora simulada quede cerca de la real). Es la probabilidad de que un préstamo caiga en impago en algún momento de su vida; NO es el ratio de mora. Con castigo a 120 días (S-21), π' = 0,15 da una mora simulada de hoy de 4,5 % en promedio (6 semillas, 200 clientes; auditoría A1/H-28), comparable al 4,44 % real de jun-2026. No es una tasa oficial."
     },
     "formula": "logit(p') = logit(p) + ln(pi_objetivo/(1-pi_objetivo)) - ln(pi_origen/(1-pi_origen))",
     "formula_origen": {
@@ -548,6 +548,16 @@
       "origen": "supuesto",
       "justificacion": "S-12: recarga del cajero simulado; no existe dato público de recargas."
     },
+    "dias_castigo": {
+      "valor": 120,
+      "origen": "supuesto",
+      "justificacion": "S-21 (decisión del grupo, auditoría A1/H-28): un préstamo con alguna cuota con más de 120 días de atraso se considera castigado y sale del ratio de mora (numerador y denominador), como la mora publicada por las Cajas, que no incluye castigos. 120 días es el atraso de la categoría Pérdida de la SBS para créditos de micro y pequeña empresa y consumo; la fuente se verifica en la auditoría A7."
+    },
+    "proporcion_clientes_activos": {
+      "valor": 0.75,
+      "origen": "supuesto",
+      "justificacion": "S-22 (decisión del grupo, auditoría A1/H-28): proporción de clientes generados cuyo último préstamo sigue en curso a la fecha de generación (renovación de crédito); el resto ya terminó de pagar. No hay dato público; valor elegido para que la cartera de hoy tenga préstamos vigentes, cancelados y en mora (plan 5.2.7)."
+    },
     "distribucion_montos": {
       "valor": "lognormal truncada entre el minimo y el maximo de productos.catalogo[].monto_soles, anclada al ticket real de S/ 14124",
       "origen": "supuesto",
@@ -591,7 +601,7 @@
       "justificacion": "S-18: efectividad no publicada; valor moderado para que la comparación antes/después sea visible sin presentarla como resultado real."
     },
     "definicion_mora_simulada": {
-      "valor": "ratio = saldo de cuotas vencidas / saldo total de colocaciones simuladas; toda cuota no pagada en su fecha se marca vencida desde el día 1; sin cobranza judicial ni separacion de reestructurados/refinanciados",
+      "valor": "ratio = saldo (capital pendiente, incluidas cuotas futuras) de los préstamos con alguna cuota con más de 30 días de atraso / saldo total vigente, calculado con lo conocido a cada fecha (plan 4.3); un solo umbral de 30 días para todos los tipos de crédito; los préstamos con más de 120 días de atraso se castigan y salen del ratio (S-21); sin cobranza judicial ni separacion de reestructurados/refinanciados",
       "origen": "supuesto",
       "justificacion": "S-19: simplificación declarada de la definición SBS (cartera atrasada = cuentas 1405 + 1406, con umbrales de 15/30/90 días). Ver FUENTES.md sección 3."
     }

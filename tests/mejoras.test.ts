@@ -72,7 +72,7 @@ function escenario(): Database {
   db.solicitudes.push({ id: "s1", cliente_id: "c1", producto_id: "p1", monto: 1000,
     plazo_meses: 6, frecuencia: "Mensual", banda: "Bajo",
     segmento: "S3 · Adultos con créditos pequeños", estado: "aprobada",
-    prob_riesgo_bruta: 0.1, prob_calibrada: 0.02, created_at: "2025-01-01T00:00:00.000Z" } as Solicitud);
+    prob_riesgo_bruta: 0.1, prob_calibrada: 0.02, created_at: "2025-01-01T15:00:00.000Z" } as Solicitud);
   db.solicitudes.push({ id: "s2", cliente_id: "c1", producto_id: "p1", monto: 1200,
     plazo_meses: 6, frecuencia: "Mensual", banda: "Medio",
     segmento: "S3 · Adultos con créditos pequeños", estado: "pendiente",

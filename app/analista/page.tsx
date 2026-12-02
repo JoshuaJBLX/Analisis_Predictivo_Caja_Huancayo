@@ -44,7 +44,7 @@ export default async function AnalistaPage() {
         </div>
 
         <div className="grid gap-5 lg:grid-cols-3">
-          <Tarjeta titulo="Serie de mora simulada" descripcion=" Ratio = saldo vencido / saldo total de colocaciones simuladas." icono={<BarChart3 size={18} />} className="lg:col-span-2">
+          <Tarjeta titulo="Serie de mora simulada" descripcion="Ratio = saldo de préstamos con alguna cuota con más de 30 días de atraso / saldo total vigente (simulado, S-19)." icono={<BarChart3 size={18} />} className="lg:col-span-2">
             <EtiquetaOrigen origen="simulado" />
             <div className="mt-4">
               {serie.length ? <GraficoMora puntos={serie} altura={240} color="#FF4D5E" meta={Number(parametros.meta_mora)} /> : <Vacio mensaje="Genera una corrida simulada para ver la serie histórica." />}

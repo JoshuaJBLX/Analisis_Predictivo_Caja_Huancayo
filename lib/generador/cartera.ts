@@ -1,10 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { hoyLima, obtenerParametros, sumarDias } from "@/lib/config";
-import { estadoDelSistema, id, modoSupabase, mutarBase } from "@/lib/db/store";
+import { estadoDelSistema, id, mutarBase } from "@/lib/db/store";
 import { cronograma, redondear } from "@/lib/generador/amortizacion";
 import { crearPrng, entero, mezclar, ponderado, seleccionar, type Prng } from "@/lib/generador/prng";
-import { recalcularKpisHistorico } from "@/lib/generador/kpis";
+import { estadoPrestamo, recalcularKpisHistorico, VERSION_KPI } from "@/lib/generador/kpis";
 import { artefactoLogistica } from "@/lib/ml/artifacts";
 import { calcularCuota, calibrar, predecir, segmentar } from "@/lib/ml/predict";
 import type {
@@ -20,6 +20,16 @@ const APELLIDOS = [
   "Tapia", "Rivera", "Condori", "Salazar", "Aguilar", "Mendoza", "Paredes", "Navarro", "Espinoza", "Bendezú",
 ];
 const SECTORES = ["Comercio", "Servicios", "Producción", "Transporte", "Agricultura"];
+
+/** S-23: rango de "cuota mensual / ingreso mensual" para cada categoría UCI de
+ *  cuota_sobre_ingreso. El ingreso simulado se deriva de la cuota con este rango, así el
+ *  perfil queda coherente con su categoría (plan 5.2, punto 2; auditoría A1/H-28). */
+const RATIO_CUOTA_INGRESO: Record<string, [number, number]> = {
+  "< 20 %": [0.10, 0.20],
+  "20 a 25 %": [0.20, 0.25],
+  "25 a 35 %": [0.25, 0.35],
+  "≥ 35 %": [0.35, 0.45],
+};
 
 interface FilaUCI {
   id_credito: number;
@@ -43,6 +53,10 @@ function diasEntre(desde: string, hasta: string): number {
   return Math.round((Date.parse(`${hasta}T00:00:00Z`) - Date.parse(`${desde}T00:00:00Z`)) / 86400000);
 }
 
+function maxFecha(a: string, b: string): string {
+  return a > b ? a : b;
+}
+
 function montoDesdeUCI(montoUCI: number, montosOrdenados: number[], producto: Producto): number {
   let bajo = 0;
   let alto = montosOrdenados.length - 1;
@@ -63,12 +77,23 @@ export interface OpcionesCorrida {
   admin_id: string;
 }
 
-/** Genera una corrida nueva. SOLO AGREGA filas: nunca borra ni modifica cartera previa. */
+interface PlanPrestamo { n: number; plazo: number; monto: number; esActual: boolean }
+
+/** Genera una corrida nueva. SOLO AGREGA filas: nunca borra ni modifica cartera previa.
+ *
+ *  Línea de tiempo de cada cliente (auditoría A1/H-28):
+ *  · su último préstamo sigue EN CURSO hoy con probabilidad S-22 (renovación); si no, ya terminó;
+ *  · los préstamos anteriores (según n_creditos_banco de UCI) van antes, uno tras otro;
+ *  · el plazo del préstamo actual es el del crédito UCI remuestreado, acotado al producto
+ *    y a la frecuencia (S-10);
+ *  · el ingreso sale de la cuota mensual y de la categoría UCI cuota_sobre_ingreso (S-23),
+ *    con margen para los egresos: un buen pagador puede pagar sus cuotas. */
 export async function generarCorrida(opciones: OpcionesCorrida): Promise<Corrida> {
   const inicio = Date.now();
   const parametros = obtenerParametros();
   const semilla = opciones.semilla ?? Number(parametros.simulacion.semilla ?? 40129);
   const piObjetivo = opciones.pi_objetivo ?? parametros.calibration.pi_objetivo;
+  const proporcionActivos = Number(parametros.simulacion.proporcion_clientes_activos ?? 0.75);
   const perfiles = cargarPerfiles().sort((a, b) => a.id_credito - b.id_credito);
   const montosUCI = perfiles.map((p) => p.monto_dm).sort((a, b) => a - b);
   const hoy = hoyLima();
@@ -84,6 +109,7 @@ export async function generarCorrida(opciones: OpcionesCorrida): Promise<Corrida
     const prngGlobal = crearPrng(semilla);
     const orden = mezclar(prngGlobal, perfiles.map((_, i) => i)).slice(0, opciones.n_clientes);
     const todosLosMovimientos: { mov: Movimiento; fecha: string }[] = [];
+    const prestamosCorrida: Prestamo[] = [];
 
     for (let idx = 0; idx < orden.length; idx++) {
       const fila = perfiles[orden[idx]];
@@ -93,30 +119,44 @@ export async function generarCorrida(opciones: OpcionesCorrida): Promise<Corrida
       const frecuencia = seleccionar(dado, producto.frecuencias_permitidas);
       const infoFreq = frecuencias.get(frecuencia);
       const diasCuota = infoFreq?.dias_entre_cuotas ?? 30;
+      const cuotasPorMes = 30 / diasCuota;
       // S-10: tope de plazo por frecuencia (Diaria ≤ 3 meses, Semanal ≤ 12 meses).
       const topeFrecuencia = Math.max(1, infoFreq?.plazo_max_meses ?? 120);
-      const registroOffset = entero(dado, 0, Math.max(0, diasTotales - 120));
-      const fechaRegistro = sumarDias(inicioCartera, registroOffset);
-      const diasParaPrestamos = Math.max(30, diasEntre(fechaRegistro, hoy) - 10);
-      const plazoMax = Math.min(producto.plazo_max_meses, topeFrecuencia, Math.max(1, Math.floor(diasParaPrestamos / 30)));
-      const plazo = Math.min(
-        plazoMax,
-        Math.max(producto.plazo_min_meses, Math.round(producto.plazo_min_meses + dado() * (plazoMax - producto.plazo_min_meses))),
-      );
-      const nCuotas = Math.max(1, Math.min(120, Math.floor((plazo * 30) / diasCuota)));
+      const plazoTope = Math.max(producto.plazo_min_meses, Math.min(producto.plazo_max_meses, topeFrecuencia));
+      const plazoObjetivo = Math.min(plazoTope, Math.max(producto.plazo_min_meses, Math.round(fila.plazo_meses)));
+      const nCuotas = Math.max(1, Math.min(120, Math.floor((plazoObjetivo * 30) / diasCuota)));
+      const plazo = Math.max(1, Math.round((nCuotas * diasCuota) / 30));
       const monto = montoDesdeUCI(fila.monto_dm, montosUCI, producto);
       // S-14 (docs/SUPUESTOS.md): punto medio del rango real de TEA del tarifario V18.
       const tea = redondear((producto.tea_min + producto.tea_max) / 2, 4);
       const cuotaEstimada = redondear(calcularCuota(monto, tea, frecuencia, nCuotas));
       const edad = Math.max(18, Math.round(fila.edad + (entero(dado, -2, 2))));
       const nHistorico = fila.n_creditos_banco === "1" ? 1 : fila.n_creditos_banco === "2 a 3" ? 2 : 3;
+
+      // Préstamos anteriores (ya cancelados): más chicos y cortos que el actual.
+      let anteriores: PlanPrestamo[] = Array.from({ length: nHistorico - 1 }, () => {
+        const plazoPrev = Math.max(2, Math.min(plazo, 8));
+        const nPrev = Math.max(1, Math.min(120, Math.floor((plazoPrev * 30) / diasCuota)));
+        const montoPrev = Math.max(producto.monto_min_soles, Math.round((monto * (0.35 + dado() * 0.3)) / 100) * 100);
+        return { n: nPrev, plazo: Math.max(1, Math.round((nPrev * diasCuota) / 30)), monto: montoPrev, esActual: false };
+      });
+
+      // S-23: ingreso coherente con la cuota mensual y la categoría UCI de cuota/ingreso.
+      const cuotaMensualMax = Math.max(
+        cuotaEstimada * cuotasPorMes,
+        ...anteriores.map((a) => calcularCuota(a.monto, tea, frecuencia, a.n) * cuotasPorMes),
+      );
+      const [ratioBajo, ratioAlto] = RATIO_CUOTA_INGRESO[String(fila.cuota_sobre_ingreso)] ?? [0.15, 0.30];
+      const ratioCuota = ratioBajo + dado() * (ratioAlto - ratioBajo);
       const ingresoMin = Number(parametros.simulacion.ingreso_min_soles ?? 1500);
-      const ingresoMax = Math.max(ingresoMin, Number(parametros.simulacion.ingreso_max_soles ?? 12000));
-      const piso = Math.max(ingresoMin, Math.round((cuotaEstimada * 1.3) / 50) * 50);
-      const ingresoMensual = Math.round(piso + dado() * Math.max(0, ingresoMax - piso));
+      const ingresoMensual = Math.max(ingresoMin, Math.round(cuotaMensualMax / ratioCuota / 10) * 10);
       const ratioMin = Number(parametros.simulacion.egreso_ratio_min ?? 0.35);
       const ratioMax = Math.max(ratioMin, Number(parametros.simulacion.egreso_ratio_max ?? 0.65));
-      const egresoMensual = Math.round(ingresoMensual * (ratioMin + dado() * (ratioMax - ratioMin)));
+      // Cuota + egresos ≤ 90 % del ingreso: queda margen para ahorrar y pagar a tiempo.
+      const egresoAlto = Math.min(ratioMax, 0.9 - ratioCuota);
+      const egresoBajo = Math.min(ratioMin, egresoAlto);
+      const egresoMensual = Math.round(ingresoMensual * (egresoBajo + dado() * (egresoAlto - egresoBajo)));
+
       const perfilML = Object.fromEntries(categoricas.map((c) => [c, String(fila[c])])) as Record<string, string>;
       const prediccion = predecir({
         ...perfilML,
@@ -131,12 +171,29 @@ export async function generarCorrida(opciones: OpcionesCorrida): Promise<Corrida
       const segmento = segmentar(plazo, fila.monto_dm, edad);
       const tieneRetrasos = String(fila.historial_crediticio) === "Retrasos en el pasado";
 
+      // Línea de tiempo: el préstamo actual primero (S-22), los anteriores hacia atrás.
+      const duracionActual = nCuotas * diasCuota;
+      const enCurso = dado() < proporcionActivos || duracionActual + 5 >= diasTotales;
+      const desembolsoActual = enCurso
+        ? maxFecha(inicioCartera, sumarDias(hoy, -Math.max(1, Math.round(duracionActual * (0.05 + 0.9 * dado())))))
+        : sumarDias(inicioCartera, entero(dado, 0, Math.max(0, diasTotales - duracionActual - 5)));
+      const desembolsos: string[] = [desembolsoActual];
+      let finAnterior = sumarDias(desembolsoActual, -entero(dado, 5, 30));
+      for (let j = anteriores.length - 1; j >= 0; j--) {
+        const inicioPrevio = sumarDias(finAnterior, -anteriores[j].n * diasCuota);
+        if (inicioPrevio < inicioCartera) { anteriores = anteriores.slice(j + 1); break; }
+        desembolsos.unshift(inicioPrevio);
+        finAnterior = sumarDias(inicioPrevio, -entero(dado, 5, 30));
+      }
+      const planes: PlanPrestamo[] = [...anteriores, { n: nCuotas, plazo, monto, esActual: true }];
+      const fechaRegistro = maxFecha(inicioCartera, sumarDias(desembolsos[0], -entero(dado, 0, 45)));
+
       const cliente = {
         id: clienteId,
         codigo: `CLI-${String(db.clientes.length + 1).padStart(6, "0")}`,
         nombres: seleccionar(dado, NOMBRES), apellidos: seleccionar(dado, APELLIDOS),
         dni_mask: `****${String(entero(dado, 1000, 9999))}`,
-        fecha_nacimiento: `${new Date().getUTCFullYear() - edad}-${String(entero(dado, 1, 12)).padStart(2, "0")}-15`,
+        fecha_nacimiento: `${Number(hoy.slice(0, 4)) - edad}-${String(entero(dado, 1, 12)).padStart(2, "0")}-15`,
         edad, region: String(parametros.simulacion.region_por_defecto ?? "Junín"), fecha_registro: fechaRegistro,
         origen: "generado", corrida_id: corridaId, perfil_uci_ref: fila.id_credito,
         sector: seleccionar(dado, SECTORES),
@@ -153,7 +210,7 @@ export async function generarCorrida(opciones: OpcionesCorrida): Promise<Corrida
       };
       db.billeteras.push(billetera);
 
-      // Ingresos, egresos y recarga inicial antes de cualquier préstamo.
+      // Ingresos, egresos y recarga inicial desde el registro.
       const diaIngreso = 5;
       const diaEgreso = 20;
       let cursor = new Date(`${fechaRegistro}T00:00:00Z`);
@@ -186,42 +243,41 @@ export async function generarCorrida(opciones: OpcionesCorrida): Promise<Corrida
         saldo_resultante: 0, descripcion: "Recarga inicial simulada", created_at: new Date().toISOString(),
       } });
 
-      for (let j = 0; j < nHistorico; j++) {
-        const esUltimo = j === nHistorico - 1;
-        const offset = registroOffset + Math.floor((j * diasParaPrestamos) / nHistorico);
-        const fechaDesembolso = sumarDias(inicioCartera, Math.min(offset, Math.max(0, diasTotales - nCuotas * diasCuota - 5)));
-        const plazoPrestamo = esUltimo ? plazo : Math.max(2, Math.min(plazo, 8));
-        const cuotasPrevistas = esUltimo
-          ? nCuotas
-          : Math.max(1, Math.min(24, Math.floor((plazoPrestamo * 30) / diasCuota)));
-        const montoPrestamo = esUltimo ? monto : Math.round((monto * (0.35 + dado() * 0.3)) / 100) * 100;
+      planes.forEach((pl, j) => {
+        const fechaDesembolso = desembolsos[j];
         const plan = cronograma({
-          monto: montoPrestamo, tea, frecuencia, n_cuotas: cuotasPrevistas, fecha_desembolso: fechaDesembolso,
+          monto: pl.monto, tea, frecuencia, n_cuotas: pl.n, fecha_desembolso: fechaDesembolso,
         });
+        // H-19: la solicitud se fecha unos días antes de su desembolso (10:00 en Lima).
+        const fechaSolicitud = maxFecha(fechaRegistro, sumarDias(fechaDesembolso, -entero(dado, 1, 5)));
         const solicitud: Solicitud = {
           id: id(), cliente_id: clienteId, producto_id: producto.id,
-          monto: montoPrestamo, plazo_meses: plazoPrestamo, frecuencia,
-          n_cuotas: cuotasPrevistas, cuota_estimada: redondear(calcularCuota(montoPrestamo, tea, frecuencia, cuotasPrevistas)),
+          monto: pl.monto, plazo_meses: pl.plazo, frecuencia,
+          n_cuotas: pl.n, cuota_estimada: redondear(calcularCuota(pl.monto, tea, frecuencia, pl.n)),
           tea, prob_riesgo_bruta: prediccion.prob_riesgo_bruta, prob_calibrada: probCalibrada,
           banda: prediccion.banda, segmento, factores: [], estado: "aprobada",
-          motivo: "Generada por corrida simulada", created_at: new Date().toISOString(),
-          decidida_en: new Date().toISOString(),
+          motivo: "Generada por corrida simulada", created_at: `${fechaSolicitud}T15:00:00.000Z`,
+          decidida_en: `${fechaDesembolso}T15:00:00.000Z`,
         };
         db.solicitudes.push(solicitud);
         conteos.solicitudes++;
-        const fallaDesde = esUltimo ? entero(dado, 2, Math.max(2, cuotasPrevistas)) : -1;
+        const destinoPrestamo: "pagador" | "moroso" = pl.esActual ? destino : "pagador";
+        const fallaDesde = pl.esActual ? entero(dado, 2, Math.max(2, pl.n)) : Number.POSITIVE_INFINITY;
+        // UCI "Retrasos en el pasado": el primer préstamo anterior tuvo una cuota pagada tarde.
+        const cuotaTarde = tieneRetrasos && !pl.esActual && j === 0 ? Math.min(2, pl.n) : -1;
+        const diasTarde = cuotaTarde > 0 ? entero(dado, 10, 45) : 0;
         const prestamo: Prestamo = {
           id: id(), cliente_id: clienteId, solicitud_id: solicitud.id, producto_id: producto.id,
-          monto: montoPrestamo, tea, plazo_meses: plazoPrestamo, frecuencia, n_cuotas: cuotasPrevistas,
+          monto: pl.monto, tea, plazo_meses: pl.plazo, frecuencia, n_cuotas: pl.n,
           fecha_desembolso: fechaDesembolso, estado: "vigente", banda: prediccion.banda,
-          segmento, destino_latente: esUltimo ? destino : (tieneRetrasos && j === 0 ? "moroso" : "pagador"),
-          created_at: new Date().toISOString(),
+          segmento, destino_latente: destinoPrestamo, created_at: new Date().toISOString(),
         };
         db.prestamos.push(prestamo);
+        prestamosCorrida.push(prestamo);
         conteos.prestamos++;
         todosLosMovimientos.push({ fecha: fechaDesembolso, mov: {
           id: id(), billetera_id: billetera.id, fecha: fechaDesembolso, tipo: "desembolso",
-          monto: montoPrestamo, medio: "automático",
+          monto: pl.monto, medio: "automático",
           saldo_resultante: 0, descripcion: `Desembolso ${producto.codigo}`, created_at: new Date().toISOString(),
         } });
 
@@ -234,36 +290,34 @@ export async function generarCorrida(opciones: OpcionesCorrida): Promise<Corrida
           };
           db.cuotas.push(cuota);
           conteos.cuotas++;
-          const fallara = !esUltimo
-            ? tieneRetrasos && j === 0 && p.numero === 2
-            : prestamo.destino_latente === "moroso" && p.numero >= fallaDesde;
-          if (p.fecha_vencimiento <= hoy) {
-            todosLosMovimientos.push({
-              fecha: p.fecha_vencimiento,
-              mov: {
-                id: id(), billetera_id: billetera.id, fecha: p.fecha_vencimiento, tipo: "pago_cuota",
-                monto: p.monto, medio: "automático", saldo_resultante: 0, cuota_id: cuota.id,
-                descripcion: `Cuota ${p.numero}`, created_at: new Date().toISOString(),
-              },
-            });
-            if (fallara) {
-              cuota.estado = "vencida";
-              cuota.dias_atraso = Math.max(1, diasEntre(p.fecha_vencimiento, hoy));
-              // El movimiento de pago se descarta más abajo al detectar la cuota vencida.
-              todosLosMovimientos[todosLosMovimientos.length - 1].mov.id = `omitido-${cuota.id}`;
-            }
+          if (p.fecha_vencimiento > hoy) continue; // todavía no vence: queda pendiente
+          const fechaPago = p.numero === cuotaTarde ? sumarDias(p.fecha_vencimiento, diasTarde) : p.fecha_vencimiento;
+          const fallara = destinoPrestamo === "moroso" && p.numero >= fallaDesde;
+          if (fallara || fechaPago > hoy) {
+            cuota.estado = "vencida";
+            cuota.dias_atraso = Math.max(1, diasEntre(p.fecha_vencimiento, hoy));
+            continue;
           }
+          todosLosMovimientos.push({
+            fecha: fechaPago,
+            mov: {
+              id: id(), billetera_id: billetera.id, fecha: fechaPago, tipo: "pago_cuota",
+              monto: p.monto, medio: "automático", saldo_resultante: 0, cuota_id: cuota.id,
+              descripcion: `Cuota ${p.numero}`, created_at: new Date().toISOString(),
+            },
+          });
         }
-      }
+      });
     }
 
     // Procesamos todos los eventos en orden cronológico para que el saldo siempre cuadre.
     const prioridad: Record<string, number> = {
       ingreso: 0, recarga: 1, desembolso: 2, egreso: 3, pago_cuota: 4,
     };
-    const eventos = todosLosMovimientos.filter((e) => !e.mov.id.startsWith("omitido-"))
+    const eventos = todosLosMovimientos
       .sort((a, b) => a.fecha.localeCompare(b.fecha) ||
         (prioridad[a.mov.tipo] ?? 9) - (prioridad[b.mov.tipo] ?? 9));
+    const cuotaPorId = new Map(db.cuotas.map((c) => [c.id, c]));
     const saldos = new Map<string, number>();
     const saldoDe = (billeteraId: string) => saldos.get(billeteraId) ?? 0;
     for (const e of eventos) {
@@ -273,7 +327,7 @@ export async function generarCorrida(opciones: OpcionesCorrida): Promise<Corrida
       // Un gasto simulado sin fondos no se ejecuta: nunca se registra un saldo negativo.
       if (esSalida && e.mov.tipo !== "pago_cuota" && saldoActual + delta < -0.005) continue;
       if (e.mov.tipo === "pago_cuota") {
-        const cuota = db.cuotas.find((c) => c.id === e.mov.cuota_id);
+        const cuota = e.mov.cuota_id ? cuotaPorId.get(e.mov.cuota_id) : undefined;
         if (cuota && saldoActual + delta < 0) {
           cuota.estado = "vencida";
           cuota.dias_atraso = Math.max(1, diasEntre(cuota.fecha_vencimiento, hoy));
@@ -298,24 +352,22 @@ export async function generarCorrida(opciones: OpcionesCorrida): Promise<Corrida
       b.actualizado_al = new Date().toISOString();
     }
 
-    for (const p of db.prestamos.filter((x) => db.clientes.some((c) => c.id === x.cliente_id && c.corrida_id === corridaId))) {
-      const cuotas = db.cuotas.filter((c) => c.prestamo_id === p.id);
-      if (cuotas.some((c) => c.estado === "vencida")) p.estado = "en_mora";
-      else if (cuotas.length > 0 && cuotas.every((c) => c.estado === "pagada" || c.estado === "pagada_tarde")) p.estado = "cancelado";
-      else p.estado = "vigente";
+    const cuotasPorPrestamo = new Map<string, Cuota[]>();
+    for (const c of db.cuotas) {
+      const lista = cuotasPorPrestamo.get(c.prestamo_id);
+      if (lista) lista.push(c); else cuotasPorPrestamo.set(c.prestamo_id, [c]);
     }
+    for (const p of prestamosCorrida) p.estado = estadoPrestamo(cuotasPorPrestamo.get(p.id) ?? [], hoy);
 
-    // En modo local, vincula el primer cliente de la corrida con la cuenta demo
-    // «cliente@demo.local» para que su portal funcione justo después de generar.
-    // En Supabase los usuarios viven en auth.users y el vínculo se hace en RLS_PRUEBAS.md.
-    if (!modoSupabase) {
-      const demo = db.usuarios_locales.find((u) => u.email === "cliente@demo.local" && !u.cliente_id);
-      const primero = db.clientes.find((c) => c.corrida_id === corridaId);
-      if (demo && primero) {
-        demo.cliente_id = primero.id;
-        const perfil = db.perfiles.find((p) => p.user_id === demo.id);
-        if (perfil) perfil.cliente_id = primero.id;
-      }
+    // Vincula el primer cliente de la corrida con la cuenta demo «cliente@demo.local»
+    // para que su portal funcione justo después de generar (modo local y Supabase).
+    const primero = db.clientes.find((c) => c.corrida_id === corridaId);
+    const demoLocal = db.usuarios_locales.find((u) => u.email === "cliente@demo.local");
+    const perfilDemo = db.perfiles.find((p) => p.email === "cliente@demo.local")
+      ?? (demoLocal ? db.perfiles.find((p) => p.user_id === demoLocal.id) : undefined);
+    if (primero && perfilDemo && !perfilDemo.cliente_id) {
+      perfilDemo.cliente_id = primero.id;
+      if (demoLocal && !demoLocal.cliente_id) demoLocal.cliente_id = primero.id;
     }
 
     // La corrida ya dejó la cartera al día: evitar que ponerAlDia replayee los
@@ -326,6 +378,7 @@ export async function generarCorrida(opciones: OpcionesCorrida): Promise<Corrida
     estado.lock_adquirido_en = undefined;
 
     recalcularKpisHistorico(db, inicioCartera, hoy);
+    estado.version_kpi = VERSION_KPI;
 
     const corrida: Corrida = {
       id: corridaId, admin_id: opciones.admin_id, n_clientes: opciones.n_clientes,
@@ -342,10 +395,12 @@ export async function generarCorrida(opciones: OpcionesCorrida): Promise<Corrida
   });
 }
 
-/** Estimación previa de filas para avisar si se acerca al límite de 500 MB. */
+/** Estimación previa de filas para avisar si se acerca al límite de 500 MB.
+ *  Promedios medidos en la auditoría A1 (300 clientes, semillas 40129 y 1): 64 movimientos,
+ *  62 cuotas y 1,3 préstamos por cliente (H-20; antes se suponían 26 y 30). */
 export function estimarFilas(nClientes: number) {
-  const porCliente = { clientes: 1, billeteras: 1, movimientos: 26, solicitudes: 2, prestamos: 2, cuotas: 30 };
-  const total = Object.values(porCliente).reduce((s, v) => s + v, 0) * nClientes;
+  const porCliente = { clientes: 1, billeteras: 1, movimientos: 65, solicitudes: 1.3, prestamos: 1.3, cuotas: 63 };
+  const total = Math.round(Object.values(porCliente).reduce((s, v) => s + v, 0) * nClientes);
   return {
     filas: total,
     mbAproximados: Math.round((total * 450) / 1024 / 1024 * 100) / 100,

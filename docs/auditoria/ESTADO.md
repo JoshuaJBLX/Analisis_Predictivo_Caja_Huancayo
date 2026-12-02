@@ -1,15 +1,15 @@
 # Estado de auditoría · RiesgoScore Huancayo
 
-- **Última actualización:** 2026-11-29 · Prompt **A0** (arranque e inventario)
-- **Rama:** `auditoria` (desde `main` @ `c601a28`)
-- **Informes:** [`00_inventario.md`](00_inventario.md)
+- **Última actualización:** 2026-11-29 · Prompt **A1** (build, calidad y capa de datos)
+- **Ramas:** `auditoria` (A0) → `auditoria-a1` (A1)
+- **Informes:** [`00_inventario.md`](00_inventario.md) · [`01_calidad.md`](01_calidad.md)
 
 ## Avance por prompt
 
 | Prompt | Tema | Estado |
 |---|---|---|
 | A0 | Arranque e inventario | ✅ Hecho |
-| A1 | Build, calidad y pruebas | Pendiente |
+| A1 | Build, calidad y pruebas (+ capa de datos Supabase, fórmula de mora y generador) | ✅ Hecho |
 | A2 | Cumplimiento funcional por rol | Pendiente |
 | A3 | Exactitud del ML | Pendiente |
 | A4 | Generador y puesta al día | Pendiente |
@@ -27,33 +27,59 @@
 | Verificación | Resultado | Fecha |
 |---|---|---|
 | `npm install` | OK, 0 vulnerabilidades | 2026-11-29 |
-| `npx vitest run` | 8 archivos / 34 pruebas en verde | 2026-11-29 |
-| `lint` / `typecheck` / `build` | Pendiente (A1) | — |
+| `npm run lint` | 0 errores, 0 avisos | 2026-11-29 |
+| `npm run typecheck` | 0 errores | 2026-11-29 |
+| `npm test` | 11 archivos / 59 pruebas en verde (4 de integración y 1 de medición se activan aparte) | 2026-11-29 |
+| `npm run build` | Correcto, 38 rutas | 2026-11-29 |
+| Integración con Supabase real (`RS_PRUEBA_SUPABASE=1`) | 4/4 en verde | 2026-11-29 |
+| Humo HTTP en modo Supabase (3 roles) | 21/21 casos como se esperaba | 2026-11-29 |
+| Avisos de seguridad de Supabase | Solo 1 informativo (aceptado, H-25) | 2026-11-29 |
 
 ## Tabla de hallazgos
 
-Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo. "Verificación" dice si se comprobó leyendo el código (estática) o ejecutando (en ejecución).
+Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo.
 
-| ID | Sev. | Hallazgo | Evidencia | Verificación | Estado |
-|---|---|---|---|---|---|
-| H-01 | 🔴 | **El modo Supabase no puede escribir.** El esquema usa `id bigint generated always as identity` en 16 tablas y `estado_sistema.id = 1`; el código guarda `id = crypto.randomUUID()` y `"estado-unico"` con `upsert(onConflict: "id")`. Además el código usa columnas que no existen en SQL (`clientes.sector`, `cuotas.recordatorio_enviado_en`, `perfiles.nombre` en vez de `nombre_visible`). Postgres rechaza esas filas → falla la primera escritura (generar, registrar, pagar). | `lib/db/store.ts:89`, `:119`, `:138`; `lib/types.ts:51`, `:167`; `supabase/migrations/0001_esquema.sql:124`, `:183`, `:219`, `:440` | Estática. Reproducción en ejecución pendiente de un proyecto Supabase | Abierto · requiere decisión de diseño |
-| H-02 | 🔴 | **El modo local no puede funcionar en Vercel.** Escribe `data/base.json` dentro de la carpeta del proyecto; en Vercel ese disco es de solo lectura (solo `/tmp` es escribible y se borra). Junto con H-01, **ningún modo de datos funciona hoy en producción.** | `lib/db/store.ts:8`, `:95-98` | Estática (por confirmar en A10/A11) | Abierto · requiere decisión de diseño |
-| H-03 | 🔴 | **Lecturas truncadas en Supabase (por confirmar).** Cada tabla se lee con `select("*")` sin paginar; la API de Supabase devuelve como máximo 1 000 filas por consulta por defecto. `cuotas` y `movimientos` superan eso con ~200 clientes → saldos y KPIs calculados con datos incompletos, sin error visible. | `lib/db/store.ts:55` | Estática | Abierto (por confirmar) |
-| H-04 | 🟠 | **Caché y "bloqueo" solo dentro de una instancia (por confirmar).** La base se guarda en memoria del proceso y la cola de escrituras es una promesa local. En Vercel hay varias instancias: una no ve lo que escribió otra y puede sobrescribirlo; la puesta al día no usa el `lock` de `estado_sistema` que pide el plan (5.2.8). | `lib/db/store.ts:37-38`, `:70-72`, `:103-116` | Estática | Abierto (por confirmar) |
-| H-05 | 🟠 | **Registro en modo Supabase incompleto.** `signUp` solo crea el usuario de Auth; el trigger solo crea `perfiles`. No se crean `clientes` ni `billeteras` → un cliente nuevo no puede recargar ni solicitar. Los usuarios demo solo se siembran en modo local (`0002_semilla.sql` no los crea). | `lib/auth.ts:88-93`; `lib/db/store.ts:150`; `0001_esquema.sql:188-206` | Estática | Abierto |
-| H-06 | 🟠 | **La puesta al día no se ejecuta al entrar.** El plan (sec. 2 y Prompt 6) pide que cualquier usuario la dispare al entrar, sin bloquear. Hoy solo existe el POST de admin y su botón; si nadie entra como admin, las cuotas no vencen y los KPIs quedan viejos. | `app/api/sistema/puesta-al-dia/route.ts:7`; `ponerAlDia(` solo se llama ahí | Estática | Abierto |
-| H-07 | 🟡 | **Prueba golden incompleta.** Compara 300 probabilidades (fuera de muestra); el plan 5.1 exige las 1 000 con error < 1e-6. | `tests/golden.test.ts:54-63` | Estática | Abierto (A3) |
-| H-08 | 🟠 | **Falta la prueba obligatoria de la Capa 3:** entrenar en TypeScript con UCI debe dar AUC = scikit-learn ± 0,01 (plan 5.4 y Prompt 4). | Ninguna prueba usa `lib/ml/entrenar.ts` | Estática | Abierto (A3) |
-| H-09 | 🟡 | **Falta prueba automatizada de RLS** (sección 7: "un cliente no puede leer a otro"). Solo existe el documento. | `docs/RLS_PRUEBAS.md`; sin test en `tests/` | Estática | Abierto (A5) |
-| H-10 | 🟡 | **No hay contador de cupo diario del LLM** visible para el admin (plan 5.6 y 6-Admin). | `lib/llm/servicio.ts` sin contador; `app/admin/page.tsx:86` | Estática (por confirmar en A6) | Abierto |
-| H-11 | 🟡 | **Falta el texto obligatorio de la Capa 3** ("Prueba de consistencia sobre datos simulados. No mide precisión real…"). Hay otro texto distinto. | `components/admin/acciones-modelo.tsx:84` | Estática | Abierto (A3) |
-| H-12 | 🔵 | Archivos compilados de Python versionados en Git; `.gitignore` no excluye `__pycache__/`. | `ml/scripts/__pycache__/exportar_artefactos.cpython-313.pyc`; `.gitignore` | Estática | Abierto |
-| H-13 | 🔵 | Los planes dicen `docs/PLAN_MAESTRO_CONSTRUCCION.md`, pero el plan está en la raíz y hay copias duplicadas (`examen-final-plan-*.md`). | Raíz del repo | Estática | Abierto |
-| H-14 | 🔵 | Cliente registrado (modo local): `dni_mask` fijo `****0000` y edad calculada solo con el año de nacimiento. | `lib/auth.ts:101-102`, `:115` | Estática | Abierto |
+| ID | Sev. | Hallazgo | Evidencia | Estado |
+|---|---|---|---|---|
+| H-01 | 🔴 | El modo Supabase no podía escribir: el esquema SQL (IDs numéricos, otras columnas) no coincidía con el código. | Reproducido en el proyecto real: `22P02 invalid input syntax for type bigint`; `tests/esquema.test.ts` falla con el `0001` viejo | ✅ **Corregido** (A1): `0001` reescrito como espejo de `lib/types.ts`; prueba `esquema.test.ts` + integración |
+| H-02 | 🔴 | El modo local no puede guardar en Vercel (disco de solo lectura). | `lib/db/store.ts` (escritura de `data/base.json`) | ✅ **Corregido** (A1): producción usa Supabase y el modo local en Vercel da un error claro |
+| H-03 | 🔴 | Lecturas truncadas a 1 000 filas por tabla. | 50 clientes = 1 567 cuotas y 3 065 movimientos | ✅ **Corregido** (A1): lectura paginada; la integración lo verifica con más de 1 000 filas |
+| H-04 | 🟠 | Caché y bloqueo solo dentro de una instancia; escrituras perdidas entre instancias. | `lib/db/store.ts` (versión anterior) | ✅ **Corregido** (A1): bloqueo y versión en la base (`0003_concurrencia.sql`); 10 escrituras simultáneas desde 2 instancias = 10 |
+| H-05 | 🟠 | Registro en Supabase sin cliente ni billetera; sin cuentas demo; notificación al analista solo en local. | `lib/auth.ts`, `app/api/cliente/solicitud/route.ts` (versión anterior) | ✅ **Corregido** (A1): verificado por HTTP y SQL |
+| H-06 | 🟠 | La puesta al día no se ejecutaba al entrar. | Solo existía el POST de admin | ✅ **Corregido** (A1): `after()` en los 3 layouts |
+| H-07 | 🟡 | Prueba golden compara 300 probabilidades, no las 1 000. | `tests/golden.test.ts:54-63` | Abierto (A3) |
+| H-08 | 🟠 | Falta la prueba de la Capa 3 (AUC TS = scikit-learn ± 0,01). | Sin prueba de `lib/ml/entrenar.ts` | Abierto (A3) |
+| H-09 | 🟡 | Falta prueba automatizada de RLS con los 3 roles. | `docs/RLS_PRUEBAS.md` (marcado como desactualizado) | Abierto (A5) |
+| H-10 | 🟡 | No hay contador de cupo diario del LLM para el admin. | `lib/llm/servicio.ts` | Abierto (A6) |
+| H-11 | 🟡 | Falta el texto obligatorio de la Capa 3. | `components/admin/acciones-modelo.tsx:84` | Abierto (A3) |
+| H-12 | 🔵 | `__pycache__` versionado en Git. | `ml/scripts/__pycache__/…pyc` | ✅ **Corregido** (A1): quitado del índice y excluido en `.gitignore` |
+| H-13 | 🔵 | El plan maestro está en la raíz y no en `docs/`; hay copias duplicadas. | Raíz del repo | Abierto |
+| H-14 | 🔵 | Cliente registrado: edad solo por año; DNI fijo `****0000`; clave `Threshold` inconsistente. | `lib/auth.ts`, `lib/db/store.ts` | ✅ Edad y `Threshold`→`umbral` corregidos. DNI fijo **aceptado**: el registro no pide DNI (dato ficticio enmascarado) |
+| H-15 | 🟡 | El repositorio de GitHub es **público**; el plan (Prompt 0) pedía privado. Todo lo que se suba es visible. | API de GitHub: `"private": false` | Abierto (A5; decide el dueño del repo) |
+| H-16 | 🟡 | Fechas de negocio tomadas en UTC (después de las 7 p. m. en Lima daban "mañana"). | `lib/auth.ts` (fecha de registro), `lib/export/estrella.ts` (fecha de solicitud) | ✅ **Corregido** (A1): `fechaLimaDe()` + prueba |
+| H-17 | 🟡 | El registro aceptaba menores de edad (los convertía en 18). | `lib/auth.ts` (`Math.max(18, …)`) | ✅ **Corregido** (A1): rechaza menores de 18; verificado por HTTP |
+| H-18 | 🟡 | Mensajes de validación en inglés ("Too small: expected number to be >=50"). | `POST /api/cliente/recarga` con monto 25 | Abierto (A9) |
+| H-19 | 🟡 | En la cartera generada, la fecha de cada solicitud era el **día de la generación** (`created_at`) y no la del desembolso: en Power BI todas caían el mismo día. | `lib/generador/cartera.ts` (versión anterior) | ✅ **Corregido** (A1): fecha de 1 a 5 días antes del desembolso; prueba en `tests/cartera.test.ts` |
+| H-20 | 🟡 | `estimarFilas` subestimaba: suponía 26 movimientos y 30 cuotas por cliente; hay unos 65 y 62. | `lib/generador/cartera.ts` (`estimarFilas`) | ✅ **Corregido** (A1): promedios medidos; la prueba exige un error menor al 25 % |
+| H-21 | 🔴 | **Mora simulada falsa: siempre 0 % o 100 %.** El denominador solo sumaba las cuotas vencidas (las mismas del numerador) y el histórico usaba estados futuros. No cumplía el plan 4.3 ni S-19. | SQL en la base real: 698 días con 2 valores distintos; `lib/generador/kpis.ts` (versión anterior) | ✅ **Corregido** (A1): fórmula del plan 4.3 "a la fecha" + recálculo automático (`version_kpi`). La app y una consulta SQL independiente coinciden exactamente; el histórico ahora tiene 273 valores. 5 de las 7 pruebas nuevas fallan con la fórmula vieja |
+| H-28 | 🔴 | **La cartera generada se vaciaba:** todo préstamo terminaba antes de hoy y el ingreso no alcanzaba para pagar, así que la mora de hoy daba 93 %–100 %, con 11 a 17 pagadores en mora por semilla. | SQL en la base real (50 clientes) y medición local con 3 semillas; `lib/generador/cartera.ts` (versión anterior) | ✅ **Corregido** (A1): renovación S-22, ingreso S-23, castigo S-21 y π' = 0,15 (S-16). Ahora hay 58 %–63 % de préstamos con saldo hoy, 0 pagadores en mora y la mora de hoy da en promedio 4,5 % (6 semillas). 8 pruebas nuevas, que fallan con el generador viejo. Cartera de Supabase regenerada (300 clientes): mora de hoy de 5,42 %, idéntica a la consulta SQL independiente |
+| H-22 | 🔵 | ESLint revisaba `.venv` (3 avisos). | `eslint.config.mjs` | ✅ **Corregido** (A1) |
+| H-23 | 🔵 | Notificación de nueva solicitud a analistas solo en modo local. | `app/api/cliente/solicitud/route.ts` | ✅ **Corregido** (A1, junto con H-05) |
+| H-24 | 🟡 | El "lock" de `estado_sistema` en la puesta al día nunca se guardaba en verdadero (se ponía y quitaba en la misma operación). | `lib/generador/ponerAlDia.ts` | ✅ **Corregido** por el bloqueo en la base (H-04) |
+| H-25 | 🔵 | Aviso de Supabase: `control_concurrencia` tiene RLS sin políticas. | Security Advisor | **Aceptado**: es intencional, solo la usa el servidor con la clave secreta |
+| H-26 | 🟡 | Escrituras de unos 1,8 s por la distancia a la base (São Paulo). | Log de `next dev` | Abierto (A9/A10: región `gru1` en Vercel) |
+| H-27 | 🔵 | Límites de recarga (S/ 50 a 5 000) fijos en el código, sin origen en `parametros.json`. | `app/api/cliente/recarga/route.ts:8` | Abierto (A7) |
 
 ## Decisiones del dueño (2026-11-29)
 
 1. **Capa de datos (H-01 a H-04):** se **ajusta el SQL al código** (IDs de texto, columnas faltantes) y se corrige la lectura paginada y el bloqueo en la base. Se mantiene Vercel + Supabase.
-2. **Supabase:** proyecto **nuevo** `riesgoscore-huancayo` (ref `cvtitrvsjcbnnksowmpe`, región `sa-east-1` São Paulo, plan Free, costo $0), creado por el auditor con el conector. Sin tablas todavía: las migraciones se aplican después de corregir H-01. Claves en `.env.supabase.local` (ignorado por Git); se usan las claves nuevas `sb_publishable_…` / `sb_secret_…` porque las `anon`/`service_role` antiguas dejan de funcionar a fines de 2026.
-3. **Pull requests:** GitHub CLI instalado (v2.106.0); el dueño inicia sesión con `gh auth login`.
+2. **Supabase:** proyecto **nuevo** `riesgoscore-huancayo` (ref `cvtitrvsjcbnnksowmpe`, región `sa-east-1` São Paulo, plan Free, costo $0), creado por el auditor con el conector. Migraciones `0001`–`0003` aplicadas. Claves en `.env.local` y `.env.supabase.local` (ambos ignorados por Git). Se usan las claves nuevas `sb_publishable_…` / `sb_secret_…`, porque las `anon`/`service_role` antiguas dejan de funcionar a fines de 2026.
+3. **Pull requests:** GitHub CLI instalado (v2.106.0) y sesión iniciada por el dueño.
 4. **Python para A3:** entorno `.venv` con scikit-learn 1.9.1, pandas 3.1.1 y numpy 2.5.5 (misma versión de scikit-learn que usó el constructor).
+5. **Generador (H-28):** castigo a los **120 días** de atraso (S-21) y **75 %** de clientes con préstamo en curso hoy (S-22). El auditor ajustó π' por defecto a 0,15 (S-16), como prevé el plan 5.2.4, para que la mora simulada quede cerca de la real.
+
+## Datos en la base real (proyecto `riesgoscore-huancayo`)
+
+- **2026-11-29:** el dueño borró la cartera vieja (generador anterior, 51 clientes) y el cliente de prueba `auditoria.a1.…` ejecutando en el panel `supabase/scripts/reiniciar_cartera.sql`. El conector rechazó el SQL destructivo, así que no lo ejecutó el auditor.
+- **Cartera vigente:** 300 clientes, semilla 40129, π' 0,15 (`tests/auditoria/generar_cartera_supabase.test.ts`). Mora de hoy 5,42 %. Base de 31 MB.
+- Cuentas demo: `cliente@`, `analista@` y `admin@demo.local` (contraseña en `DEMO_PASSWORD`, fuera del repo).

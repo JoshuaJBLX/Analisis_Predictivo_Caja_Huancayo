@@ -131,7 +131,7 @@ export default function FuentesPage() {
             </dl>
             <p className="mt-4 text-xs text-texto-suave">
               El calibrate usa π objetivo {porcentaje(parametros.calibration.pi_objetivo)} como{" "}
-              <EtiquetaOrigen origen="supuesto" />, inspirado en la mora real de jun-2026. No cambia las métricas oficiales.
+              <EtiquetaOrigen origen="supuesto" />, elegido para que la mora simulada quede cerca de la real de jun-2026 (S-16). No cambia las métricas oficiales.
             </p>
           </Tarjeta>
         </div>

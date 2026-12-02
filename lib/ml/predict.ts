@@ -104,7 +104,7 @@ export function predecir(perfil: PerfilML, a = artefactoLogistica()): {
 }
 
 /** Corrección de probabilidad a priori (5.2): logit(p') = logit(p) + logit(pi') - logit(pi). */
-export function calibrar(prob: number, piOrigen = 0.3, piObjetivo = 0.044): number {
+export function calibrar(prob: number, piOrigen = 0.3, piObjetivo = 0.15): number {
   const p = Math.min(0.999999, Math.max(0.000001, prob));
   const logit = (x: number) => Math.log(x / (1 - x));
   return sigmoide(logit(p) + logit(piObjetivo) - logit(piOrigen));

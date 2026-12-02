@@ -64,15 +64,16 @@ function respaldo(): Parametros {
       plazo_max_meses: codigo === "Diaria" ? 3 : codigo === "Semanal" ? 12 : 120,
       origen: "supuesto" as const,
     })),
-    calibration: { pi_origen: 0.30, pi_objetivo: 0.044, origen: "supuesto" },
+    calibration: { pi_origen: 0.30, pi_objetivo: 0.15, origen: "supuesto" },
     simulacion: {
       semilla: 40129, ingreso_base_soles: 1500, ingreso_min_soles: 1500, ingreso_max_soles: 12000,
       ratio_egreso_ingreso: 0.35, egreso_ratio_min: 0.35, egreso_ratio_max: 0.65,
       probabilidad_atraso_corto: 0.02,
       atraso_corto_por_frecuencia: { Mensual: 0.02, Quincenal: 0.01, Semanal: 0.005, Diaria: 0.002 },
       efecto_recordatorio: 0.15, ticket_promedio_real: 14124, recarga_media_soles: 250,
+      dias_castigo: 120, proporcion_clientes_activos: 0.75,
       region_por_defecto: "Junín", max_clientes_por_corrida: 300,
-      definicion_mora_simulada: "ratio = saldo de cuotas vencidas / saldo total de colocaciones simuladas",
+      definicion_mora_simulada: "ratio = saldo de préstamos con alguna cuota con más de 30 días de atraso / saldo total vigente",
     },
   };
 }
@@ -150,7 +151,7 @@ export function obtenerParametros(): Parametros {
       })) : bas.frecuencias,
       calibration: {
         pi_origen: numero(cal.pi_origen, 0.30),
-        pi_objetivo: numero(cal.pi_objetivo, 0.044),
+        pi_objetivo: numero(cal.pi_objetivo, 0.15),
         origen: origenDe(cal.pi_objetivo),
         justificacion: String(objeto(cal.pi_objetivo).justificacion ?? ""),
       },
@@ -167,9 +168,11 @@ export function obtenerParametros(): Parametros {
         efecto_recordatorio: numero(sim.recordatorio_reduce_prob_imago_pct, 15) / 100,
         ticket_promedio_real: numero(objeto(ctx.ticket_promedio_soles), 14124),
         recarga_media_soles: numero(sim.recarga_media_soles, 250),
+        dias_castigo: numero(sim.dias_castigo, 120),
+        proporcion_clientes_activos: numero(sim.proporcion_clientes_activos, 0.75),
         region_por_defecto: texto(sim.region_por_defecto, "Junín"),
         max_clientes_por_corrida: 300,
-        definicion_mora_simulada: texto(sim.definicion_mora_simulada, "Saldo vencido / saldo total simulado"),
+        definicion_mora_simulada: texto(sim.definicion_mora_simulada, "Saldo de préstamos con atraso > 30 días / saldo total vigente"),
       },
     };
     return cache;
@@ -189,12 +192,18 @@ export function productosActivos(): Producto[] {
   return obtenerParametros().productos.filter((p) => p.activo !== false);
 }
 
-/** Fecha actual en America/Lima en formato YYYY-MM-DD (sin depender del servidor UTC). */
-export function hoyLima(): string {
+/** Día civil (YYYY-MM-DD) en America/Lima de una marca de tiempo ISO. Evita el error de
+ *  `iso.slice(0, 10)`, que da el día en UTC: después de las 7 p. m. en Lima ya es "mañana". */
+export function fechaLimaDe(instante: string | Date): string {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: obtenerParametros().zona_horaria || "America/Lima",
     year: "numeric", month: "2-digit", day: "2-digit",
-  }).format(new Date());
+  }).format(typeof instante === "string" ? new Date(instante) : instante);
+}
+
+/** Fecha actual en America/Lima en formato YYYY-MM-DD (sin depender del servidor UTC). */
+export function hoyLima(): string {
+  return fechaLimaDe(new Date());
 }
 
 export function sumarDias(fecha: string, dias: number): string {

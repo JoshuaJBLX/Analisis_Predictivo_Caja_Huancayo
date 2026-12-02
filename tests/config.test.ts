@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { obtenerParametros, sumarDias } from "@/lib/config";
+import { fechaLimaDe, obtenerParametros, sumarDias } from "@/lib/config";
 
 const crudo = JSON.parse(
   fs.readFileSync(path.join(process.cwd(), "config", "parametros.json"), "utf8"),
@@ -47,7 +47,7 @@ describe("config/parametros.json", () => {
     expect(pequena?.origen).toBe("supuesto");
     expect(pequena?.fuente).toContain("Tarifario");
     expect(parametros.calibration.pi_origen).toBeCloseTo(0.30, 6);
-    expect(parametros.calibration.pi_objetivo).toBeCloseTo(0.044, 6);
+    expect(parametros.calibration.pi_objetivo).toBeCloseTo(0.15, 6);
     expect(parametros.frecuencias.map((f) => f.codigo)).toEqual(["Mensual", "Quincenal", "Semanal", "Diaria"]);
     expect(parametros.simulacion.atraso_corto_por_frecuencia.Diaria).toBeCloseTo(0.002, 6);
     expect(parametros.simulacion.efecto_recordatorio).toBeCloseTo(0.15, 6);
@@ -58,5 +58,12 @@ describe("config/parametros.json", () => {
     expect(sumarDias("2024-02-28", 1)).toBe("2024-02-29");
     expect(sumarDias("2025-12-31", 1)).toBe("2026-01-01");
     expect(sumarDias("2025-06-15", -15)).toBe("2025-05-31");
+  });
+
+  it("fechaLimaDe da el día de Lima, no el de UTC (después de las 7 p. m. en Lima)", () => {
+    // 2026-11-30 02:00 UTC = 2026-11-29 21:00 en Lima.
+    expect(fechaLimaDe("2026-11-30T02:00:00.000Z")).toBe("2026-11-29");
+    expect(fechaLimaDe("2026-11-30T05:00:00.000Z")).toBe("2026-11-30");
+    expect(fechaLimaDe("2026-01-01T04:59:59.000Z")).toBe("2025-12-31");
   });
 });

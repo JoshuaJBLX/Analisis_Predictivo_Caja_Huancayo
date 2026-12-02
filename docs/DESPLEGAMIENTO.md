@@ -52,40 +52,37 @@ El repositorio `JoshuaJBLX/Analisis_Predictivo_Caja_Huancayo` ya existe y es pú
 
 ---
 
-## 3. Supabase (solo si se va a usar el modo remoto)
+## 3. Supabase (base de datos de producción)
 
-El proyecto Supabase está **pausado**. La aplicación funciona sin él; esta sección es opcional.
+> Actualizado en la auditoría A1 (2026-11-29). En Vercel **es obligatorio** usar Supabase: el modo local guarda en un archivo y el disco de Vercel es de solo lectura (hallazgo H-02).
 
-1. En el Dashboard de Supabase, **reanuda el proyecto** y espera a que el estado sea *Active*. Si ya no existe, créalo nuevo.
-2. Copia los valores de **Project URL**, **anon key** y **service_role key**. Nunca publiques la service_role key.
-3. Aplica las migraciones **en orden** (CLI recomendada):
+**Estado:** proyecto `riesgoscore-huancayo` (región São Paulo, plan Free) creado y con las migraciones `0001`–`0004` **aplicadas**.
 
-   ```bash
-   supabase login
-   supabase link --project-ref <PROJECT_REF>
-   supabase db push
-   supabase migration list
-   ```
-
-   Alternativa sin CLI: SQL Editor → pegar `0001_esquema.sql`, ejecutar; luego `0002_semilla.sql`; luego `0003_sincronizar_parametros.sql`; finalmente `0004_endurecer_permisos.sql` (corrección de GRANTs sobre `perfiles`).
-
+1. Claves (Dashboard → **Project Settings → API Keys**, pestaña *Publishable and secret API keys*):
+   - `NEXT_PUBLIC_SUPABASE_URL` = `https://<ref>.supabase.co`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = la **Publishable key** (`sb_publishable_…`)
+   - `SUPABASE_SERVICE_ROLE_KEY` = la **Secret key** (`sb_secret_…`). **Nunca** con prefijo `NEXT_PUBLIC_` ni en el chat.
+   - Se usan las claves nuevas porque las `anon`/`service_role` antiguas dejan de funcionar a fines de 2026.
+2. Migraciones, en orden (ya aplicadas en el proyecto actual; para un proyecto nuevo: SQL Editor → pegar cada archivo → **Run**):
+   1. `supabase/migrations/0001_esquema.sql` (tablas, espejo de `lib/types.ts`)
+   2. `supabase/migrations/0002_seguridad.sql` (RLS y permisos)
+   3. `supabase/migrations/0003_concurrencia.sql` (bloqueo entre instancias)
+   4. `supabase/migrations/0004_version_kpi.sql` (versión de la fórmula de KPI)
+3. **No hay que crear usuarios a mano:** al primer arranque el servidor crea en Supabase Auth las 3 cuentas demo (`cliente@`, `analista@`, `admin@demo.local`) con la contraseña de `DEMO_PASSWORD`, y sus perfiles.
 4. Verificación rápida en SQL Editor:
 
    ```sql
-   select (select count(*) from public.productos)         as productos,
-          (select count(*) from public.bandas_riesgo)     as bandas,
-          (select count(*) from public.segmentos_cartera) as segmentos,
-          (select count(*) from public.estado_sistema)    as filas_estado;
-   -- Esperado: 4 | 3 | 3 | 1
-
-   select sum(mezcla_pct) from public.productos;
-   -- Esperado: 100.000
+   select (select count(*) from public.productos)      as productos,     -- 4
+          (select count(*) from public.estado_sistema) as filas_estado,  -- 1
+          (select count(*) from public.perfiles)       as perfiles,      -- 3 o más
+          (select version from public.control_concurrencia) as version_datos;
    ```
 
-5. Crea los tres usuarios demo (correos y comprobaciones en `docs/RLS_PRUEBAS.md`) con la contraseña que definas tú fuera del repo.
-6. Ejecuta las pruebas de aislamiento de esa guía antes de conectar la app.
+5. Prueba automática contra la base real (escribe datos):
 
-**No se hicieron estos pasos en este entregable.** Las migraciones se validaron únicamente en un Postgres local temporal con un shim de `auth.uid()`.
+   ```powershell
+   $env:RS_PRUEBA_SUPABASE = "1"; npx vitest run tests/supabase.integracion.test.ts
+   ```
 
 ---
 
@@ -150,7 +147,7 @@ Si el build falla por `NODE_VERSION`, configura Node 20.9 o superior en **Projec
 | Repositorio Git local | **Inicializado**, con un commit inicial y remoto `origin` configurado |
 | Repositorio GitHub remoto | **Creado** (público, rama `main`) |
 | Commits y push | **Ejecutados**: commit `216dd6b` publicado en `origin/main` |
-| Migraciones en Supabase remoto | **No aplicadas** (proyecto pausado) |
+| Migraciones en Supabase remoto | **Aplicadas** (0001–0004, auditoría A1, 2026-11-29) |
 | Despliegue en Vercel | **No ejecutado** |
 
 Todo lo anterior queda pendiente de autorización humana. Esta guía existe para que puedas hacerlo sin improvisar.

@@ -1,7 +1,7 @@
 import { hoyLima, obtenerParametros, sumarDias } from "@/lib/config";
-import { id, mutarBase } from "@/lib/db/store";
+import { estadoDelSistema, id, leerBase, mutarBase } from "@/lib/db/store";
 import { crearPrng, semillaDesde } from "@/lib/generador/prng";
-import { calcularKpiDiario } from "@/lib/generador/kpis";
+import { calcularKpiDiario, estadoPrestamo, recalcularKpisHistorico, VERSION_KPI } from "@/lib/generador/kpis";
 import { redondear } from "@/lib/generador/amortizacion";
 import type { Cuota, Database, Movimiento } from "@/lib/types";
 
@@ -18,6 +18,28 @@ export interface ResultadoPuestaAlDia {
   mensaje: string;
 }
 
+/** H-06 · Puesta al día automática "al entrar" (plan, sección 2 y Prompt 6).
+ *  Se llama con `after()` desde los layouts de cada rol: corre DESPUÉS de enviar la
+ *  página, así que no congela la pantalla. Si la cartera ya está al día no escribe
+ *  nada; si faltan días, procesa lotes hasta terminar o hasta agotar el presupuesto
+ *  de tiempo (la siguiente visita continúa donde quedó). */
+export async function programarPuestaAlDia(presupuestoMs = 45_000): Promise<void> {
+  try {
+    const inicio = Date.now();
+    const db = await leerBase();
+    if (db.estado_sistema.length === 0 || db.clientes.length === 0) return;
+    const estado = estadoDelSistema(db);
+    if (estado.ultima_fecha_procesada >= hoyLima() && estado.version_kpi === VERSION_KPI) return;
+    for (let lote = 0; lote < 10 && Date.now() - inicio < presupuestoMs; lote++) {
+      const r = await ponerAlDia();
+      if (!r.ok || r.pendientes === 0) return;
+    }
+  } catch (error) {
+    // Nunca rompe la navegación: el admin puede reintentarlo con "Poner al día ahora".
+    console.error("[puesta al día automática]", error);
+  }
+}
+
 /** Avanza la cartera día a día hasta hoy. Idempotente, con bloqueo y procesamiento por lotes. */
 export async function ponerAlDia(maxDiasPorLote = 60): Promise<ResultadoPuestaAlDia> {
   return mutarBase((db) => {
@@ -31,10 +53,28 @@ export async function ponerAlDia(maxDiasPorLote = 60): Promise<ResultadoPuestaAl
     estado.lock_adquirido_en = new Date().toISOString();
     try {
       const hoy = hoyLima();
+      // H-21: si kpi_diario se calculó con una definición anterior, se recalcula todo el
+      // histórico con la vigente (idempotente: una vez marcado, no se repite).
+      let recalculado = false;
+      if (estado.version_kpi !== VERSION_KPI) {
+        if (db.kpi_diario.length > 0) {
+          recalcularKpisHistorico(db, obtenerParametros().fecha_inicio, estado.ultima_fecha_procesada);
+          db.bitacora.push({
+            id: id(), usuario_id: "sistema", accion: "recalcular_kpis", entidad: VERSION_KPI,
+            detalle: `KPI diarios recalculados con la definición ${VERSION_KPI} (plan 4.3)`,
+            fecha: new Date().toISOString(), created_at: new Date().toISOString(),
+          });
+          recalculado = true;
+        }
+        estado.version_kpi = VERSION_KPI;
+      }
       const desde = sumarDias(estado.ultima_fecha_procesada, 1);
       const total = Math.max(0, diasEntre(desde, hoy) + (desde <= hoy ? 1 : 0));
       if (total === 0) {
-        return { ok: true, procesados: 0, pendientes: 0, mensaje: "Datos al día de hoy" };
+        return {
+          ok: true, procesados: 0, pendientes: 0,
+          mensaje: recalculado ? "KPI recalculados; datos al día de hoy" : "Datos al día de hoy",
+        };
       }
       const procesar = Math.min(total, maxDiasPorLote);
       for (let k = 0; k < procesar; k++) {
@@ -132,11 +172,14 @@ function procesarDia(db: Database, fecha: string): void {
     });
   }
 
+  const cuotasPorPrestamo = new Map<string, Cuota[]>();
+  for (const c of db.cuotas) {
+    const lista = cuotasPorPrestamo.get(c.prestamo_id);
+    if (lista) lista.push(c); else cuotasPorPrestamo.set(c.prestamo_id, [c]);
+  }
   for (const prestamo of db.prestamos) {
-    const cuotas: Cuota[] = db.cuotas.filter((c) => c.prestamo_id === prestamo.id);
-    if (cuotas.some((c) => c.estado === "vencida")) prestamo.estado = "en_mora";
-    else if (cuotas.length && cuotas.every((c) => c.estado === "pagada" || c.estado === "pagada_tarde")) prestamo.estado = "cancelado";
-    else prestamo.estado = "vigente";
+    if (prestamo.fecha_desembolso > fecha) continue;
+    prestamo.estado = estadoPrestamo(cuotasPorPrestamo.get(prestamo.id) ?? [], fecha);
   }
 
   const kpi = calcularKpiDiario(db, fecha);

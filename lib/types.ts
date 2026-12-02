@@ -1,5 +1,7 @@
 /** Tipos del sistema RiesgoScore Huancayo.
- * Los nombres de columna coinciden con supabase/migrations para facilitar la exportación. */
+ * FUENTE DE VERDAD del esquema: supabase/migrations/0001_esquema.sql es su espejo
+ * columna por columna (lo verifica tests/esquema.test.ts). Si agregas un campo aquí,
+ * agrégalo también en una migración nueva. */
 
 export type Rol = "cliente" | "analista" | "admin";
 export type Banda = "Bajo" | "Medio" | "Alto";
@@ -225,6 +227,8 @@ export interface EstadoSistema {
   lock: boolean;
   lock_adquirido_en?: string;
   version_modelo_activo: string;
+  /** Definición de KPI con la que se calculó kpi_diario (ver VERSION_KPI en lib/generador/kpis.ts). */
+  version_kpi?: string;
   created_at: string;
 }
 
@@ -273,7 +277,7 @@ export interface Sesion {
 
 export interface Database {
   usuarios_locales: UsuarioLocal[];
-  perfiles: { id: string; user_id: string; rol: Rol; cliente_id?: string; nombre: string; created_at: string }[];
+  perfiles: { id: string; user_id: string; rol: Rol; cliente_id?: string; nombre: string; email?: string; created_at: string }[];
   clientes: Cliente[];
   billeteras: Billetera[];
   movimientos: Movimiento[];
@@ -304,6 +308,10 @@ export interface Simulacion {
   efecto_recordatorio: number;
   ticket_promedio_real: number;
   recarga_media_soles: number;
+  /** S-21: atraso (días) desde el cual un préstamo se castiga y sale del ratio de mora. */
+  dias_castigo: number;
+  /** S-22: proporción de clientes generados con un préstamo en curso a la fecha de generación. */
+  proporcion_clientes_activos: number;
   region_por_defecto: string;
   max_clientes_por_corrida: number;
   definicion_mora_simulada: string;
