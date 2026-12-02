@@ -109,12 +109,21 @@
     "serie_cmac_nov25_csv": {
       "valor": "03_PowerBI/datos/real_cmac_nov25.csv",
       "origen": "real",
-      "fuente": "Archivo versionado con las 11 CMAC: colocaciones (S/ MM) y mora (%) a nov-2025"
+      "fuente": "Archivo versionado del C2 con las 11 CMAC: colocaciones (S/ MM) y mora (%) a nov-2025; datos SBS citados en la Memoria Anual 2025 (SMV) y en PCR dic-2025 (ver docs/FUENTES.md fila 16)"
     },
     "definicion_cartera_atrasada_sbs": {
       "valor": "Cartera Atrasada: créditos directos no cancelados ni amortizados en la fecha de vencimiento que se encuentran vencidos o en cobranza judicial (cuentas 1405 + 1406); indicador = cartera atrasada / créditos directos",
       "origen": "real",
       "fuente": "SBS · Glosario de Términos e Indicadores Financieros SF-0002, ítem I.9 y II.B.3, https://www.sbs.gob.pe/app/web_doc/Paginas/documentos.aspx?cod=SF-0002; Manual de Contabilidad SBS, Cap. IV, p. 259"
+    },
+    "clasificacion_deudor_sbs_dias": {
+      "normal_hasta": { "valor": 8, "origen": "real", "fuente": "SBS · Glosario SF-0002, «Créditos en Categoría Normal (0)»: atraso de hasta 8 días (pequeñas empresas, microempresas y consumo)" },
+      "cpp": { "valor": "9 a 30", "origen": "real", "fuente": "SBS · Glosario SF-0002, «Con Problemas Potenciales (1)»: atraso entre 9 y 30 días" },
+      "deficiente": { "valor": "31 a 60", "origen": "real", "fuente": "SBS · Glosario SF-0002, «Deficiente (2)»: atraso entre 31 y 60 días" },
+      "dudoso": { "valor": "61 a 120", "origen": "real", "fuente": "SBS · Glosario SF-0002, «Dudoso (3)»: atraso de 61 a 120 días" },
+      "perdida_mas_de": { "valor": 120, "origen": "real", "fuente": "SBS · Glosario SF-0002, «Pérdida (4)»: atraso en el pago mayor a 120 días calendario" },
+      "origen": "real",
+      "fuente": "SBS · Glosario de Términos e Indicadores Financieros SF-0002 (PDF enero-2025), créditos a pequeñas empresas, microempresas y de consumo, https://intranet2.sbs.gob.pe/estadistica/financiera/2025/Enero/SF-0002-en2025.PDF (verificado en la auditoría A7, 2026-11-30). Sustenta el castigo a 120 días (S-21)."
     },
     "umbrales_vencimiento_sbs_dias": {
       "corporativos_grandes_medianas": {
@@ -492,7 +501,9 @@
     },
     "formula": "logit(p') = logit(p) + ln(pi_objetivo/(1-pi_objetivo)) - ln(pi_origen/(1-pi_origen))",
     "formula_origen": {
-      "valor": "PLAN_MAESTRO_CONSTRUCCION.md §5.2 punto 4 (corrección de probabilidad a priori)"
+      "valor": "PLAN_MAESTRO_CONSTRUCCION.md §5.2 punto 4 (corrección de probabilidad a priori)",
+      "origen": "real",
+      "fuente": "Referencia metodológica: plan §5.2 punto 4 (decisión documentada del grupo); la fórmula se prueba en tests/amortizacion.test.ts (auditoría A7: faltaba declarar el origen)"
     },
     "parametro_admin": true
   },
@@ -543,6 +554,16 @@
         "justificacion": "S-12: sin datos de gastos de clientes; define el escenario más ajustado."
       }
     },
+    "recarga_min_soles": {
+      "valor": 50,
+      "origen": "supuesto",
+      "justificacion": "S-12 (auditoría A7, H-27): monto mínimo por recarga del cajero simulado. No existe un dato público de recargas; el valor estaba fijo en el código sin origen."
+    },
+    "recarga_max_soles": {
+      "valor": 5000,
+      "origen": "supuesto",
+      "justificacion": "S-12 (auditoría A7, H-27): monto máximo por recarga del cajero simulado, para que las billeteras no reciban montos irreales. No existe un dato público; el valor estaba fijo en el código sin origen."
+    },
     "recarga_media_soles": {
       "valor": 250,
       "origen": "supuesto",
@@ -551,7 +572,7 @@
     "dias_castigo": {
       "valor": 120,
       "origen": "supuesto",
-      "justificacion": "S-21 (decisión del grupo, auditoría A1/H-28): un préstamo con alguna cuota con más de 120 días de atraso se considera castigado y sale del ratio de mora (numerador y denominador), como la mora publicada por las Cajas, que no incluye castigos. 120 días es el atraso de la categoría Pérdida de la SBS para créditos de micro y pequeña empresa y consumo; la fuente se verifica en la auditoría A7."
+      "justificacion": "S-21 (decisión del grupo, auditoría A1/H-28): un préstamo con alguna cuota con más de 120 días de atraso se considera castigado y sale del ratio de mora (numerador y denominador), como la mora publicada por las Cajas, que no incluye castigos. 120 días es el límite de la categoría Pérdida de la SBS para créditos a pequeñas empresas, microempresas y de consumo («atraso en el pago mayor a 120 días calendario», Glosario SBS SF-0002, https://intranet2.sbs.gob.pe/estadistica/financiera/2025/Enero/SF-0002-en2025.PDF, verificado en la auditoría A7). Simplificación: la SBS no obliga a castigar en ese momento; aquí se castiga al pasar el límite."
     },
     "proporcion_clientes_activos": {
       "valor": 0.75,

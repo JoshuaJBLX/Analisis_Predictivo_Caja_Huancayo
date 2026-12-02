@@ -3,16 +3,20 @@ import { z } from "zod";
 import { autorizar, errorServidor } from "@/lib/api";
 import { id, mutarBase } from "@/lib/db/store";
 import { redondear } from "@/lib/generador/amortizacion";
-import { hoyLima } from "@/lib/config";
+import { hoyLima, obtenerParametros } from "@/lib/config";
 import { excedeLimite } from "@/lib/limites";
 
-const esquema = z.object({ monto: z.number().min(50).max(5000) });
+// Auditoría A7 (H-27): los límites vienen de config/parametros.json (S-12), no fijos en el código.
+function esquema() {
+  const { recarga_min_soles: min, recarga_max_soles: max } = obtenerParametros().simulacion;
+  return z.object({ monto: z.number().min(min, `La recarga mínima es S/ ${min}`).max(max, `La recarga máxima es S/ ${max}`) });
+}
 
 export async function POST(request: Request) {
   try {
     const acceso = await autorizar(["cliente"]);
     if ("respuesta" in acceso) return acceso.respuesta;
-    const { monto } = esquema.parse(await request.json());
+    const { monto } = esquema().parse(await request.json());
     const resultado = await mutarBase((db) => {
       const limite = excedeLimite(db, "recargar_billetera", acceso.sesion.user_id);
       if (limite) return { error: limite, status: 429 };

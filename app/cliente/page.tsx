@@ -2,8 +2,8 @@ import Link from "next/link";
 import { ArrowRight, Bell, CreditCard, FileText, Wallet } from "lucide-react";
 import { contextoCliente } from "@/components/servidor/contexto-cliente";
 import { Aviso, EtiquetaOrigen, Kpi, PildoraEstado, Tarjeta, Vacio } from "@/components/ui";
-import { dinero, fechaCorta, porcentaje } from "@/components/formato";
-import { hoyLima } from "@/lib/config";
+import { dinero, fechaCorta, numero, porcentaje } from "@/components/formato";
+import { hoyLima, obtenerParametros } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
@@ -31,8 +31,9 @@ export default async function PortalClientePage() {
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
   const ultima = solicitudes[0];
 
+  const parametrosRecarga = obtenerParametros().simulacion;
   const accesos = [
-    { href: "/cliente/billetera", titulo: "Recargar billetera", texto: "Cajero simulado · S/ 50 a S/ 5 000", icono: Wallet },
+    { href: "/cliente/billetera", titulo: "Recargar billetera", texto: `Cajero simulado · S/ ${numero(parametrosRecarga.recarga_min_soles)} a S/ ${numero(parametrosRecarga.recarga_max_soles)}`, icono: Wallet },
     { href: "/cliente/solicitar", titulo: "Solicitar crédito", texto: "Cálculo informativo y banda de riesgo", icono: CreditCard },
     { href: "/cliente/cuotas", titulo: "Revisar cuotas", texto: "Paga desde tu saldo simulado", icono: FileText },
     { href: "/cliente/notificaciones", titulo: "Notificaciones", texto: `${noLeidas} sin leer`, icono: Bell },

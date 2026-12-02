@@ -9,7 +9,7 @@ import { dinero, leerRespuesta, mensajeError } from "@/components/formato";
 const MONTOS_RAPIDOS = [100, 250, 500];
 const TECLAS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "borrar"];
 
-export function FormularioRecarga({ saldoActual }: { saldoActual: number }) {
+export function FormularioRecarga({ saldoActual, minimo, maximo }: { saldoActual: number; minimo: number; maximo: number }) {
   const router = useRouter();
   const [monto, setMonto] = useState("250");
   const [paso, setPaso] = useState<"monto" | "confirmar">("monto");
@@ -18,7 +18,7 @@ export function FormularioRecarga({ saldoActual }: { saldoActual: number }) {
   const [exito, setExito] = useState<string | null>(null);
 
   const valor = Number(monto);
-  const valido = Number.isFinite(valor) && valor >= 50 && valor <= 5000;
+  const valido = Number.isFinite(valor) && valor >= minimo && valor <= maximo;
 
   function pulsar(tecla: string) {
     setError(null);
@@ -31,7 +31,7 @@ export function FormularioRecarga({ saldoActual }: { saldoActual: number }) {
 
   async function confirmar() {
     if (!valido) {
-      setError("El monto debe estar entre S/ 50 y S/ 5 000.");
+      setError(`El monto debe estar entre ${dinero(minimo, 0)} y ${dinero(maximo, 0)}.`);
       return;
     }
     setCargando(true);
@@ -63,7 +63,7 @@ export function FormularioRecarga({ saldoActual }: { saldoActual: number }) {
 
       {paso === "monto" ? (
         <div className="mt-4">
-          <p className="text-xs text-texto-suave">Saldo actual: {dinero(saldoActual)} · ingresa un monto de S/ 50 a S/ 5 000.</p>
+          <p className="text-xs text-texto-suave">Saldo actual: {dinero(saldoActual)} · ingresa un monto de {dinero(minimo, 0)} a {dinero(maximo, 0)}.</p>
           <div className="mt-3 rounded-xl border border-borde bg-superficie px-4 py-3 text-right">
             <span className="text-sm text-texto-suave">S/</span>
             <span className="ml-2 text-3xl font-semibold tabular-nums text-texto">{monto || "0"}</span>
