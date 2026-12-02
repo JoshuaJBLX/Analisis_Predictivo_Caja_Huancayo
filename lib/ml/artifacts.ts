@@ -65,6 +65,34 @@ export function artefactoMetricas(): ArtefactoMetricas {
   return metricasCache;
 }
 
+export interface ResumenOficial {
+  auc: number;
+  recall: number;
+  precision: number;
+  costo: number;
+  n_prueba: number;
+  n_malos_prueba: number;
+}
+
+/** Métricas oficiales del C2 (prueba, umbral 0,15) en el mismo formato que el reentrenamiento,
+ *  para mostrarlas lado a lado (plan 5.4; auditoría A3, H-40). Se calculan desde la matriz
+ *  oficial guardada; no se reentrena nada. */
+export function resumenOficial(): ResumenOficial {
+  const o = artefactoMetricas().oficiales as {
+    auc_prueba: number; matriz_confusion: { VN: number; FP: number; FN: number; VP: number };
+  };
+  const { VN, FP, FN, VP } = o.matriz_confusion;
+  const { costo_fn, costo_fp } = artefactoLogistica();
+  return {
+    auc: o.auc_prueba,
+    recall: VP / (VP + FN),
+    precision: VP / (VP + FP),
+    costo: FN * costo_fn + FP * costo_fp,
+    n_prueba: VN + FP + FN + VP,
+    n_malos_prueba: VP + FN,
+  };
+}
+
 export function bandaDe(prob: number, a = artefactoLogistica()): Banda {
   // Convención acordada en docs/KPIS.md y docs/ARQUITECTURA.md:
   // Bajo p ≤ 0,15 · Medio 0,15 < p ≤ 0,50 · Alto p > 0,50.

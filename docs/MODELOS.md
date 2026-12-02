@@ -150,8 +150,8 @@ Mismo split, mismo preprocesamiento, misma CV y umbral propio de mínimo costo e
 
 - El **árbol de decisión** es el más débil (AUC CV 0,597); memoriza reglas simples y pierde poder de ordenamiento.
 - **Random Forest** iguala el AUC de prueba de la logística (0,731) y tiene mejor exactitud y F1, pero su umbral de costo es 0,30 y es mucho menos explicable: no da coeficientes ni odds ratios.
-- **Gradient Boosting** tiene el AUC de prueba más alto (0,750) y el menor costo (181), con la misma sensibilidad (0,800). Aun así, su ventaja es pequeña y viene con más complejidad y menor interpretabilidad.
-- La **regresión logística** se mantiene como modelo oficial porque da una probabilidad directa y calibrable, permite explicar cada decisión con coeficientes y contribuciones, es estable con solo 1 000 casos y su desempeño es comparable al de modelos más complejos. El equipo puede cambiar de modelo más adelante si obtiene más datos y valida la ganancia.
+- **Gradient Boosting** tiene el AUC de prueba más alto (0,750 vs. 0,731) y el menor costo de prueba (181 vs. 193), con la misma sensibilidad (0,800). **Esto hay que decirlo tal cual:** en la prueba, Gradient Boosting fue mejor que la logística. Pero la elección del modelo se hizo con la **validación cruzada en entrenamiento** (AUC CV 0,804 de la logística vs. 0,787 de Gradient Boosting), no mirando la prueba: elegir por la prueba sería usarla dos veces y sobrestimar el resultado. Además, la diferencia de prueba (0,019 de AUC; 12 puntos de costo sobre 300 casos) es menor que la variación normal entre pliegues (± 0,035 a ± 0,037), así que con 1 000 datos no se puede afirmar que uno sea realmente mejor que el otro.
+- La **regresión logística** se mantiene como modelo oficial porque: (1) ganó en la validación cruzada, que fue el criterio fijado antes de mirar la prueba; (2) da una probabilidad directa y calibrable (corrección de prior, sección 5.2 del plan); (3) permite explicar cada decisión con coeficientes y contribuciones que suman exactamente el logit (prueba `tests/explicacion.test.ts`); (4) se puede reentrenar y verificar en TypeScript dentro de la app (sección 6.1); y (5) es estable con solo 1 000 casos. El equipo puede cambiar a Gradient Boosting si con datos propios de la Caja la ganancia se confirma en validación cruzada y en una prueba independiente.
 
 ### 5.1 Hiperparámetros usados en la comparación
 
@@ -195,10 +195,28 @@ Se probaron `C ∈ {0,1; 1,0; 10,0}` y `class_weight ∈ {None, 'balanced'}` con
 - Los datos son créditos de un banco alemán de **1973-1975**, en marcos alemanes, con **30 % de malos pagadores** (sobrerrepresentación). Las probabilidades sirven para **ordenar** riesgo, no para estimar la mora de Caja Huancayo.
 - Con 1 000 filas, el AUC de prueba (0,731) y la desviación de la CV (±0,037) muestran incertidumbre; conviene reentrenar con datos propios de la Caja.
 - La matriz de costos `FN=5, FP=1` es una suposición de negocio. Si el costo real cambia, hay que recalcular el umbral.
-- El one-hot conserva **todas** las categorías; con L2 los coeficientes no son contrates causales frente a una categoría base. Usarlos como explicación local es válido dentro del modelo, no como evidencia causal.
+- El one-hot conserva **todas** las categorías; con L2 los coeficientes no son contrastes causales frente a una categoría base. Usarlos como explicación local es válido dentro del modelo, no como evidencia causal.
 - K-Means usa solo tres variables numéricas; los nombres de segmentos se asignan **después** de ver la tasa de mal pago, por lo que el agrupamiento en sí no supervisó esa etiqueta.
 - Se excluyeron `famges` y `gastarb` por ética; esa decisión puede quitar señal predictiva, pero evita discriminación por sexo/estado civil o nacionalidad.
 - El límite de las bandas sigue `pd.cut(..., right=True)`; TypeScript debe replicar esa regla si quiere coincidencia exacta en los 1 000 casos.
+- Detalle de borde (heredado del C2, no se cambia): una probabilidad **exactamente** 0,15 cae en la banda Bajo (`p <= 0,15`) pero el umbral de decisión la marca como riesgosa (`p >= 0,15`). En los 1 000 casos no ocurre ninguna probabilidad exactamente igual a 0,15, así que no afecta resultados; se documenta para que nadie lo tome como error nuevo.
+- **Signos de los coeficientes vs. datos crudos:** en 32 de 35 categorías con tasa de mal pago claramente distinta del 30 %, el signo del coeficiente coincide con la tasa cruda. Las 3 excepciones (`Recapacitación`, `≥ 7 años` de empleo y `Gerente / independiente / alta calificación`) son efectos de ajustar por las demás variables (por ejemplo, esos perfiles piden montos y plazos mayores, que ya suben el riesgo por su cuenta). Las tres numéricas tienen el signo esperado: más plazo y más monto suben el riesgo; más edad lo baja.
+
+## 6.1 Capa 3 · Reentrenamiento en TypeScript
+
+La app incluye un entrenador de regresión logística L2 en TypeScript (`lib/ml/entrenar.ts`, método de Newton-Raphson, `C = 1`), para demostrar que el sistema puede reentrenarse cuando lleguen datos reales.
+
+**Prueba de equivalencia con scikit-learn** (`tests/entrenar.test.ts`, plan 5.4): con la **misma partición** del C2 (columna `conjunto` del golden: 700 / 300), el entrenador de TypeScript da:
+
+| Resultado | scikit-learn (C2) | TypeScript |
+|---|---:|---:|
+| AUC de prueba | 0,731 | 0,731 (diferencia < 0,01) |
+| Matriz con umbral 0,15 | 107 / 103 / 18 / 72 | 107 / 103 / 18 / 72 |
+| Coeficientes | — | diferencia máxima ≈ 0,005 |
+
+La pequeña diferencia de coeficientes se debe a que scikit-learn (L-BFGS) se detiene con tolerancia 1e-4, mientras que Newton llega al óptimo exacto; el ordenamiento y las decisiones son idénticos.
+
+**Botón «Reentrenar con la cartera actual»** (`/admin/modelos`): entrena con los préstamos de la **cartera simulada** (una fila por préstamo con al menos una cuota vencida a la fecha; mismas 18 variables; objetivo = el préstamo llegó a más de 30 días de atraso; partición 70/30 estratificada con la semilla). Muestra lado a lado las métricas oficiales UCI y las del reentrenado. Texto obligatorio: *«Prueba de consistencia sobre datos simulados. No mide precisión real. Demuestra que el sistema puede reentrenarse cuando lleguen datos reales de la Caja.»* El modelo reentrenado se guarda en la tabla `modelos` como `reentrenado_simulado`, inactivo; **nunca** sobrescribe `ml/artifacts` y las predicciones siguen usando el modelo oficial.
 
 ---
 
@@ -225,7 +243,7 @@ type Logistica = {
 
   escalador: {
     media: Record<string, number>;         // claves: plazo_meses, monto_dm, edad
-    escala: Record<string, number>;        // same keys; scale_ del StandardScaler
+    escala: Record<string, number>;        // mismas claves; scale_ del StandardScaler
   };
   coeficientes: number[];                  // 60 valores, alineados con columnas
   intercepto: number;                      // intercept_[0]
@@ -234,7 +252,7 @@ type Logistica = {
   costo_fn: number;                        // 5
   costo_fp: number;                        // 1
   etiquetas: Record<string, string>;       // MISMAS 60 claves que columnas
-  metricas: Record<string, unknown>;       // detalle below
+  metricas: Record<string, unknown>;       // detalle abajo
 };
 ```
 
@@ -385,15 +403,18 @@ Columnas, **en este orden exacto**:
 1. `id_credito` (entero)
 2. Las 15 categóricas, en el orden de `features_categoricas`
 3. `plazo_meses`, `monto_dm`, `edad` (enteros)
-4. `prob` (float con 12 decimales, punto decimal)
-5. `banda` (`Bajo` | `Medio` | `Alto`)
-6. `segmento` (uno de los tres nombres S1/S2/S3)
-7. `conjunto` (`Entrenamiento` | `Prueba`)
-8. `mal_pagador` (0 | 1)
+4. `prob` (float con 12 decimales, punto decimal): `p_cv` en entrenamiento y `p_te` en prueba
+5. `prob_modelo_final` (float): probabilidad del **modelo final** ajustado con los 700 de entrenamiento, para los 1 000 créditos (auditoría A3, H-07)
+6. `banda` (`Bajo` | `Medio` | `Alto`)
+7. `segmento` (uno de los tres nombres S1/S2/S3)
+8. `conjunto` (`Entrenamiento` | `Prueba`)
+9. `mal_pagador` (0 | 1)
+
+En total, 25 columnas.
 
 1 000 filas, UTF-8 sin BOM, separador de coma, `lineterminator='\n'`.
 
-La fila contiene el perfil completo, así que la prueba golden de TypeScript puede reconstruir la probabilidad desde la propia fila y compararla con `prob` con error < 1e-6. Para los créditos de entrenamiento, `prob` es `p_cv`; para los de prueba, `p_te`.
+La fila contiene el perfil completo, así que la prueba golden de TypeScript (`tests/golden.test.ts`) reconstruye la probabilidad desde la propia fila y la compara con `prob_modelo_final` en los **1 000** créditos con error < 1e-6. `prob` solo coincide con el modelo final en los 300 de prueba: en los 700 de entrenamiento es `p_cv`, que viene de los modelos de cada pliegue y por eso no se puede reproducir con los coeficientes finales (es lo correcto para no evaluar con trampa).
 
 ---
 
