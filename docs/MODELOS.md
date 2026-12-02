@@ -452,13 +452,23 @@ En el plan gratuito de Gemini, Google puede usar el contenido para mejorar sus p
   - Se piden en **lotes de 10** casos por pedido: 6 pedidos en total.
   - El LLM y la logística (umbral 0,15) se comparan en **los mismos casos** con AUC, exactitud, recall, precisión, costo (5·FN + FP) y % de acuerdo.
 - **Calidad:** 10 casos (3 Bajo, 4 Medio, 3 Alto). Se revisa que vengan veredicto, probabilidad, confianza, 3 factores y explicación en español, y que «coincide con el ML» esté bien calculado.
-- **Resultados: pendientes.** Este equipo no tiene claves de IA (decisión del dueño, 2026-11-30). Cuando haya una clave en `.env.local`:
+- **Resultados (2026-12-02, `ml/evaluacion/llm_vs_logistica.json`):**
+  - Muestra: 60 de los 300 créditos de prueba del C2 (18 malos), estratificada con semilla 40129. Se pidieron en 6 lotes de 10 y **no falló ninguno**.
+  - Respondió **Gemini (`gemini-3.5-flash-lite`)**: los modelos gratuitos de OpenRouter estaban saturados (429) y entró el respaldo.
 
-  ```powershell
-  $env:RS_EVALUAR_LLM = "1"; npx vitest run tests/auditoria/evaluar_llm.test.ts
-  ```
+  | Métrica (mismos 60 casos) | IA generativa | Regresión logística (umbral 0,15) |
+  |---|---:|---:|
+  | AUC | 0,667 | **0,820** |
+  | Recall (malos detectados) | 44,4 % (8 de 18) | **88,9 %** (16 de 18) |
+  | Precisión | 0,421 | 0,457 |
+  | Exactitud | 0,650 | 0,650 |
+  | Costo de errores (5·FN + FP) | 61 | **29** |
+  | Acuerdo IA ↔ logística | 63,3 % | |
 
-  El resultado queda en `ml/evaluacion/llm_vs_logistica.json` y debe copiarse a esta sección con su interpretación.
+  - **Calidad (10 casos: 3 Bajo, 4 Medio, 3 Alto):** los 10 trajeron veredicto, probabilidad, confianza, 3 factores y una explicación en español. Coincidieron con el ML en 5 de 10: en los 4 casos de banda Media la IA dijo «paga», donde el ML pide revisión.
+  - **Lectura:** la IA es **más permisiva**. Deja pasar el doble de malos pagadores y su costo duplica al de la logística. Esto respalda con números que el modelo principal es la logística y la IA es solo una segunda opinión que explica en lenguaje natural.
+  - La AUC de la logística en esta muestra (0,820) es mayor que en las 300 filas de prueba (0,731) por variación de muestra; la comparación es justa porque ambos modelos se miden en los **mismos** 60 casos.
+- **Para repetirla:** `$env:RS_EVALUAR_LLM = "1"; npx vitest run tests/auditoria/evaluar_llm.test.ts`. Desde A12 tiene el mismo respaldo OpenRouter → Gemini que la app y deja 4,5 s entre pedidos para respetar el límite por minuto.
 - **Cómo leerlo:** la logística se entrenó con esos datos y el LLM no. Si el LLM queda por debajo, eso respalda usarlo solo como segunda opinión. Si coincide mucho, aporta poco más que el ML.
 
 ### 8.4 Opiniones guardadas para la sustentación
@@ -470,6 +480,8 @@ $env:RS_PRECALCULAR_OPINIONES = "1"; npx vitest run tests/auditoria/precalcular_
 ```
 
 Después, el modo demo las muestra aunque en la sustentación no haya cupo.
+
+**Hecho el 2026-12-02:** se guardaron 9 de 10 opiniones (bandas Baja, Media y Alta, incluidas las 2 solicitudes del cliente demo). En total quedan 11 opiniones válidas en 9 solicitudes, todas de Gemini, con 72,7 % de coincidencia con el ML.
 
 ---
 

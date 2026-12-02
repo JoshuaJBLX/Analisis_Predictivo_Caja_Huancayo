@@ -12,6 +12,16 @@ import type { Database } from "@/lib/types";
 const N = Number(process.env.RS_N_GENERADOR ?? 150);
 const SEMILLA = 40129;
 const DIAS_AVANCE = 75;
+/** Auditoría A12 (H-97): la cartera se genera hasta «hoy» y, con 150 clientes (≈ 20 morosos
+ *  latentes), la mora de un día concreto varía mucho según la fecha del reloj (30/11: 6,0 % ·
+ *  01/12: 2,5 % · 02/12: 0,0 % · 03/12: 5,9 %). La prueba fallaba o pasaba según el día en que
+ *  se corría. Ahora usa siempre el mismo «hoy»: la fecha de la auditoría A4. En producción la
+ *  cartera no se regenera cada día: avanza con la puesta al día, así que no tiene este salto. */
+const HOY_FIJO = new Date("2026-11-30T17:00:00Z"); // 12:00 en Lima
+function congelarHoy(): void {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(HOY_FIJO);
+}
 const origen = process.cwd();
 const temporales: string[] = [];
 
@@ -75,6 +85,7 @@ let hoy = "";
 let inicio = "";
 
 beforeAll(async () => {
+  congelarHoy();
   base = await entorno();
   await base.cartera.generarCorrida({ n_clientes: N, semilla: SEMILLA, admin_id: "auditoria-a4" });
   db = structuredClone(await base.store.leerBase());
@@ -318,8 +329,7 @@ describe("A4 · puesta al día", () => {
     await m.cartera.generarCorrida({ n_clientes: Math.min(N, 100), semilla: SEMILLA, admin_id: "auditoria-a4" });
     const inicial = await m.store.leerBase();
     const moraInicial = inicial.kpi_diario.find((k) => k.fecha === m.config.hoyLima())!.mora_simulada;
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date(Date.now() + DIAS_AVANCE * 86400000));
+    vi.setSystemTime(new Date(HOY_FIJO.getTime() + DIAS_AVANCE * 86400000));
     const hoyFuturo = m.config.hoyLima();
     const t0 = performance.now();
     // Dos llamadas simultáneas: la segunda espera el bloqueo y continúa donde quedó la primera.
@@ -331,7 +341,7 @@ describe("A4 · puesta al día", () => {
     const otra = await m.ponerAlDia.ponerAlDia();
     expect(otra.procesados).toBe(0);
     expect(huella(await m.store.leerBase())).toBe(huella(despues));
-    vi.useRealTimers();
+    congelarHoy();
     process.chdir(origen);
 
     const estado = despues.estado_sistema[0];
@@ -368,12 +378,11 @@ describe("A4 · corrida sobre una cartera que no estaba al día", () => {
     const m = await entorno();
     await m.cartera.generarCorrida({ n_clientes: 60, semilla: 21, admin_id: "auditoria-a4" });
     const viejos = new Set((await m.store.leerBase()).prestamos.map((p) => p.id));
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date(Date.now() + 20 * 86400000));
+    vi.setSystemTime(new Date(HOY_FIJO.getTime() + 20 * 86400000));
     const hoyFuturo = m.config.hoyLima();
     await m.cartera.generarCorrida({ n_clientes: 60, semilla: 22, admin_id: "auditoria-a4" });
     const d = await m.store.leerBase();
-    vi.useRealTimers();
+    congelarHoy();
     process.chdir(origen);
     const atascadas = d.cuotas.filter((c) => viejos.has(c.prestamo_id) && c.estado === "pendiente" && c.fecha_vencimiento <= hoyFuturo);
     expect(atascadas).toHaveLength(0);
