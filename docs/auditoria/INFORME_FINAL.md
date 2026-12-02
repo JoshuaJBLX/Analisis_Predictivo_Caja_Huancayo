@@ -27,14 +27,14 @@
 
 ## 2. Qué se corrigió
 
-**95 hallazgos** registrados (H-01 a H-96; el número H-87 no se usó):
+**96 hallazgos** registrados (H-01 a H-97; el número H-87 no se usó):
 
 | Severidad | Total | Corregidos | Aceptados con justificación |
 |---|---:|---:|---:|
 | 🔴 Crítico | 7 | **7** | 0 |
 | 🟠 Alto | 18 | **18** | 0 |
 | 🟡 Medio | 44 | 41 | 3 (H-15, H-55, H-93) |
-| 🔵 Bajo | 26 | 23 | 3 (H-13, H-25, H-42) |
+| 🔵 Bajo | 27 | 24 | 3 (H-13, H-25, H-42) |
 
 **Los más importantes, en simple:**
 
