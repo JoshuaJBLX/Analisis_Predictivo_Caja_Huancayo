@@ -97,6 +97,8 @@ const ESTADOS: Record<string, string> = {
   cancelado: "bg-borde/60 text-texto-suave ring-borde",
   en_mora: "bg-riesgo/25 text-coral-claro ring-coral/40",
   castigado: "bg-borde text-texto-suave ring-borde",
+  completada: "bg-verde/15 text-verde ring-verde/40",
+  error: "bg-riesgo/25 text-coral-claro ring-coral/40",
   Bajo: "bg-verde/15 text-verde ring-verde/40",
   Medio: "bg-dorado/15 text-dorado ring-dorado/40",
   Alto: "bg-riesgo/25 text-coral-claro ring-coral/40",
