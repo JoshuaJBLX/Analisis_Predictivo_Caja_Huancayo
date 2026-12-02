@@ -1,0 +1,27 @@
+# Auditoría A11: lo que NO se sube a Vercel al desplegar con la CLI desde la laptop
+# (vercel deploy). La app no lo necesita y algunos archivos son privados.
+
+# Secretos: las variables se cargan en el panel de Vercel, nunca como archivo.
+.env
+.env.*
+!.env.example
+
+# Entornos y resultados locales
+.venv/
+node_modules/
+.next/
+data/
+contingencia/
+coverage/
+*.tsbuildinfo
+
+# Material del C2 que la app no usa (queda en GitHub)
+00_PARA_SUBIR/
+01_Datos/
+02_Colab/
+03_PowerBI/
+04_Documentacion/
+_recursos/
+
+# Pruebas (no se ejecutan en producción)
+tests/

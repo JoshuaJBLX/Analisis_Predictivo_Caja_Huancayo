@@ -1,8 +1,8 @@
 # Estado de auditoría · RiesgoScore Huancayo
 
-- **Última actualización:** 2026-12-01 · Prompt **A10** (preparación del despliegue)
-- **Ramas:** `auditoria` (A0) → `auditoria-a1` (A1) → `auditoria-a2` (A2) → `auditoria-a3` (A3) → `auditoria-a4` (A4) → `auditoria-a5` (A5) → `auditoria-a6` (A6) → `auditoria-a7` (A7) → `auditoria-a8` (A8) → `auditoria-a9` (A9) → `auditoria-a10` (A10)
-- **Informes:** [`00_inventario.md`](00_inventario.md) · [`01_calidad.md`](01_calidad.md) · [`02_funcional.md`](02_funcional.md) · [`03_ml.md`](03_ml.md) · [`04_generador.md`](04_generador.md) · [`05_seguridad.md`](05_seguridad.md) · [`06_llm.md`](06_llm.md) · [`07_datos_fuentes.md`](07_datos_fuentes.md) · [`08_powerbi.md`](08_powerbi.md) · [`09_ux_rendimiento.md`](09_ux_rendimiento.md) · [`10_predespliegue.md`](10_predespliegue.md)
+- **Última actualización:** 2026-12-01 · Prompt **A11** (despliegue y verificación en producción) · **URL: https://riesgoscore-huancayo.vercel.app**
+- **Ramas:** `auditoria` (A0) → `auditoria-a1` (A1) → `auditoria-a2` (A2) → `auditoria-a3` (A3) → `auditoria-a4` (A4) → `auditoria-a5` (A5) → `auditoria-a6` (A6) → `auditoria-a7` (A7) → `auditoria-a8` (A8) → `auditoria-a9` (A9) → `auditoria-a10` (A10) → unidas en `main` (PR #1–#11, 2026-12-01) → `auditoria-a11` (A11)
+- **Informes:** [`00_inventario.md`](00_inventario.md) · [`01_calidad.md`](01_calidad.md) · [`02_funcional.md`](02_funcional.md) · [`03_ml.md`](03_ml.md) · [`04_generador.md`](04_generador.md) · [`05_seguridad.md`](05_seguridad.md) · [`06_llm.md`](06_llm.md) · [`07_datos_fuentes.md`](07_datos_fuentes.md) · [`08_powerbi.md`](08_powerbi.md) · [`09_ux_rendimiento.md`](09_ux_rendimiento.md) · [`10_predespliegue.md`](10_predespliegue.md) · [`11_produccion.md`](11_produccion.md)
 
 ## Avance por prompt
 
@@ -19,7 +19,7 @@
 | A8 | Exportación Power BI | ✅ Hecho (medidas DAX = KPIs de la app) |
 | A9 | UX, accesibilidad y rendimiento | ✅ Hecho (paginación en el servidor, WCAG AA, 0 desbordes a 375 px) |
 | A10 | Pre-despliegue | ✅ Hecho (región gru1, cron diario, ZIP por partes; Vercel se crea en A11) |
-| A11 | Despliegue y verificación | Pendiente |
+| A11 | Despliegue y verificación | ✅ Hecho (publicado en Vercel; guía docente completa en producción; IA con claves ❌ sin probar) |
 | A12 | Informe final y preguntas del docente | Pendiente |
 
 ## Verificaciones del auditor
@@ -30,6 +30,7 @@
 | `npm run lint` | 0 errores, 0 avisos | 2026-12-01 |
 | `npm run typecheck` | 0 errores | 2026-12-01 |
 | `npm test` | 27 archivos / 165 pruebas en verde (A10; las de integración, rutas, medición, rendimiento, contingencia, generación y evaluación real de la IA se activan aparte) | 2026-12-01 |
+| Producción en Vercel (A11) | Guía docente con los 3 roles: todo ✅; 40 vistas a 375/1 280 px sin fallas; generador de 50 clientes en < 10 s; ZIP de 2,16 MB enviado por partes; cron 401 sin secreto y ejecutado a mano; región gru1; Supabase con 2 998 peticiones 2xx y 0 errores | 2026-12-01 |
 | Producción en Supabase (solo lectura, A10) | Migraciones 0001–0004 aplicadas; RLS en 17/17 tablas; 3 cuentas demo; 300 clientes; 44 MB; asesores: 2 avisos aceptados con justificación | 2026-12-01 |
 | ZIP de contingencia desde el Supabase real (`tests/auditoria/contingencia.test.ts`) | 1,84 MB con 300 clientes (≈ 6 KB por cliente), bajo el tope de 4,5 MB de Vercel; copia en `contingencia/` | 2026-12-01 |
 | Recorrido automático de las 18 pantallas a 375 px y 1 280 px (Playwright, 500 clientes) | 40 vistas sin desbordes, sin letra < 12 px, sin fallas de contraste WCAG AA, sin campos sin nombre y con un solo `h1` | 2026-12-01 |
@@ -86,7 +87,7 @@ Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo.
 | H-23 | 🔵 | Notificación de nueva solicitud a analistas solo en modo local. | `app/api/cliente/solicitud/route.ts` | ✅ **Corregido** (A1, junto con H-05) |
 | H-24 | 🟡 | El "lock" de `estado_sistema` en la puesta al día nunca se guardaba en verdadero (se ponía y quitaba en la misma operación). | `lib/generador/ponerAlDia.ts` | ✅ **Corregido** por el bloqueo en la base (H-04) |
 | H-25 | 🔵 | Aviso de Supabase: `control_concurrencia` tiene RLS sin políticas. | Security Advisor | **Aceptado**: es intencional, solo la usa el servidor con la clave secreta |
-| H-26 | 🟡 | Escrituras de unos 1,8 s por la distancia a la base (São Paulo). | Log de `next dev`; en A9, carga en frío de 4,96 s desde Lima (`tests/auditoria/rendimiento.test.ts`); sin configuración Vercel usaría `iad1` (Washington) | 🔧 **Configurado en A10**: `vercel.json` → `regions: ["gru1"]` (São Paulo = sa-east-1). Se mide en A11 |
+| H-26 | 🟡 | Escrituras de unos 1,8 s por la distancia a la base (São Paulo). | Log de `next dev`; en A9, carga en frío de 4,96 s desde Lima (`tests/auditoria/rendimiento.test.ts`); sin configuración Vercel usaría `iad1` (Washington) | ✅ **Corregido** (A10–A11): funciones en `gru1` (cabecera `…::gru1::…`; Supabase ve las consultas desde GRU). Primera carga fría 5–9 s; páginas siguientes 0,5–1 s |
 | H-27 | 🔵 | Límites de recarga (S/ 50 a 5 000) fijos en el código, sin origen en `parametros.json`. | `app/api/cliente/recarga/route.ts:8` | ✅ **Corregido** (A7): `simulacion.recarga_min_soles` / `recarga_max_soles` (S-12); mensaje en español |
 
 ### Hallazgos de A2 (recorrido funcional)
@@ -196,6 +197,15 @@ Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo.
 | H-90 | 🟡 | Supabase Free se pausa tras 7 días sin uso y el primer visitante del día espera la puesta al día. | Documentación de Supabase y Vercel | ✅ **Corregido** (decisión del dueño): cron diario protegido con `CRON_SECRET` a las 00:05 de Lima |
 | H-91 | 🔵 | Guía de despliegue desactualizada (`gh`, bloqueo «por proceso», `AUTH_SECRET` obligatoria en Vercel, `ZONA_HORARIA` sin uso; sin región, cron ni límites de Hobby). | `docs/DESPLEGAMIENTO.md` (versión anterior) | ✅ **Corregido**: guía reescrita; `.env.example` y `ARQUITECTURA.md` al día |
 | — | ➖ | Asesor de Supabase: `control_concurrencia` con RLS y sin políticas; protección de contraseñas filtradas apagada. | `get_advisors` (security) | **Aceptado**: tabla solo del servidor (intencional); la protección es «Pro Plan and above» y el proyecto es Free |
+
+### Hallazgos de A11 (producción)
+
+| ID | Sev. | Hallazgo | Evidencia | Estado |
+|---|---|---|---|---|
+| H-92 | 🔵 | El sitio no tenía ícono (`/favicon.ico` → 404 en la consola). | Recorrido en producción | ✅ **Corregido**: `app/icon.svg` |
+| H-93 | 🟡 | Cada escritura obliga a las otras instancias a releer la base completa: 33 lecturas completas en 15 min de pruebas intensas. El plan Free trae 5 GB de egreso al mes. | Registros de Supabase (`query_logs`), 01:20–01:35 UTC | **Abierto con mitigación**: revisar Supabase → Usage → Egress; no repetir pruebas automáticas pesadas en producción; rediseño (versiones por tabla) después del examen |
+| H-94 | 🔵 | La CLI creó el proyecto con «Framework: Other» y Node 26. | `vercel project inspect` | ✅ **Corregido**: `vercel.json` framework nextjs; `engines.node` 24.x |
+| H-95 | 🔵 | `vercel link` agregó `.env*` a `.gitignore`, que ocultaba `.env.example`. | `git diff .gitignore` | ✅ **Corregido** |
 
 ## Decisiones del dueño (2026-11-29)
 
