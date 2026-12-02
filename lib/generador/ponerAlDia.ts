@@ -42,16 +42,43 @@ export function estadoPuestaAlDia(db: Database): { alDia: boolean; ultimaFecha: 
  *  de tiempo (la siguiente visita continúa donde quedó). */
 export async function programarPuestaAlDia(presupuestoMs = 45_000): Promise<void> {
   try {
-    const inicio = Date.now();
-    if (estadoPuestaAlDia(await leerBase()).alDia) return;
-    for (let lote = 0; lote < 10 && Date.now() - inicio < presupuestoMs; lote++) {
-      const r = await ponerAlDia();
-      if (!r.ok || r.pendientes === 0) return;
-    }
+    await ejecutarPuestaAlDia(presupuestoMs);
   } catch (error) {
     // Nunca rompe la navegación: el admin puede reintentarlo con "Poner al día ahora".
     console.error("[puesta al día automática]", error);
   }
+}
+
+export interface ResumenPuestaAlDia {
+  lotes: number;
+  procesados: number;
+  pendientes: number;
+  alDia: boolean;
+  ultimaFecha: string;
+  mensaje: string;
+}
+
+/** Procesa lotes de días (máx. 10 lotes de 60 días) hasta poner la cartera al día o hasta
+ *  agotar el presupuesto de tiempo. La usan la visita (45 s, dentro de `after()`) y la tarea
+ *  diaria de Vercel (auditoría A10, `/api/sistema/cron`, 240 s < 300 s del plan Hobby). */
+export async function ejecutarPuestaAlDia(presupuestoMs: number): Promise<ResumenPuestaAlDia> {
+  const inicio = Date.now();
+  let lotes = 0;
+  let procesados = 0;
+  let pendientes = 0;
+  let mensaje = "La cartera ya estaba al día";
+  if (!estadoPuestaAlDia(await leerBase()).alDia) {
+    while (lotes < 10 && Date.now() - inicio < presupuestoMs) {
+      const r = await ponerAlDia();
+      lotes += 1;
+      procesados += r.procesados;
+      pendientes = r.pendientes;
+      mensaje = r.mensaje;
+      if (!r.ok || r.pendientes === 0) break;
+    }
+  }
+  const final = estadoPuestaAlDia(await leerBase());
+  return { lotes, procesados, pendientes, alDia: final.alDia, ultimaFecha: final.ultimaFecha, mensaje };
 }
 
 /** Avanza la cartera día a día hasta hoy. Idempotente, con bloqueo y procesamiento por lotes. */

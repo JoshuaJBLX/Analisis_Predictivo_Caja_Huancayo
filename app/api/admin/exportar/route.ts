@@ -1,7 +1,11 @@
-import { NextResponse } from "next/server";
 import { autorizar, errorServidor } from "@/lib/api";
 import { leerBase, mutarBase } from "@/lib/db/store";
 import { exportarEstrella } from "@/lib/export/estrella";
+import { respuestaDescarga } from "@/lib/export/respuesta";
+
+// Auditoría A10 (H-88): tope explícito = máximo del plan Hobby de Vercel con Fluid compute.
+// El bloqueo de la base dura 280 s (lib/db/store.ts), así que siempre se libera antes.
+export const maxDuration = 300;
 
 export async function POST() {
   try {
@@ -16,12 +20,8 @@ export async function POST() {
         fecha: new Date().toISOString(), created_at: new Date().toISOString(),
       });
     });
-    return new NextResponse(new Uint8Array(resultado.buffer), {
-      headers: {
-        "Content-Type": "application/zip",
-        "Content-Disposition": `attachment; filename="${resultado.nombre}"`,
-      },
-    });
+    // A10 (H-89): por partes, para no chocar con el tope de 4,5 MB de Vercel.
+    return respuestaDescarga(new Uint8Array(resultado.buffer), resultado.nombre);
   } catch (error) {
     return errorServidor(error);
   }

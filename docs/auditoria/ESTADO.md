@@ -1,8 +1,8 @@
 # Estado de auditoría · RiesgoScore Huancayo
 
-- **Última actualización:** 2026-12-01 · Prompt **A9** (experiencia de uso, accesibilidad y rendimiento)
-- **Ramas:** `auditoria` (A0) → `auditoria-a1` (A1) → `auditoria-a2` (A2) → `auditoria-a3` (A3) → `auditoria-a4` (A4) → `auditoria-a5` (A5) → `auditoria-a6` (A6) → `auditoria-a7` (A7) → `auditoria-a8` (A8) → `auditoria-a9` (A9)
-- **Informes:** [`00_inventario.md`](00_inventario.md) · [`01_calidad.md`](01_calidad.md) · [`02_funcional.md`](02_funcional.md) · [`03_ml.md`](03_ml.md) · [`04_generador.md`](04_generador.md) · [`05_seguridad.md`](05_seguridad.md) · [`06_llm.md`](06_llm.md) · [`07_datos_fuentes.md`](07_datos_fuentes.md) · [`08_powerbi.md`](08_powerbi.md) · [`09_ux_rendimiento.md`](09_ux_rendimiento.md)
+- **Última actualización:** 2026-12-01 · Prompt **A10** (preparación del despliegue)
+- **Ramas:** `auditoria` (A0) → `auditoria-a1` (A1) → `auditoria-a2` (A2) → `auditoria-a3` (A3) → `auditoria-a4` (A4) → `auditoria-a5` (A5) → `auditoria-a6` (A6) → `auditoria-a7` (A7) → `auditoria-a8` (A8) → `auditoria-a9` (A9) → `auditoria-a10` (A10)
+- **Informes:** [`00_inventario.md`](00_inventario.md) · [`01_calidad.md`](01_calidad.md) · [`02_funcional.md`](02_funcional.md) · [`03_ml.md`](03_ml.md) · [`04_generador.md`](04_generador.md) · [`05_seguridad.md`](05_seguridad.md) · [`06_llm.md`](06_llm.md) · [`07_datos_fuentes.md`](07_datos_fuentes.md) · [`08_powerbi.md`](08_powerbi.md) · [`09_ux_rendimiento.md`](09_ux_rendimiento.md) · [`10_predespliegue.md`](10_predespliegue.md)
 
 ## Avance por prompt
 
@@ -18,7 +18,7 @@
 | A7 | Honestidad de datos y fuentes | ✅ Hecho (0 cifras reales sin fuente) |
 | A8 | Exportación Power BI | ✅ Hecho (medidas DAX = KPIs de la app) |
 | A9 | UX, accesibilidad y rendimiento | ✅ Hecho (paginación en el servidor, WCAG AA, 0 desbordes a 375 px) |
-| A10 | Pre-despliegue | Pendiente |
+| A10 | Pre-despliegue | ✅ Hecho (región gru1, cron diario, ZIP por partes; Vercel se crea en A11) |
 | A11 | Despliegue y verificación | Pendiente |
 | A12 | Informe final y preguntas del docente | Pendiente |
 
@@ -29,7 +29,9 @@
 | `npm install` | OK, 0 vulnerabilidades | 2026-11-29 |
 | `npm run lint` | 0 errores, 0 avisos | 2026-12-01 |
 | `npm run typecheck` | 0 errores | 2026-12-01 |
-| `npm test` | 26 archivos / 155 pruebas en verde (A9; las de integración, rutas, medición, rendimiento, generación y evaluación real de la IA se activan aparte) | 2026-12-01 |
+| `npm test` | 27 archivos / 165 pruebas en verde (A10; las de integración, rutas, medición, rendimiento, contingencia, generación y evaluación real de la IA se activan aparte) | 2026-12-01 |
+| Producción en Supabase (solo lectura, A10) | Migraciones 0001–0004 aplicadas; RLS en 17/17 tablas; 3 cuentas demo; 300 clientes; 44 MB; asesores: 2 avisos aceptados con justificación | 2026-12-01 |
+| ZIP de contingencia desde el Supabase real (`tests/auditoria/contingencia.test.ts`) | 1,84 MB con 300 clientes (≈ 6 KB por cliente), bajo el tope de 4,5 MB de Vercel; copia en `contingencia/` | 2026-12-01 |
 | Recorrido automático de las 18 pantallas a 375 px y 1 280 px (Playwright, 500 clientes) | 40 vistas sin desbordes, sin letra < 12 px, sin fallas de contraste WCAG AA, sin campos sin nombre y con un solo `h1` | 2026-12-01 |
 | Rendimiento con 500 clientes, versión de producción (`tests/auditoria/rendimiento.test.ts` y `curl`) | Páginas en 21–68 ms de servidor y ≤ 244 KB (≤ 29 KB comprimidas); antes la cartera pesaba 7 MB. Carga en frío desde el Supabase real: 4,96 s desde Lima (H-26) | 2026-12-01 |
 | Índices en Supabase (`pg_indexes`, solo lectura) | Las 17 tablas tienen índice en `orden_fila` y Postgres lo usa | 2026-12-01 |
@@ -84,7 +86,7 @@ Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo.
 | H-23 | 🔵 | Notificación de nueva solicitud a analistas solo en modo local. | `app/api/cliente/solicitud/route.ts` | ✅ **Corregido** (A1, junto con H-05) |
 | H-24 | 🟡 | El "lock" de `estado_sistema` en la puesta al día nunca se guardaba en verdadero (se ponía y quitaba en la misma operación). | `lib/generador/ponerAlDia.ts` | ✅ **Corregido** por el bloqueo en la base (H-04) |
 | H-25 | 🔵 | Aviso de Supabase: `control_concurrencia` tiene RLS sin políticas. | Security Advisor | **Aceptado**: es intencional, solo la usa el servidor con la clave secreta |
-| H-26 | 🟡 | Escrituras de unos 1,8 s por la distancia a la base (São Paulo). | Log de `next dev`; en A9, carga en frío de 4,96 s desde Lima (`tests/auditoria/rendimiento.test.ts`) | Abierto (A10: región `gru1` en Vercel, junto a la base) |
+| H-26 | 🟡 | Escrituras de unos 1,8 s por la distancia a la base (São Paulo). | Log de `next dev`; en A9, carga en frío de 4,96 s desde Lima (`tests/auditoria/rendimiento.test.ts`); sin configuración Vercel usaría `iad1` (Washington) | 🔧 **Configurado en A10**: `vercel.json` → `regions: ["gru1"]` (São Paulo = sa-east-1). Se mide en A11 |
 | H-27 | 🔵 | Límites de recarga (S/ 50 a 5 000) fijos en el código, sin origen en `parametros.json`. | `app/api/cliente/recarga/route.ts:8` | ✅ **Corregido** (A7): `simulacion.recarga_min_soles` / `recarga_max_soles` (S-12); mensaje en español |
 
 ### Hallazgos de A2 (recorrido funcional)
@@ -184,6 +186,16 @@ Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo.
 | H-84 | 🔵 | Dos `h1` en las páginas de rol y ninguno en login y registro. | Recorrido automático | ✅ **Corregido**: un `h1` por página |
 | H-85 | 🔵 | Gráfico de mora con grises, ámbar y azul fuera del estilo C2 y sin texto alternativo. | `components/grafico-mora.tsx` | ✅ **Corregido**: paleta C2 y `role="img"` con descripción |
 | H-86 | 🟡 | Con la instancia fría, las lecturas simultáneas descargaban la base completa varias veces. | `lib/db/store.ts` `leerBase()` | ✅ **Corregido**: una sola descarga compartida (prueba con Supabase falso) |
+
+### Hallazgos de A10 (preparación del despliegue)
+
+| ID | Sev. | Hallazgo | Evidencia | Estado |
+|---|---|---|---|---|
+| H-88 | 🔵 | Las rutas pesadas (generar, reentrenar, exportar, puesta al día) no declaraban su duración máxima. | `app/api/**/route.ts` | ✅ **Corregido**: `maxDuration = 300` (máximo Hobby); bloqueo 280 s y presupuestos 45/240 s caben |
+| H-89 | 🟡 | El ZIP de Power BI se respondía completo en memoria; Vercel corta a 4,5 MB y el ZIP pesa ≈ 6 KB por cliente (fallaría cerca de 730 clientes). | Export real: 1,84 MB con 300 clientes | ✅ **Corregido**: descarga por partes (`lib/export/respuesta.ts`) |
+| H-90 | 🟡 | Supabase Free se pausa tras 7 días sin uso y el primer visitante del día espera la puesta al día. | Documentación de Supabase y Vercel | ✅ **Corregido** (decisión del dueño): cron diario protegido con `CRON_SECRET` a las 00:05 de Lima |
+| H-91 | 🔵 | Guía de despliegue desactualizada (`gh`, bloqueo «por proceso», `AUTH_SECRET` obligatoria en Vercel, `ZONA_HORARIA` sin uso; sin región, cron ni límites de Hobby). | `docs/DESPLEGAMIENTO.md` (versión anterior) | ✅ **Corregido**: guía reescrita; `.env.example` y `ARQUITECTURA.md` al día |
+| — | ➖ | Asesor de Supabase: `control_concurrencia` con RLS y sin políticas; protección de contraseñas filtradas apagada. | `get_advisors` (security) | **Aceptado**: tabla solo del servidor (intencional); la protección es «Pro Plan and above» y el proyecto es Free |
 
 ## Decisiones del dueño (2026-11-29)
 
