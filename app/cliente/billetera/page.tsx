@@ -36,6 +36,7 @@ export default async function BilleteraPage() {
 
   return (
     <div className="space-y-5">
+      <h1 className="sr-only">Mi billetera simulada</h1>
       <div className="grid gap-4 sm:grid-cols-3">
         <Kpi etiqueta="Saldo disponible" valor={dinero(billetera.saldo)} nota={`Actualizado ${fechaCorta(billetera.actualizado_al)}`} icono={<Wallet size={17} />} tono="verde" />
         <Kpi etiqueta="Ingresos simulados" valor={dinero(ingresos)} nota="Ingresos, recargas y desembolsos" icono={<ArrowUpRight size={17} />} />
@@ -66,7 +67,7 @@ export default async function BilleteraPage() {
                             {TIPO_TEXTO[m.tipo] ?? m.tipo}
                           </span>
                         </td>
-                        <td className={`py-2 pr-4 font-semibold ${entra ? "text-verde" : "text-coral"}`}>
+                        <td className={`py-2 pr-4 font-semibold ${entra ? "text-verde" : "text-coral-claro"}`}>
                           {entra ? "+" : "−"} {dinero(m.monto)}
                         </td>
                         <td className="py-2 pr-4">{dinero(m.saldo_resultante)}</td>

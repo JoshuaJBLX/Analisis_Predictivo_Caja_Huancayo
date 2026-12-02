@@ -22,6 +22,19 @@ export interface ResultadoPuestaAlDia {
   mensaje: string;
 }
 
+/** Auditoría A9 (H-82): ¿falta poner la cartera al día? Lo usan la puesta automática y el aviso
+ *  de la interfaz («Poniendo la cartera al día…»), con la MISMA condición. */
+export function estadoPuestaAlDia(db: Database): { alDia: boolean; ultimaFecha: string; hoy: string } {
+  const hoy = hoyLima();
+  if (db.estado_sistema.length === 0 || db.clientes.length === 0) return { alDia: true, ultimaFecha: hoy, hoy };
+  const estado = estadoDelSistema(db);
+  return {
+    alDia: estado.ultima_fecha_procesada >= hoy && estado.version_kpi === VERSION_KPI,
+    ultimaFecha: estado.ultima_fecha_procesada,
+    hoy,
+  };
+}
+
 /** H-06 · Puesta al día automática "al entrar" (plan, sección 2 y Prompt 6).
  *  Se llama con `after()` desde los layouts de cada rol: corre DESPUÉS de enviar la
  *  página, así que no congela la pantalla. Si la cartera ya está al día no escribe
@@ -30,10 +43,7 @@ export interface ResultadoPuestaAlDia {
 export async function programarPuestaAlDia(presupuestoMs = 45_000): Promise<void> {
   try {
     const inicio = Date.now();
-    const db = await leerBase();
-    if (db.estado_sistema.length === 0 || db.clientes.length === 0) return;
-    const estado = estadoDelSistema(db);
-    if (estado.ultima_fecha_procesada >= hoyLima() && estado.version_kpi === VERSION_KPI) return;
+    if (estadoPuestaAlDia(await leerBase()).alDia) return;
     for (let lote = 0; lote < 10 && Date.now() - inicio < presupuestoMs; lote++) {
       const r = await ponerAlDia();
       if (!r.ok || r.pendientes === 0) return;

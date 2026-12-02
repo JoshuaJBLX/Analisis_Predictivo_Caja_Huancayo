@@ -30,7 +30,7 @@ export function BotonMarcarLeidas({ deshabilitado }: { deshabilitado: boolean })
       <button type="button" onClick={marcar} disabled={deshabilitado || cargando} className={`${CLASE_BOTON} px-3 py-1.5 text-xs`}>
         <CheckCheck size={14} aria-hidden /> {cargando ? "Marcando…" : "Marcar todo como leído"}
       </button>
-      {error && <span className="text-xs text-coral">{error}</span>}
+      {error && <span className="text-xs text-coral-claro">{error}</span>}
     </div>
   );
 }

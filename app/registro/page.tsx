@@ -14,6 +14,7 @@ export default async function RegistroPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
+      <h1 className="sr-only">Crear cuenta de cliente en RiesgoScore Huancayo</h1>
       <Tarjeta
         titulo="Crear cuenta de cliente"
         descripcion="Tu perfil inicial usa atributos UCI genéricos; luego podrás editarlos en Mi portal."

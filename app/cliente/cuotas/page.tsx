@@ -64,7 +64,7 @@ export default async function CuotasPage() {
                       <tr key={c.id} className="border-b border-borde/60 last:border-0">
                         <td className="py-2 pr-4 text-xs text-texto-suave">{prestamo?.id.slice(0, 8) ?? "—"}</td>
                         <td className="py-2 pr-4">#{c.numero}</td>
-                        <td className={`py-2 pr-4 ${c.estado === "vencida" ? "font-semibold text-coral" : ""}`}>{fechaCorta(c.fecha_vencimiento)}</td>
+                        <td className={`py-2 pr-4 ${c.estado === "vencida" ? "font-semibold text-coral-claro" : ""}`}>{fechaCorta(c.fecha_vencimiento)}</td>
                         <td className="py-2 pr-4">{dinero(c.capital)}</td>
                         <td className="py-2 pr-4">{dinero(c.interes)}</td>
                         <td className="py-2 pr-4 font-semibold">{dinero(c.monto)}</td>

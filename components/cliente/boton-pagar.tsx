@@ -47,7 +47,7 @@ export function BotonPagar({
       <button type="button" onClick={pagar} disabled={deshabilitado} className={`${CLASE_BOTON} px-3 py-1.5 text-xs`}>
         <CheckCircle2 size={13} aria-hidden /> {cargando ? "Pagando…" : motivo}
       </button>
-      {error && <span className="max-w-[18rem] text-right text-xs text-coral">{error}</span>}
+      {error && <span className="max-w-[18rem] text-right text-xs text-coral-claro">{error}</span>}
     </div>
   );
 }

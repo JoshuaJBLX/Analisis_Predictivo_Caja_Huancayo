@@ -7,7 +7,7 @@ const ESTILOS_ORIGEN: Record<Origen, string> = {
   real: "bg-verde/15 text-verde ring-verde/40",
   oficial: "bg-celeste/15 text-celeste ring-celeste/40",
   supuesto: "bg-dorado/15 text-dorado ring-dorado/40",
-  simulado: "bg-coral/15 text-coral ring-coral/40",
+  simulado: "bg-coral/15 text-coral-claro ring-coral/40",
 };
 
 const TEXTO_ORIGEN: Record<Origen, string> = {
@@ -41,7 +41,7 @@ export function Tarjeta({
   className?: string;
 }) {
   return (
-    <section className={`tarjeta-sombra rounded-2xl border border-borde bg-superficie p-5 ${className}`}>
+    <section className={`tarjeta-sombra min-w-0 rounded-2xl border border-borde bg-superficie p-5 ${className}`}>
       {(titulo || acciones) && (
         <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
@@ -86,20 +86,20 @@ export function Seccion({
 
 const ESTADOS: Record<string, string> = {
   pendiente: "bg-dorado/15 text-dorado ring-dorado/40",
-  vencida: "bg-riesgo/25 text-coral ring-coral/40",
+  vencida: "bg-riesgo/25 text-coral-claro ring-coral/40",
   pagada: "bg-verde/15 text-verde ring-verde/40",
   pagada_tarde: "bg-celeste/15 text-celeste ring-celeste/40",
   parcial: "bg-celeste/15 text-celeste ring-celeste/40",
   aprobada: "bg-verde/15 text-verde ring-verde/40",
   observada: "bg-dorado/15 text-dorado ring-dorado/40",
-  rechazada: "bg-riesgo/25 text-coral ring-coral/40",
+  rechazada: "bg-riesgo/25 text-coral-claro ring-coral/40",
   vigente: "bg-celeste/15 text-celeste ring-celeste/40",
   cancelado: "bg-borde/60 text-texto-suave ring-borde",
-  en_mora: "bg-riesgo/25 text-coral ring-coral/40",
+  en_mora: "bg-riesgo/25 text-coral-claro ring-coral/40",
   castigado: "bg-borde text-texto-suave ring-borde",
   Bajo: "bg-verde/15 text-verde ring-verde/40",
   Medio: "bg-dorado/15 text-dorado ring-dorado/40",
-  Alto: "bg-riesgo/25 text-coral ring-coral/40",
+  Alto: "bg-riesgo/25 text-coral-claro ring-coral/40",
 };
 
 export function PildoraEstado({ estado }: { estado: string }) {
@@ -122,7 +122,7 @@ export function Aviso({
   const estilo = tipo === "alerta"
     ? "border-dorado/40 bg-dorado/10 text-dorado"
     : tipo === "riesgo"
-      ? "border-riesgo/50 bg-riesgo/15 text-coral"
+      ? "border-riesgo/50 bg-riesgo/15 text-coral-claro"
       : "border-celeste/40 bg-celeste/10 text-texto";
   return (
     <div className={`flex gap-2 rounded-xl border px-3 py-2 text-sm ${estilo}`}>
@@ -178,7 +178,7 @@ const TONOS_KPI: Record<string, string> = {
   azul: "text-celeste",
   verde: "text-verde",
   ambar: "text-dorado",
-  rojo: "text-coral",
+  rojo: "text-coral-claro",
   violeta: "text-celeste",
 };
 
@@ -218,7 +218,7 @@ export function Mensaje({
   return (
     <p
       role="status"
-      className={`rounded-lg px-3 py-2 text-sm ${tipo === "error" ? "bg-riesgo/20 text-coral" : "bg-verde/15 text-verde"}`}
+      className={`rounded-lg px-3 py-2 text-sm ${tipo === "error" ? "bg-riesgo/20 text-coral-claro" : "bg-verde/15 text-verde"}`}
     >
       {texto}
     </p>

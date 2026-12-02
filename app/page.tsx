@@ -107,7 +107,7 @@ export default async function InicioPage() {
               </div>
               <div className="mt-4 border-t border-borde/60 pt-3">
                 <EtiquetaOrigen origen="real" />
-                <p className="mt-1 text-[11px] leading-snug text-texto-suave">{fuenteCorta(c.dato)}</p>
+                <p className="mt-1 text-xs leading-snug text-texto-suave">{fuenteCorta(c.dato)}</p>
               </div>
             </Tarjeta>
           ))}

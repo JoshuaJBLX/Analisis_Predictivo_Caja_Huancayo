@@ -1,8 +1,8 @@
 # Estado de auditoría · RiesgoScore Huancayo
 
-- **Última actualización:** 2026-11-30 · Prompt **A8** (exportación a Power BI)
-- **Ramas:** `auditoria` (A0) → `auditoria-a1` (A1) → `auditoria-a2` (A2) → `auditoria-a3` (A3) → `auditoria-a4` (A4) → `auditoria-a5` (A5) → `auditoria-a6` (A6) → `auditoria-a7` (A7) → `auditoria-a8` (A8)
-- **Informes:** [`00_inventario.md`](00_inventario.md) · [`01_calidad.md`](01_calidad.md) · [`02_funcional.md`](02_funcional.md) · [`03_ml.md`](03_ml.md) · [`04_generador.md`](04_generador.md) · [`05_seguridad.md`](05_seguridad.md) · [`06_llm.md`](06_llm.md) · [`07_datos_fuentes.md`](07_datos_fuentes.md) · [`08_powerbi.md`](08_powerbi.md)
+- **Última actualización:** 2026-12-01 · Prompt **A9** (experiencia de uso, accesibilidad y rendimiento)
+- **Ramas:** `auditoria` (A0) → `auditoria-a1` (A1) → `auditoria-a2` (A2) → `auditoria-a3` (A3) → `auditoria-a4` (A4) → `auditoria-a5` (A5) → `auditoria-a6` (A6) → `auditoria-a7` (A7) → `auditoria-a8` (A8) → `auditoria-a9` (A9)
+- **Informes:** [`00_inventario.md`](00_inventario.md) · [`01_calidad.md`](01_calidad.md) · [`02_funcional.md`](02_funcional.md) · [`03_ml.md`](03_ml.md) · [`04_generador.md`](04_generador.md) · [`05_seguridad.md`](05_seguridad.md) · [`06_llm.md`](06_llm.md) · [`07_datos_fuentes.md`](07_datos_fuentes.md) · [`08_powerbi.md`](08_powerbi.md) · [`09_ux_rendimiento.md`](09_ux_rendimiento.md)
 
 ## Avance por prompt
 
@@ -17,7 +17,7 @@
 | A6 | IA generativa | ✅ Hecho sin claves (evaluación real y opiniones guardadas ⏳ cuando haya una clave) |
 | A7 | Honestidad de datos y fuentes | ✅ Hecho (0 cifras reales sin fuente) |
 | A8 | Exportación Power BI | ✅ Hecho (medidas DAX = KPIs de la app) |
-| A9 | UX, accesibilidad y rendimiento | Pendiente |
+| A9 | UX, accesibilidad y rendimiento | ✅ Hecho (paginación en el servidor, WCAG AA, 0 desbordes a 375 px) |
 | A10 | Pre-despliegue | Pendiente |
 | A11 | Despliegue y verificación | Pendiente |
 | A12 | Informe final y preguntas del docente | Pendiente |
@@ -27,9 +27,12 @@
 | Verificación | Resultado | Fecha |
 |---|---|---|
 | `npm install` | OK, 0 vulnerabilidades | 2026-11-29 |
-| `npm run lint` | 0 errores, 0 avisos | 2026-11-30 |
-| `npm run typecheck` | 0 errores | 2026-11-30 |
-| `npm test` | 23 archivos / 130 pruebas en verde (A8; las de integración, rutas, medición, generación y evaluación real de la IA se activan aparte) | 2026-11-30 |
+| `npm run lint` | 0 errores, 0 avisos | 2026-12-01 |
+| `npm run typecheck` | 0 errores | 2026-12-01 |
+| `npm test` | 26 archivos / 155 pruebas en verde (A9; las de integración, rutas, medición, rendimiento, generación y evaluación real de la IA se activan aparte) | 2026-12-01 |
+| Recorrido automático de las 18 pantallas a 375 px y 1 280 px (Playwright, 500 clientes) | 40 vistas sin desbordes, sin letra < 12 px, sin fallas de contraste WCAG AA, sin campos sin nombre y con un solo `h1` | 2026-12-01 |
+| Rendimiento con 500 clientes, versión de producción (`tests/auditoria/rendimiento.test.ts` y `curl`) | Páginas en 21–68 ms de servidor y ≤ 244 KB (≤ 29 KB comprimidas); antes la cartera pesaba 7 MB. Carga en frío desde el Supabase real: 4,96 s desde Lima (H-26) | 2026-12-01 |
+| Índices en Supabase (`pg_indexes`, solo lectura) | Las 17 tablas tienen índice en `orden_fila` y Postgres lo usa | 2026-12-01 |
 | ZIP de Power BI desde el Supabase real (`tests/auditoria/export_supabase.test.ts`) | Válido; mora 3,5051 %, pagos a tiempo 97,59 % y aprobación ágil 49,28 % iguales en DAX y en la app | 2026-11-30 |
 | Honestidad de datos (`tests/datos-fuentes.test.ts`) | 83 valores con origen; cifras reales con fuente; S-01 a S-27 documentados; banner | 2026-11-30 |
 | Modelos y límites de IA en las páginas oficiales (OpenRouter, Gemini) | Los 2 modelos configurados ya no existían; límites `:free` 20/min y 50/día confirmados | 2026-11-30 |
@@ -72,7 +75,7 @@ Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo.
 | H-15 | 🟡 | El repositorio de GitHub es **público**; el plan (Prompt 0) pedía privado. Todo lo que se suba es visible. | API de GitHub: `"private": false` | Abierto: **decide JoshuaJBLX** (dueño). A5 verificó que no hay claves activas en el historial; se recomienda hacerlo privado |
 | H-16 | 🟡 | Fechas de negocio tomadas en UTC (después de las 7 p. m. en Lima daban "mañana"). | `lib/auth.ts` (fecha de registro), `lib/export/estrella.ts` (fecha de solicitud) | ✅ **Corregido** (A1): `fechaLimaDe()` + prueba |
 | H-17 | 🟡 | El registro aceptaba menores de edad (los convertía en 18). | `lib/auth.ts` (`Math.max(18, …)`) | ✅ **Corregido** (A1): rechaza menores de 18; verificado por HTTP |
-| H-18 | 🟡 | Mensajes de validación en inglés ("Too small: expected number to be >=50"). | `POST /api/cliente/recarga` con monto 25 | Abierto (A9) |
+| H-18 | 🟡 | Mensajes de validación en inglés ("Too small: expected number to be >=50"). | `POST /api/cliente/recarga` con monto 25 | ✅ **Corregido en A9**: «Revisa los datos: El monto debe ser como mínimo 50.» (`lib/validacion.ts`) |
 | H-19 | 🟡 | En la cartera generada, la fecha de cada solicitud era el **día de la generación** (`created_at`) y no la del desembolso: en Power BI todas caían el mismo día. | `lib/generador/cartera.ts` (versión anterior) | ✅ **Corregido** (A1): fecha de 1 a 5 días antes del desembolso; prueba en `tests/cartera.test.ts` |
 | H-20 | 🟡 | `estimarFilas` subestimaba: suponía 26 movimientos y 30 cuotas por cliente; hay unos 65 y 62. | `lib/generador/cartera.ts` (`estimarFilas`) | ✅ **Corregido** (A1): promedios medidos; la prueba exige un error menor al 25 % |
 | H-21 | 🔴 | **Mora simulada falsa: siempre 0 % o 100 %.** El denominador solo sumaba las cuotas vencidas (las mismas del numerador) y el histórico usaba estados futuros. No cumplía el plan 4.3 ni S-19. | SQL en la base real: 698 días con 2 valores distintos; `lib/generador/kpis.ts` (versión anterior) | ✅ **Corregido** (A1): fórmula del plan 4.3 "a la fecha" + recálculo automático (`version_kpi`). La app y una consulta SQL independiente coinciden exactamente; el histórico ahora tiene 273 valores. 5 de las 7 pruebas nuevas fallan con la fórmula vieja |
@@ -81,7 +84,7 @@ Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo.
 | H-23 | 🔵 | Notificación de nueva solicitud a analistas solo en modo local. | `app/api/cliente/solicitud/route.ts` | ✅ **Corregido** (A1, junto con H-05) |
 | H-24 | 🟡 | El "lock" de `estado_sistema` en la puesta al día nunca se guardaba en verdadero (se ponía y quitaba en la misma operación). | `lib/generador/ponerAlDia.ts` | ✅ **Corregido** por el bloqueo en la base (H-04) |
 | H-25 | 🔵 | Aviso de Supabase: `control_concurrencia` tiene RLS sin políticas. | Security Advisor | **Aceptado**: es intencional, solo la usa el servidor con la clave secreta |
-| H-26 | 🟡 | Escrituras de unos 1,8 s por la distancia a la base (São Paulo). | Log de `next dev` | Abierto (A9/A10: región `gru1` en Vercel) |
+| H-26 | 🟡 | Escrituras de unos 1,8 s por la distancia a la base (São Paulo). | Log de `next dev`; en A9, carga en frío de 4,96 s desde Lima (`tests/auditoria/rendimiento.test.ts`) | Abierto (A10: región `gru1` en Vercel, junto a la base) |
 | H-27 | 🔵 | Límites de recarga (S/ 50 a 5 000) fijos en el código, sin origen en `parametros.json`. | `app/api/cliente/recarga/route.ts:8` | ✅ **Corregido** (A7): `simulacion.recarga_min_soles` / `recarga_max_soles` (S-12); mensaje en español |
 
 ### Hallazgos de A2 (recorrido funcional)
@@ -165,6 +168,22 @@ Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo.
 | H-73 | 🟡 | Tres definiciones distintas de «coincidencia ML vs IA» (analista, admin y ZIP). | `lib/kpis-panel.ts`, `app/admin/page.tsx`, exportador | ✅ **Corregido**: `coincidenciaPorSolicitud()` única |
 | H-74 | 🟡 | La guía pedía un orden imposible (`nombre_mes` por `orden`), no usaba carpeta + parámetro como el C2 y le faltaban las páginas nuevas. | `docs/POWERBI.md` | ✅ **Corregido**: guía reescrita |
 | H-75 | 🔵 | El exportador buscaba préstamo y billetera recorriendo toda la tabla por cada fila. | `lib/export/estrella.ts` | ✅ **Corregido**: mapas; 0,7 s con la cartera real |
+
+### Hallazgos de A9 (experiencia de uso, accesibilidad y rendimiento)
+
+| ID | Sev. | Hallazgo | Evidencia | Estado |
+|---|---|---|---|---|
+| H-76 | 🟠 | «Cartera y cobranza» mandaba toda la cartera: 3 378 cuotas, 821 alertas y las fichas completas de 500 clientes (7,07 MB, 5,1 s, 58 664 nodos). | `app/analista/cartera/page.tsx` (A8), 500 clientes | ✅ **Corregido**: paginación y filtros en el servidor (50 / 25), lista liviana + 1 ficha; 244 KB y 68 ms en producción |
+| H-77 | 🟠 | «Solicitudes» mandaba las 714 tarjetas con todos sus factores (5,8 MB, 2,2 s). | `app/analista/solicitudes/page.tsx` (A8) | ✅ **Corregido**: 20 por página en el servidor, 3 + 3 factores; 186 KB y 50 ms |
+| H-78 | 🟡 | Desborde horizontal a 375 px en 4 pantallas (23 a 242 px). | Recorrido automático: `/`, `/cliente/billetera`, `/admin`, `/analista/cartera` | ✅ **Corregido**: `min-w-0` en `Tarjeta` y `grid-cols-1`; 0 desbordes en 40 vistas |
+| H-79 | 🟡 | Contraste < 4,5:1: coral sobre fondos teñidos (3,9–4,3), ejes del gráfico (3,1) y rojo de texto (2,5). | Recorrido automático y `components/grafico-mora.tsx` | ✅ **Corregido**: `--rs-coral-claro` solo para texto (≥ 5:1); el coral del plan se conserva en rellenos |
+| H-80 | 🟡 | Letra de 11–11,5 px en los encabezados de todas las tablas, en las fuentes del inicio y en los ejes. | `app/globals.css`, `app/page.tsx` | ✅ **Corregido**: mínimo 12 px |
+| H-81 | 🟡 | Sin pantallas de carga ni de error; la 404 y el error del servidor en inglés con fondo blanco; botones de decisión sin texto de carga. | `curl /no-existe` → «This page could not be found.» | ✅ **Corregido**: `loading.tsx` por rol, `error.tsx`, `global-error.tsx`, `not-found.tsx` en español |
+| H-82 | 🟡 | La primera visita del día mostraba datos de ayer sin avisar ni actualizarse al terminar la puesta al día. | Diseños de rol con `after()` | ✅ **Corregido**: aviso con progreso y recarga automática; probado con la base atrasada 20 días |
+| H-83 | 🔵 | Buscadores y chat de IA sin nombre accesible; casillas de 16 px. | Recorrido automático | ✅ **Corregido**: `aria-label` y casillas de 20 px |
+| H-84 | 🔵 | Dos `h1` en las páginas de rol y ninguno en login y registro. | Recorrido automático | ✅ **Corregido**: un `h1` por página |
+| H-85 | 🔵 | Gráfico de mora con grises, ámbar y azul fuera del estilo C2 y sin texto alternativo. | `components/grafico-mora.tsx` | ✅ **Corregido**: paleta C2 y `role="img"` con descripción |
+| H-86 | 🟡 | Con la instancia fría, las lecturas simultáneas descargaban la base completa varias veces. | `lib/db/store.ts` `leerBase()` | ✅ **Corregido**: una sola descarga compartida (prueba con Supabase falso) |
 
 ## Decisiones del dueño (2026-11-29)
 
