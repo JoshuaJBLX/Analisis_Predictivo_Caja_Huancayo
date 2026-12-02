@@ -22,18 +22,18 @@
 | **Power BI** | ✅ El ZIP en constelación (5 hechos, 8 dimensiones) se valida con un script. Las medidas DAX dan **exactamente** los KPIs de la app |
 | **Rendimiento** | ✅ Con 500 clientes, cada página se arma en 21–68 ms y pesa ≤ 244 KB (≤ 29 KB comprimida). Antes, «Cartera y cobranza» pesaba 7 MB |
 | **Accesibilidad** | ✅ Contraste WCAG AA, letra ≥ 12 px y 0 desbordes a 375 px en 40 vistas |
-| **IA generativa** | ⚠️ Integrada, con respaldo, caché, cupo y modo demo. **No se pudo medir con un proveedor real** porque no hay claves; sin claves degrada con aviso y el modelo estadístico sigue funcionando |
-| **Pruebas** | ✅ `npm test`: **28 archivos y 169 pruebas** en verde; 10 archivos más se activan aparte (Supabase real, rutas por HTTP, mediciones). Lint, tipos y build sin errores |
+| **IA generativa** | ✅ Funciona en producción con las claves del dueño (cargadas el 2026-12-01). OpenRouter → Gemini de respaldo, caché, cupo y modo demo. Probado: «Probar conexión IA» y segunda opinión con «¿Coincide con ML? sí». Los modelos gratuitos de OpenRouter estaban saturados (429) y respondió Gemini, como está diseñado. ⏳ La evaluación con números (H-65) se corre aparte |
+| **Pruebas** | ✅ `npm test`: **28 archivos y 171 pruebas** en verde; 10 archivos más se activan aparte (Supabase real, rutas por HTTP, mediciones). Lint, tipos y build sin errores |
 
 ## 2. Qué se corrigió
 
-**94 hallazgos** registrados (H-01 a H-95; el número H-87 no se usó):
+**95 hallazgos** registrados (H-01 a H-96; el número H-87 no se usó):
 
 | Severidad | Total | Corregidos | Aceptados con justificación |
 |---|---:|---:|---:|
 | 🔴 Crítico | 7 | **7** | 0 |
 | 🟠 Alto | 18 | **18** | 0 |
-| 🟡 Medio | 43 | 39 | 4 (H-15, H-55, H-65, H-93) |
+| 🟡 Medio | 44 | 40 | 4 (H-15, H-55, H-65, H-93) |
 | 🔵 Bajo | 26 | 23 | 3 (H-13, H-25, H-42) |
 
 **Los más importantes, en simple:**
@@ -59,7 +59,7 @@
 1. **Los datos de entrenamiento no son de la Caja.** El modelo se entrenó con 1 000 créditos de un banco alemán de 1973–75 (UCI South German Credit), con 30 % de malos pagadores. Sirve para **ordenar** el riesgo, no para estimar la mora real de Caja Huancayo.
 2. **La cartera de la app es simulada.** Clientes, movimientos y pagos se generan con semilla. La «mora simulada» (S-19) **no** es comparable con el 4,44 % real de la SBS.
 3. **Gradient Boosting fue mejor en la prueba** (AUC 0,750 contra 0,731; costo 181 contra 193). La logística se eligió por la validación cruzada (0,804 contra 0,787), fijada antes de mirar la prueba, y la diferencia está dentro de la variación normal (± 0,037). Ver `docs/MODELOS.md` §5.
-4. **La IA generativa no se evaluó con números reales** (H-65): no hay clave. El método está implementado y probado; los resultados se completan con una clave (`docs/MODELOS.md` §8.3).
+4. **La IA generativa todavía no tiene números de evaluación** (H-65). Ya hay claves y funciona en producción, pero la comparación con la logística (60 casos) se corre aparte con `RS_EVALUAR_LLM=1` (`docs/MODELOS.md` §8.3). Los modelos gratuitos de OpenRouter se saturan seguido; Gemini responde de respaldo.
 5. **Costo de datos de la base** (H-93): cada escritura obliga a otras instancias a releer la base completa. Una demo normal está lejos del tope gratuito de 5 GB al mes de Supabase, pero no conviene hacer pruebas automáticas pesadas en producción.
 6. **Plan gratuito:**
    - Supabase Free se pausa tras 7 días sin uso; lo evita la tarea diaria;

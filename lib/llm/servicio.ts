@@ -1,3 +1,5 @@
+import { probabilidadNoPago } from "@/lib/llm/probabilidad";
+export { probabilidadNoPago };
 import { z } from "zod";
 import { hoyLima, sumarDias } from "@/lib/config";
 import { id, leerBase, mutarBase } from "@/lib/db/store";
@@ -47,7 +49,7 @@ export async function opinionProveedor(proveedor: ProveedorIA, entrada: EntradaO
   const mensajes = [
     { role: "system" as const, content: PROMPT_SISTEMA },
     { role: "user" as const, content: `Evalúa si este solicitante pagará. Devuelve JSON con:
-{"veredicto":"paga|no_paga","probabilidad":0-1,"confianza":"baja|media|alta","factores":["a","b","c"],"explicacion":"máximo 80 palabras"}
+{"veredicto":"paga|no_paga","probabilidad":"probabilidad de NO pago, entre 0 y 1","confianza":"baja|media|alta","factores":["a","b","c"],"explicacion":"máximo 80 palabras"}
 <DATOS>${seguro(entrada.resumen)}</DATOS>
 El modelo estadístico estimó probabilidad de no pago ${entrada.probML.toFixed(3)} y banda ${entrada.bandaML}. Da tu propia opinión; puedes coincidir o discrepir.` },
   ];
@@ -94,7 +96,8 @@ export async function segundaOpinion(entrada: EntradaOpinion, ctx: ContextoLLM =
     (o) => o.entidad_id === entrada.entidadId && o.fecha === fecha &&
       !o.error && o.veredicto !== "na" && o.coincide_con_ml !== null,
   );
-  const guardadas = modoDoble ? deHoy.filter((o) => proveedores.includes(o.proveedor)) : deHoy.slice(0, 1);
+  const guardadas = (modoDoble ? deHoy.filter((o) => proveedores.includes(o.proveedor)) : deHoy.slice(0, 1))
+    .map((o) => ({ ...o, prob: probabilidadNoPago(o.veredicto, o.prob) })); // H-96: corrige las ya guardadas
   if (guardadas.length >= objetivo) {
     return { opiniones: guardadas, disponible: true, mensaje: "Opiniones obtenidas de caché (sin gastar cupo)" };
   }
@@ -107,7 +110,7 @@ export async function segundaOpinion(entrada: EntradaOpinion, ctx: ContextoLLM =
       const r = await opinionProveedor(proveedor, entrada, ctx);
       const opinion: OpinionIA = {
         id: id(), entidad_id: entrada.entidadId, entidad_tipo: entrada.entidadTipo,
-        proveedor, modelo: r.modelo, veredicto: r.datos.veredicto, prob: r.datos.probabilidad,
+        proveedor, modelo: r.modelo, veredicto: r.datos.veredicto, prob: probabilidadNoPago(r.datos.veredicto, r.datos.probabilidad),
         confianza: r.datos.confianza, factores: r.datos.factores,
         explicacion: r.datos.explicacion.slice(0, 420),
         coincide_con_ml: coincide(r.datos.veredicto, entrada.bandaML),

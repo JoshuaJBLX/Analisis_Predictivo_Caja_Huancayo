@@ -198,7 +198,7 @@ export function TablaSolicitudes({
                         <p className="flex flex-wrap gap-2 text-xs text-texto-suave">
                           <span>{o.proveedor} · {o.modelo}</span>
                           <span>Veredicto: <strong className="text-texto">{o.veredicto}</strong></span>
-                          {o.prob !== null && <span>Prob. {porcentaje(o.prob)}</span>}
+                          {o.prob !== null && <span>Prob. de no pago {porcentaje(o.prob)}</span>}
                           <span>Confianza {o.confianza}</span>
                           <span>¿Coincide con ML? {o.coincide_con_ml === null ? "—" : o.coincide_con_ml ? "sí" : "no"}</span>
                         </p>
