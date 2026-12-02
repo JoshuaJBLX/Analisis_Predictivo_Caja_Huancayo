@@ -11,5 +11,7 @@ data/*.json
 data/*.lock
 coverage/
 .vitest/
+.venv/
+__pycache__/
 *.tsbuildinfo
 next-env.d.ts
