@@ -179,9 +179,14 @@ export async function registrarCliente(datos: DatosRegistro): Promise<{ ok: true
   });
 }
 
+/** Error de acceso con su código HTTP: 401 sin sesión, 403 con sesión pero sin el rol (A5). */
+export class ErrorAcceso extends Error {
+  constructor(mensaje: string, readonly status: 401 | 403) { super(mensaje); this.name = "ErrorAcceso"; }
+}
+
 export async function requerirSesion(roles?: Rol[]): Promise<Sesion> {
   const sesion = await obtenerSesion();
-  if (!sesion) throw new Error("Debes iniciar sesión");
-  if (roles && !roles.includes(sesion.rol)) throw new Error("No tienes permiso para esta sección");
+  if (!sesion) throw new ErrorAcceso("Debes iniciar sesión", 401);
+  if (roles && !roles.includes(sesion.rol)) throw new ErrorAcceso("No tienes permiso para esta sección", 403);
   return sesion;
 }

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CLASE_BOTON, CLASE_INPUT, Campo, Mensaje } from "@/components/ui";
 import { leerRespuesta, mensajeError } from "@/components/formato";
+import { REGIONES_PERU } from "@/lib/regiones";
 
 export function FormularioRegistro({ regionPorDefecto }: { regionPorDefecto: string }) {
   const router = useRouter();
@@ -65,7 +66,9 @@ export function FormularioRegistro({ regionPorDefecto }: { regionPorDefecto: str
         </Campo>
       </div>
       <Campo etiqueta="Región" ayuda="Valor supuesto por defecto; puede cambiarlo.">
-        <input className={CLASE_INPUT} required minLength={2} value={formulario.region} onChange={(e) => actualizar("region", e.target.value)} />
+        <select className={CLASE_INPUT} required value={formulario.region} onChange={(e) => actualizar("region", e.target.value)}>
+          {REGIONES_PERU.map((r) => <option key={r} value={r}>{r}</option>)}
+        </select>
       </Campo>
       <Mensaje texto={error} />
       <button type="submit" disabled={cargando} className={`${CLASE_BOTON} w-full`}>

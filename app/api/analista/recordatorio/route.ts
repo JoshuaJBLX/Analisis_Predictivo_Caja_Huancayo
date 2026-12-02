@@ -3,6 +3,7 @@ import { z } from "zod";
 import { autorizar, errorServidor } from "@/lib/api";
 import { hoyLima } from "@/lib/config";
 import { id, mutarBase } from "@/lib/db/store";
+import { excedeLimite } from "@/lib/limites";
 
 const esquema = z.object({
   cuota_ids: z.array(z.string().uuid()).min(1).max(100),
@@ -15,6 +16,8 @@ export async function POST(request: Request) {
     if ("respuesta" in acceso) return acceso.respuesta;
     const datos = esquema.parse(await request.json());
     const resultado = await mutarBase((db) => {
+      const limite = excedeLimite(db, "enviar_recordatorios", acceso.sesion.user_id);
+      if (limite) return { error: limite, status: 429 as const, enviados: 0 };
       let enviados = 0;
       for (const cuotaId of datos.cuota_ids) {
         const cuota = db.cuotas.find((c) => c.id === cuotaId);
@@ -44,6 +47,7 @@ export async function POST(request: Request) {
       });
       return { enviados };
     });
+    if ("error" in resultado) return NextResponse.json({ error: resultado.error }, { status: 429 });
     return NextResponse.json({ ok: true, ...resultado });
   } catch (error) {
     return errorServidor(error);

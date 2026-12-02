@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requerirSesion } from "@/lib/auth";
+import { ErrorAcceso, requerirSesion } from "@/lib/auth";
 import type { Rol, Sesion } from "@/lib/types";
 
 export async function autorizar(roles?: Rol[]): Promise<{ sesion: Sesion } | { respuesta: NextResponse }> {
@@ -10,7 +10,7 @@ export async function autorizar(roles?: Rol[]): Promise<{ sesion: Sesion } | { r
     return {
       respuesta: NextResponse.json(
         { error: error instanceof Error ? error.message : "No autorizado" },
-        { status: 401 },
+        { status: error instanceof ErrorAcceso ? error.status : 401 },
       ),
     };
   }
@@ -26,6 +26,8 @@ export function errorServidor(error: unknown): NextResponse {
 
 /** Convierte errores de validación en 400 con mensajes acotados y sin trazas internas. */
 export function errorValidacion(error: unknown): NextResponse | null {
+  // Auditoría A5: un cuerpo que no es JSON es un error del que llama (400), no del servidor (500).
+  if (error instanceof SyntaxError) return NextResponse.json({ error: "El cuerpo de la solicitud no es JSON válido" }, { status: 400 });
   if (!(error instanceof z.ZodError)) return null;
   const detalles = error.issues.slice(0, 10).map((i) => ({ campo: i.path.join("."), mensaje: i.message }));
   return NextResponse.json({ error: "Datos inválidos", detalles }, { status: 400 });

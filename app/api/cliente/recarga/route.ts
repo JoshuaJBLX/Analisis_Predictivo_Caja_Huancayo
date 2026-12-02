@@ -4,6 +4,7 @@ import { autorizar, errorServidor } from "@/lib/api";
 import { id, mutarBase } from "@/lib/db/store";
 import { redondear } from "@/lib/generador/amortizacion";
 import { hoyLima } from "@/lib/config";
+import { excedeLimite } from "@/lib/limites";
 
 const esquema = z.object({ monto: z.number().min(50).max(5000) });
 
@@ -13,6 +14,8 @@ export async function POST(request: Request) {
     if ("respuesta" in acceso) return acceso.respuesta;
     const { monto } = esquema.parse(await request.json());
     const resultado = await mutarBase((db) => {
+      const limite = excedeLimite(db, "recargar_billetera", acceso.sesion.user_id);
+      if (limite) return { error: limite, status: 429 };
       const billetera = db.billeteras.find((b) => b.cliente_id === acceso.sesion.cliente_id);
       if (!billetera) return { error: "No se encontró la billetera" };
       const saldo = redondear(billetera.saldo + monto);
@@ -35,7 +38,9 @@ export async function POST(request: Request) {
       });
       return { saldo };
     });
-    if ("error" in resultado) return NextResponse.json(resultado, { status: 400 });
+    if ("error" in resultado) {
+      return NextResponse.json({ error: resultado.error }, { status: "status" in resultado && resultado.status === 429 ? 429 : 400 });
+    }
     return NextResponse.json({ ok: true, ...resultado });
   } catch (error) {
     return errorServidor(error);

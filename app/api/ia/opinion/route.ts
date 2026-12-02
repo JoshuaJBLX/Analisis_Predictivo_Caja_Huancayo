@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { autorizar, errorServidor } from "@/lib/api";
-import { leerBase } from "@/lib/db/store";
+import { leerBase, mutarBase } from "@/lib/db/store";
+import { excedeLimite, registrarUso, respuestaLimite } from "@/lib/limites";
 import { segundaOpinion } from "@/lib/llm/servicio";
+import { REGIONES_PERU } from "@/lib/regiones";
 
 const esquema = z.object({ entidad_id: z.string().uuid(), entidad_tipo: z.enum(["cliente", "solicitud"]) });
 
@@ -12,6 +14,10 @@ export async function POST(request: Request) {
   try {
     const acceso = await autorizar(["analista", "admin"]);
     if ("respuesta" in acceso) return acceso.respuesta;
+    // Auditoría A5: tope diario de consultas a la IA (por usuario y para toda la demo).
+    const limite = excedeLimite(await leerBase(), "consulta_ia", acceso.sesion.user_id);
+    if (limite) return respuestaLimite(limite);
+    await mutarBase((db) => registrarUso(db, "consulta_ia", acceso.sesion.user_id, "opinion"));
     const datos = esquema.parse(await request.json());
     const db = await leerBase();
     const cliente = datos.entidad_tipo === "cliente"
@@ -20,7 +26,8 @@ export async function POST(request: Request) {
     const solicitud = db.solicitudes.find((s) => s.id === datos.entidad_id);
     if (!cliente) return NextResponse.json({ error: "Entidad no encontrada" }, { status: 404 });
     const resumen = [
-      `Código ${cliente.codigo}, ${cliente.edad} años, región ${cliente.region} (supuesta)`,
+      // A5: solo una región de la lista cerrada llega a la IA (los registros viejos eran texto libre).
+      `Código ${cliente.codigo}, ${cliente.edad} años, región ${(REGIONES_PERU as readonly string[]).includes(cliente.region) ? cliente.region : "sin dato"} (supuesta)`,
       `Cuenta: ${cliente.estado_cuenta}; historial: ${cliente.historial_crediticio}`,
       `Ahorro: ${cliente.ahorro}; empleo: ${cliente.antiguedad_empleo} (${cliente.tipo_empleo})`,
       `Propósito: ${cliente.proposito}; vivienda: ${cliente.vivienda}; deudores: ${cliente.otros_deudores}`,
