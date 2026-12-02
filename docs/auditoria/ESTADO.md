@@ -2,7 +2,7 @@
 
 - **Última actualización:** 2026-11-29 · Prompt **A1** (build, calidad y capa de datos)
 - **Ramas:** `auditoria` (A0) → `auditoria-a1` (A1)
-- **Informes:** [`00_inventario.md`](00_inventario.md) · [`01_calidad.md`](01_calidad.md)
+- **Informes:** [`00_inventario.md`](00_inventario.md) · [`01_calidad.md`](01_calidad.md) · [`02_funcional.md`](02_funcional.md)
 
 ## Avance por prompt
 
@@ -10,7 +10,7 @@
 |---|---|---|
 | A0 | Arranque e inventario | ✅ Hecho |
 | A1 | Build, calidad y pruebas (+ capa de datos Supabase, fórmula de mora y generador) | ✅ Hecho |
-| A2 | Cumplimiento funcional por rol | Pendiente |
+| A2 | Cumplimiento funcional por rol | ✅ Hecho (pendientes 🟡 no bloqueantes) |
 | A3 | Exactitud del ML | Pendiente |
 | A4 | Generador y puesta al día | Pendiente |
 | A5 | Seguridad | Pendiente |
@@ -29,7 +29,8 @@
 | `npm install` | OK, 0 vulnerabilidades | 2026-11-29 |
 | `npm run lint` | 0 errores, 0 avisos | 2026-11-29 |
 | `npm run typecheck` | 0 errores | 2026-11-29 |
-| `npm test` | 11 archivos / 59 pruebas en verde (4 de integración y 1 de medición se activan aparte) | 2026-11-29 |
+| `npm test` | 14 archivos / 71 pruebas en verde (A2; 4 de integración, 1 de medición y 1 de generación se activan aparte) | 2026-11-29 |
+| Recorrido funcional A2 (navegador + API, 3 roles + público) | Ver `02_funcional.md`; repetido contra Supabase real | 2026-11-29 |
 | `npm run build` | Correcto, 38 rutas | 2026-11-29 |
 | Integración con Supabase real (`RS_PRUEBA_SUPABASE=1`) | 4/4 en verde | 2026-11-29 |
 | Humo HTTP en modo Supabase (3 roles) | 21/21 casos como se esperaba | 2026-11-29 |
@@ -51,7 +52,7 @@ Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo.
 | H-08 | 🟠 | Falta la prueba de la Capa 3 (AUC TS = scikit-learn ± 0,01). | Sin prueba de `lib/ml/entrenar.ts` | Abierto (A3) |
 | H-09 | 🟡 | Falta prueba automatizada de RLS con los 3 roles. | `docs/RLS_PRUEBAS.md` (marcado como desactualizado) | Abierto (A5) |
 | H-10 | 🟡 | No hay contador de cupo diario del LLM para el admin. | `lib/llm/servicio.ts` | Abierto (A6) |
-| H-11 | 🟡 | Falta el texto obligatorio de la Capa 3. | `components/admin/acciones-modelo.tsx:84` | Abierto (A3) |
+| H-11 | 🟡 | Falta el texto obligatorio de la Capa 3. | `components/admin/acciones-modelo.tsx:84` | ✅ **Corregido** (A2): texto literal del plan 5.4 en Admin → Modelos |
 | H-12 | 🔵 | `__pycache__` versionado en Git. | `ml/scripts/__pycache__/…pyc` | ✅ **Corregido** (A1): quitado del índice y excluido en `.gitignore` |
 | H-13 | 🔵 | El plan maestro está en la raíz y no en `docs/`; hay copias duplicadas. | Raíz del repo | Abierto |
 | H-14 | 🔵 | Cliente registrado: edad solo por año; DNI fijo `****0000`; clave `Threshold` inconsistente. | `lib/auth.ts`, `lib/db/store.ts` | ✅ Edad y `Threshold`→`umbral` corregidos. DNI fijo **aceptado**: el registro no pide DNI (dato ficticio enmascarado) |
@@ -70,6 +71,23 @@ Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo.
 | H-26 | 🟡 | Escrituras de unos 1,8 s por la distancia a la base (São Paulo). | Log de `next dev` | Abierto (A9/A10: región `gru1` en Vercel) |
 | H-27 | 🔵 | Límites de recarga (S/ 50 a 5 000) fijos en el código, sin origen en `parametros.json`. | `app/api/cliente/recarga/route.ts:8` | Abierto (A7) |
 
+### Hallazgos de A2 (recorrido funcional)
+
+| ID | Sev. | Hallazgo | Evidencia | Estado |
+|---|---|---|---|---|
+| H-29 | 🔴 | En modo local, las páginas no veían lo que guardaban las rutas: cada parte del servidor tenía su propia copia de la base y nunca la releía (admin: 150 clientes generados, panel en 0; clienta registrada «sin cliente asociado»). | Navegador + `data/base.json`; `lib/db/store.ts` (`leerLocal`) | ✅ **Corregido**: relectura por fecha de modificación; prueba que falla con el código anterior |
+| H-30 | 🔴 | TEA real del tarifario mostrada 100 veces más chica («0.27 % – 1.14 %» en vez de 26,82 % – 114,13 %). | `components/cliente/formulario-solicitud.tsx:159` | ✅ **Corregido** + `tests/formato.test.ts` |
+| H-31 | 🟡 | Fechas de marcas de tiempo mostradas en UTC («30/11» siendo 29 en Lima). | `components/formato.ts` (`fechaCorta`) | ✅ **Corregido** + prueba |
+| H-32 | 🟠 | El docente no podía entrar: el login decía que la contraseña demo «la define el docente». | `components/auth/formulario-acceso.tsx` | ✅ **Corregido** (decisión del dueño): botones de acceso de un clic (`/api/auth/demo`); la contraseña no sale del servidor. **A5 debe limitar el abuso**, porque cualquiera puede entrar como admin |
+| H-33 | 🟠 | Chat del analista sin claves de IA → error 500. | `POST /api/ia/chat` | ✅ **Corregido**: respaldo sin IA con la misma lista blanca; aviso amable si no reconoce la pregunta |
+| H-34 | 🟠 | El perfil no seguía el formulario 5.3 (categorías alemanas en crudo, campos calculados elegibles, sin ingreso, no exigido antes de solicitar); los clientes nuevos se evaluaban con un perfil pesimista por defecto. Además, un valor por defecto inválido (`"Ninguna"`). | Navegador; `components/cliente/formulario-perfil.tsx`, `lib/auth.ts` | ✅ **Corregido**: `lib/perfil53.ts` + perfil obligatorio + cálculo de cuota/ingreso y n.º de créditos; `tests/perfil53.test.ts` |
+| H-35 | 🟠 | Panel del analista sin los 9 KPIs del plan 4.3 (fórmula, línea base, meta) y sin evolución desde ene-2025. | `app/analista/page.tsx` | ✅ **Corregido**: `lib/kpis-panel.ts`, tabla de 9 KPIs y serie mensual |
+| H-36 | 🟠 | No existían las alertas preventivas ≤ 7 días con nivel de riesgo y acción sugerida (plan 5.5). | `app/analista/cartera/page.tsx` | ✅ **Corregido**: `lib/alertas.ts` (regla S-24) + `TablaAlertas`; `tests/alertas.test.ts` |
+| H-37 | 🟡 | Admin sin historial de corridas, progreso por lotes ni tamaño de la base; bitácora sin filtros. | `/admin`, `/admin/generar` | Abierto |
+| H-38 | 🟡 | Las solicitudes generadas no tienen factores explicativos («Sin factores relevantes»). | `lib/generador/cartera.ts` (`factores: []`) | Abierto (A4) |
+| H-39 | 🟡 | Las billeteras simuladas acumulan saldos muy altos (cobertura de más de 100 veces la cuota). | Alertas en local | Abierto (A4) |
+| H-40 | 🟡 | «Reentrenar» usa los 1 000 datos UCI y no la cartera simulada (plan 5.4); AUC TS 0,759 frente a 0,731 de scikit-learn. | `POST /api/admin/modelo/reentrenar` | Abierto (A3) |
+
 ## Decisiones del dueño (2026-11-29)
 
 1. **Capa de datos (H-01 a H-04):** se **ajusta el SQL al código** (IDs de texto, columnas faltantes) y se corrige la lectura paginada y el bloqueo en la base. Se mantiene Vercel + Supabase.
@@ -77,6 +95,7 @@ Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo.
 3. **Pull requests:** GitHub CLI instalado (v2.106.0) y sesión iniciada por el dueño.
 4. **Python para A3:** entorno `.venv` con scikit-learn 1.9.1, pandas 3.1.1 y numpy 2.5.5 (misma versión de scikit-learn que usó el constructor).
 5. **Generador (H-28):** castigo a los **120 días** de atraso (S-21) y **75 %** de clientes con préstamo en curso hoy (S-22). El auditor ajustó π' por defecto a 0,15 (S-16), como prevé el plan 5.2.4, para que la mora simulada quede cerca de la real.
+6. **Acceso del docente (H-32):** botones de acceso de un clic para los 3 roles demo.
 
 ## Datos en la base real (proyecto `riesgoscore-huancayo`)
 

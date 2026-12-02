@@ -156,7 +156,7 @@ export function FormularioSolicitud({ productos }: { productos: ProductoVista[] 
         {producto && (
           <div className="flex flex-wrap gap-2 rounded-xl border border-borde bg-fondo/50 p-3 text-xs">
             <EtiquetaOrigen origen="supuesto" texto={`montos y plazos · ${dinero(producto.monto_min_soles, 0)} – ${dinero(producto.monto_max_soles, 0)} · ${producto.plazo_min_meses}–${producto.plazo_max_meses} meses`} />
-            <EtiquetaOrigen origen="real" texto={`TEA ${porcentaje(producto.tea_min, 2, true)} – ${porcentaje(producto.tea_max, 2, true)} · tarifario V18`} />
+            <EtiquetaOrigen origen="real" texto={`TEA ${porcentaje(producto.tea_min, 2)} – ${porcentaje(producto.tea_max, 2)} · tarifario V18`} />
           </div>
         )}
 

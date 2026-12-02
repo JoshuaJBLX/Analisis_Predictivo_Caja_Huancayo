@@ -6,6 +6,7 @@ import { id, mutarBase } from "@/lib/db/store";
 import { redondear } from "@/lib/generador/amortizacion";
 import { artefactoLogistica } from "@/lib/ml/artifacts";
 import { calcularCuota, calibrar, factoresTop, montoAReferenciaUCI, perfilDesdeCliente, predecir, segmentar } from "@/lib/ml/predict";
+import { categoriaCreditosBanco, categoriaCuotaIngreso, cuotasPorMes, perfilCompleto } from "@/lib/perfil53";
 
 const esquema = z.object({
   producto_id: z.string().min(1), monto: z.number().positive(),
@@ -29,6 +30,11 @@ export async function POST(request: Request) {
       const dias: Record<string, number> = { Mensual: 30, Quincenal: 15, Semanal: 7, Diaria: 1 };
       const nCuotas = Math.min(240, datos.n_cuotas ?? Math.max(1, Math.round((datos.plazo_meses * 30) / (dias[datos.frecuencia] ?? 30))));
       const tea = redondear(producto.tea_min, 4);
+      // Plan 5.3 (auditoría A2, H-34): perfil obligatorio y dos atributos CALCULADOS.
+      if (!perfilCompleto(cliente)) return { error: "Completa tu perfil (ingreso y preguntas) antes de solicitar un crédito." };
+      const cuotaPeriodo = calcularCuota(datos.monto, tea, datos.frecuencia, nCuotas);
+      cliente.cuota_sobre_ingreso = categoriaCuotaIngreso(cuotaPeriodo * cuotasPorMes(datos.frecuencia), cliente.ingreso_mensual_soles);
+      cliente.n_creditos_banco = categoriaCreditosBanco(db.prestamos.filter((p) => p.cliente_id === cliente.id).length);
       const montoRef = montoAReferenciaUCI(datos.monto, producto.codigo);
       const perfil = { ...perfilDesdeCliente(cliente, datos.plazo_meses, montoRef), edad: cliente.edad };
       const prediccion = predecir(perfil, artefactoLogistica());

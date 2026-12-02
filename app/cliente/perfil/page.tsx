@@ -3,38 +3,38 @@ import { UserRound } from "lucide-react";
 import { contextoCliente } from "@/components/servidor/contexto-cliente";
 import { FormularioPerfil } from "@/components/cliente/formulario-perfil";
 import { Aviso, EtiquetaOrigen, Seccion, Tarjeta } from "@/components/ui";
-import { artefactoLogistica } from "@/lib/ml/artifacts";
+import { FEATURES_PREGUNTADAS, perfilCompleto } from "@/lib/perfil53";
 
 export const dynamic = "force-dynamic";
 
 export default async function PerfilPage() {
   const { cliente } = await contextoCliente();
-  const artefacto = artefactoLogistica();
-  const features = artefacto.features_categoricas;
-  const categorias = artefacto.categorias_por_feature;
   const registro = (cliente ?? {}) as unknown as Record<string, unknown>;
-  const valores = Object.fromEntries(features.map((f) => [f, String(registro[f] ?? "")]));
+  const valores = Object.fromEntries(FEATURES_PREGUNTADAS.map((f) => [f, String(registro[f] ?? "")]));
 
   return (
     <Seccion
-      titulo="Mi perfil UCI"
-      descripcion="Quince atributos categóricos que alimentan el modelo oficial de riesgo."
+      titulo="Mi perfil"
+      descripcion="Tus respuestas alimentan el modelo oficial de riesgo (plan, sección 5.3)."
       acciones={<EtiquetaOrigen origen="oficial" texto="UCI · South German Credit" />}
     >
       <div className="space-y-5">
         {!cliente && (
           <Aviso tipo="alerta">
-            Esta cuenta demo no tiene cliente simulado. Puedes crear uno desde{" "}
+            Esta cuenta no tiene cliente asociado. Puedes crear uno desde{" "}
             <Link href="/registro" className="underline">Crear cuenta</Link>.
           </Aviso>
         )}
-        <Tarjeta titulo="Atributos del solicitante" descripcion="Generado desde artefactoLogistica().features_categoricas y categorias_por_feature." icono={<UserRound size={18} />}>
-          <FormularioPerfil features={features} categorias={categorias} valores={valores} />
+        {cliente && !perfilCompleto(cliente) && (
+          <Aviso tipo="alerta">Completa tu perfil para poder solicitar un crédito.</Aviso>
+        )}
+        <Tarjeta titulo="Preguntas del perfil" descripcion="Cada respuesta corresponde a una categoría del modelo entrenado con datos UCI." icono={<UserRound size={18} />}>
+          <FormularioPerfil
+            valores={valores}
+            ingreso={cliente?.ingreso_mensual_soles ?? 0}
+            egreso={cliente?.egreso_mensual_soles ?? 0}
+          />
         </Tarjeta>
-        <Aviso>
-          Las etiquetas son categorías históricas del dataset alemán (DM, años, etc.) y no productos de Caja Huancayo.
-          Se conservan para no alterar el modelo oficial; solo se usan dentro del prototipo.
-        </Aviso>
       </div>
     </Seccion>
   );

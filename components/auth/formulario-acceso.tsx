@@ -20,24 +20,30 @@ const DESTINO: Record<string, string> = {
 
 export function FormularioAcceso({ correosDemo }: { correosDemo: string[] }) {
   const router = useRouter();
-  const [email, setEmail] = useState(correosDemo[0] ?? "");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [entrandoComo, setEntrandoComo] = useState<string | null>(null);
+
+  async function entrar(url: string, cuerpo: unknown) {
+    setError(null);
+    const respuesta = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(cuerpo),
+    });
+    const datos = await leerRespuesta<RespuestaLogin>(respuesta);
+    router.replace(DESTINO[datos.sesion.rol] ?? "/cliente");
+    router.refresh();
+  }
+
   async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
     setCargando(true);
-    setError(null);
     try {
-      const respuesta = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-      const datos = await leerRespuesta<RespuestaLogin>(respuesta);
-      router.replace(DESTINO[datos.sesion.rol] ?? "/cliente");
-      router.refresh();
+      await entrar("/api/auth/login", { email, password });
     } catch (e) {
       setError(mensajeError(e));
     } finally {
@@ -45,8 +51,42 @@ export function FormularioAcceso({ correosDemo }: { correosDemo: string[] }) {
     }
   }
 
+  /** H-32: acceso demo de un clic, sin escribir ni ver la contraseña. */
+  async function entrarDemo(rol: "cliente" | "analista" | "admin") {
+    setEntrandoComo(rol);
+    try {
+      await entrar("/api/auth/demo", { rol });
+    } catch (e) {
+      setError(mensajeError(e));
+      setEntrandoComo(null);
+    }
+  }
+
   return (
     <div className="space-y-5">
+      <div className="rounded-xl border border-celeste/40 bg-celeste/10 p-4">
+        <p className="text-base font-semibold text-texto">Acceso rápido de demostración</p>
+        <p className="mt-1 text-sm text-texto-suave">Un clic y entras al rol elegido. No necesitas contraseña.</p>
+        <div className="mt-3 grid gap-2 sm:grid-cols-3">
+          {([
+            ["cliente", "Entrar como cliente"],
+            ["analista", "Entrar como analista"],
+            ["admin", "Entrar como admin"],
+          ] as const).map(([rol, texto]) => (
+            <button
+              key={rol}
+              type="button"
+              onClick={() => entrarDemo(rol)}
+              disabled={entrandoComo !== null || cargando}
+              className={`${CLASE_BOTON} w-full`}
+            >
+              {entrandoComo === rol ? "Entrando…" : texto}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <p className="text-sm font-medium text-texto-suave">O ingresa con tu cuenta de cliente:</p>
       <form onSubmit={enviar} className="space-y-4">
         <Campo etiqueta="Correo electrónico">
           <div className="relative">
@@ -62,7 +102,7 @@ export function FormularioAcceso({ correosDemo }: { correosDemo: string[] }) {
             />
           </div>
         </Campo>
-        <Campo etiqueta="Contraseña" ayuda="Contraseña demo: la que define el docente en DEMO_PASSWORD de .env.local">
+        <Campo etiqueta="Contraseña">
           <div className="relative">
             <KeyRound size={15} className="absolute left-3 top-3 text-texto-suave/70" aria-hidden />
             <input
@@ -97,8 +137,7 @@ export function FormularioAcceso({ correosDemo }: { correosDemo: string[] }) {
           ))}
         </div>
         <p className="mt-2 text-xs text-texto-suave">
-          Contraseña demo: la que define el docente en <code className="rounded bg-superficie px-1">DEMO_PASSWORD</code> de .env.local.
-          No está escrita en el código fuente.
+          Para estas cuentas usa los botones de acceso rápido de arriba. La contraseña demo solo la conoce el servidor.
         </p>
       </div>
 

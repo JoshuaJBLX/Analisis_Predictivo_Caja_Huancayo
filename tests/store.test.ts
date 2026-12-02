@@ -1,7 +1,34 @@
-/** Capa de datos en modo Supabase: lógica pura de lectura y escritura (H-01, H-03). */
-import { describe, expect, it } from "vitest";
+/** Capa de datos: lógica pura de Supabase (H-01, H-03) y relectura en modo local (H-29). */
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { describe, expect, it, vi } from "vitest";
 import { calcularCambios, normalizarFila, ORDEN_ESCRITURA } from "@/lib/db/store";
 import type { Database } from "@/lib/types";
+
+describe("modo local con varias copias del módulo (H-29)", () => {
+  it("una copia ve lo que guardó otra (las páginas ven lo que guardan las rutas)", async () => {
+    const origen = process.cwd();
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "riesgoscore-local-"));
+    fs.mkdirSync(path.join(tmp, "config"), { recursive: true });
+    fs.copyFileSync(path.join(origen, "config", "parametros.json"), path.join(tmp, "config", "parametros.json"));
+    process.chdir(tmp);
+    try {
+      vi.resetModules();
+      const pagina = await import("@/lib/db/store");
+      expect((await pagina.leerBase()).notificaciones).toHaveLength(0); // la "página" ya tiene su copia
+      vi.resetModules();
+      const ruta = await import("@/lib/db/store");
+      await ruta.mutarBase((db) => {
+        db.notificaciones.push({ id: "n1", usuario_id: "u", tipo: "pago", texto: "x", leido: false, created_at: "t" });
+      });
+      expect((await pagina.leerBase()).notificaciones.map((n) => n.id)).toEqual(["n1"]);
+    } finally {
+      process.chdir(origen);
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+});
 
 function vacia(): Database {
   return {

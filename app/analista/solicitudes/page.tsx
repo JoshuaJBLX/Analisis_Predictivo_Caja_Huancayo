@@ -35,6 +35,7 @@ export default async function SolicitudesPage() {
         plazoMeses: s.plazo_meses,
         frecuencia: s.frecuencia,
         banda: s.banda as Banda,
+        segmento: s.segmento,
         probBruta: s.prob_riesgo_bruta,
         probCalibrada: s.prob_calibrada,
         factores: (s.factores ?? []) as FactorExplicacion[],

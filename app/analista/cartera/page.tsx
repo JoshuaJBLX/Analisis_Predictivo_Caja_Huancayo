@@ -1,11 +1,13 @@
 import { redirect } from "next/navigation";
-import { AlertTriangle, BellRing, ListChecks, Users } from "lucide-react";
+import { AlertTriangle, BellRing, ListChecks, ShieldAlert, Users } from "lucide-react";
 import { BuscadorClientes, type FichaCliente } from "@/components/analista/buscador-clientes";
+import { TablaAlertas } from "@/components/analista/tabla-alertas";
 import { TablaCartera, type CuotaCartera } from "@/components/analista/tabla-cartera";
+import { calcularAlertas } from "@/lib/alertas";
 import { Aviso, EtiquetaOrigen, Kpi, Seccion, Tarjeta } from "@/components/ui";
 import { dinero, numero } from "@/components/formato";
 import { obtenerSesion } from "@/lib/auth";
-import { hoyLima, sumarDias } from "@/lib/config";
+import { hoyLima, obtenerParametros, sumarDias } from "@/lib/config";
 import { leerBase } from "@/lib/db/store";
 import { artefactoLogistica } from "@/lib/ml/artifacts";
 
@@ -35,8 +37,11 @@ export default async function CarteraPage() {
     return reciente?.banda ?? "Bajo";
   };
 
+  const alertas = calcularAlertas(db, hoy);
+  // Las vencidas con más de 120 días de atraso ya están castigadas (S-21): salen del seguimiento.
+  const desdeCastigo = sumarDias(hoy, -obtenerParametros().simulacion.dias_castigo);
   const cuotasCercanas = db.cuotas.filter((c) =>
-    c.estado === "vencida" || c.estado === "parcial" ||
+    ((c.estado === "vencida" || c.estado === "parcial") && c.fecha_vencimiento >= desdeCastigo) ||
     (c.estado === "pendiente" && c.fecha_vencimiento <= limite));
 
   const filas: CuotaCartera[] = cuotasCercanas.map((c) => {
@@ -170,8 +175,16 @@ export default async function CarteraPage() {
         </Aviso>
 
         <Tarjeta
+          titulo="Alertas de cobranza preventiva · cuotas que vencen en ≤ 7 días"
+          descripcion="Ordenadas por riesgo. Regla transparente (S-24): banda del préstamo + atrasos previos del cliente + cobertura de su billetera (saldo / cuota) + días para vencer. No usa la variable latente de la simulación."
+          icono={<ShieldAlert size={18} />}
+        >
+          <TablaAlertas alertas={alertas} />
+        </Tarjeta>
+
+        <Tarjeta
           titulo="Cuotas próximas y vencidas"
-          descripcion="Selecciona varias cuotas y envía recordatorios simulados en una sola operación."
+          descripcion="Próximos 30 días y vencidas con hasta 120 días de atraso (las de más atraso están castigadas, S-21). Selecciona varias y envía recordatorios en una sola operación."
           icono={<ListChecks size={18} />}
         >
           <TablaCartera filas={filas} />

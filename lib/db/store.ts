@@ -105,14 +105,26 @@ export function calcularCambios(antes: Database, despues: Database): CambiosTabl
 // Modo local (data/base.json)
 // ---------------------------------------------------------------------------
 
+let mtimeLocal = -1;
+
+function mtimeArchivo(): number {
+  try { return fs.statSync(RUTA_BASE).mtimeMs; } catch { return 0; }
+}
+
+/** Auditoría A2 (H-29): cada parte del servidor (rutas API y páginas) puede tener su propia
+ *  copia de este módulo. Antes la copia en memoria nunca se volvía a leer y las páginas no
+ *  veían lo que guardaban las rutas (clientes generados, registros, pagos). Ahora se relee el
+ *  archivo cuando su fecha de modificación cambió. */
 async function leerLocal(): Promise<Database> {
-  if (cache) return cache;
+  const mtime = mtimeArchivo();
+  if (cache && mtime === mtimeLocal) return cache;
   try {
     const texto = fs.readFileSync(RUTA_BASE, "utf8");
     cache = { ...baseVacia(), ...(JSON.parse(texto) as Database) };
   } catch {
     cache = baseVacia();
   }
+  mtimeLocal = mtime;
   return cache;
 }
 
@@ -125,6 +137,7 @@ function persistirLocal(despues: Database): void {
   const temporal = `${RUTA_BASE}.tmp`;
   fs.writeFileSync(temporal, JSON.stringify(despues, null, 0), "utf8");
   fs.renameSync(temporal, RUTA_BASE);
+  mtimeLocal = mtimeArchivo();
 }
 
 // ---------------------------------------------------------------------------
@@ -381,6 +394,7 @@ export function estadoDelSistema(db: Database) {
 
 export function invalidarCache(): void {
   cache = null;
+  mtimeLocal = -1;
   versionCache = null;
   versionVerificadaEn = 0;
   inicializando = null;
