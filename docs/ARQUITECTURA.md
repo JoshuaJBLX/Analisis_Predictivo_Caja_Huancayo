@@ -85,14 +85,17 @@ Copia `.env.example` a `.env.local` y completa solo lo necesario:
 
 | Variable | Uso | Secretos |
 |---|---|---|
-| `AUTH_SECRET` | Firma de la cookie local | **Obligatoria** (mín. 32 caracteres aleatorios; sin fallback) |
+| `AUTH_SECRET` | Firma de la cookie del **modo local** (con Supabase firma Supabase Auth) | **Obligatoria en modo local** (mín. 32 caracteres aleatorios; sin fallback) |
 | `DEMO_PASSWORD` | Crea los tres usuarios demo **solo si existe** | Sí, definida por el docente; no aparece en el repo |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Cliente Supabase | Públicas |
 | `SUPABASE_SERVICE_ROLE_KEY` | Generador, puesta al día, columna protegida | **Solo servidor**; nunca con prefijo `NEXT_PUBLIC_` |
 | `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | Proveedor IA primario | Sí |
 | `GEMINI_API_KEY`, `GEMINI_MODEL`, `LLM_MODO_DOBLE` | Proveedor alterno / comparación | Sí |
 | `OPENROUTER_LIMITE_DIARIO`, `GEMINI_LIMITE_DIARIO` | Cupo diario por proveedor (auditoría A6) | Sí |
-| `NEXT_PUBLIC_APP_URL`, `ZONA_HORARIA` | Encabezados IA y fechas | No |
+| `CRON_SECRET` | Protege la tarea diaria de Vercel `/api/sistema/cron` (auditoría A10) | **Solo servidor** |
+| `NEXT_PUBLIC_APP_URL` | Encabezado `HTTP-Referer` hacia OpenRouter | No |
+
+La zona horaria no es una variable de entorno: `zona_horaria` en `config/parametros.json` (America/Lima). La región de Vercel (`gru1`) y la tarea diaria están en `vercel.json`.
 
 ---
 

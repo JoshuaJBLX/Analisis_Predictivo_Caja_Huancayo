@@ -5,6 +5,10 @@ import { leerBase } from "@/lib/db/store";
 import { estimarFilas, filasDeNegocio, generarCorrida } from "@/lib/generador/cartera";
 import { excedeLimite, respuestaLimite } from "@/lib/limites";
 
+// Auditoría A10 (H-88): tope explícito = máximo del plan Hobby de Vercel con Fluid compute.
+// El bloqueo de la base dura 280 s (lib/db/store.ts), así que siempre se libera antes.
+export const maxDuration = 300;
+
 const esquema = z.object({
   n_clientes: z.number().int().min(50).max(300),
   semilla: z.number().int().min(1).max(2147483647).optional(),
