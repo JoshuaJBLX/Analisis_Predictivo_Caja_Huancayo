@@ -9,6 +9,7 @@ import {
   Sparkles,
   TrendingUp,
 } from "lucide-react";
+import { FiltroBitacora } from "@/components/admin/filtro-bitacora";
 import { PonerAlDia } from "@/components/admin/poner-al-dia";
 import { PruebaIA } from "@/components/admin/prueba-ia";
 import { Aviso, EtiquetaOrigen, Kpi, Seccion, Tarjeta, Vacio } from "@/components/ui";
@@ -19,11 +20,13 @@ import { usoDiario } from "@/lib/limites";
 import { usoLLMHoy } from "@/lib/llm/cupo";
 import { modeloGemini, modelosOpenRouter } from "@/lib/llm/proveedores";
 import { coincidenciaPorSolicitud } from "@/lib/kpis-panel";
+import type { ParametrosUrl } from "@/lib/paginacion";
+import { bitacoraFiltrada, tamanoAproximadoMb } from "@/lib/vistas/admin";
 
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminPage() {
+export default async function AdminPage({ searchParams }: { searchParams: Promise<ParametrosUrl> }) {
   const sesion = await obtenerSesion();
   if (!sesion || sesion.rol !== "admin") redirect("/login");
   const db = await leerBase();
@@ -32,7 +35,9 @@ export default async function AdminPage() {
   const conteos = (Object.entries(db) as [string, unknown[]][])
     .map(([tabla, filas]) => ({ tabla, total: Array.isArray(filas) ? filas.length : 0 }))
     .sort((a, b) => a.tabla.localeCompare(b.tabla));
-  const bitacora = db.bitacora.slice().sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 8);
+  // Auditoría A12 (H-37): bitácora con filtro por acción y tamaño aproximado de la base (plan §6).
+  const bitacora = bitacoraFiltrada(db, await searchParams);
+  const tamanoMb = tamanoAproximadoMb(db);
   // Auditoría A8: misma definición que el panel del analista y la exportación (una por solicitud).
   const coincidencias = [...coincidenciaPorSolicitud(db).values()];
   const opinionesValidas = coincidencias;
@@ -93,6 +98,10 @@ export default async function AdminPage() {
                 <dd className="text-right font-medium">{estado?.version_modelo_activo ?? "—"}</dd>
               </div>
               <div className="flex justify-between gap-2">
+                <dt className="text-texto-suave">Tamaño aproximado de la base</dt>
+                <dd className="text-right font-medium">≈ {numero(tamanoMb, 0)} de 500 MB</dd>
+              </div>
+              <div className="flex justify-between gap-2">
                 <dt className="text-texto-suave">Modelos registrados</dt>
                 <dd className="font-medium">{numero(db.modelos.length)}</dd>
               </div>
@@ -130,12 +139,13 @@ export default async function AdminPage() {
         </Tarjeta>
 
         <Tarjeta
-          titulo="Bitácora reciente"
-          descripcion="Últimos eventos de generación, decisiones y exportación."
+          titulo="Bitácora"
+          descripcion={`Últimos ${numero(bitacora.filas.length)} de ${numero(bitacora.total)} eventos${bitacora.accion ? ` de «${bitacora.accion.replaceAll("_", " ")}»` : ""}: generación, decisiones, recordatorios, IA y exportación.`}
           icono={<FileClock size={18} />}
           acciones={<Link href="/admin/modelos" className="text-sm text-celeste hover:underline">Ver modelos</Link>}
         >
-          {bitacora.length === 0 ? (
+          <div className="mb-3"><FiltroBitacora acciones={bitacora.acciones} accion={bitacora.accion} /></div>
+          {bitacora.filas.length === 0 ? (
             <Vacio mensaje="Todavía no hay eventos. Genera una cartera o ejecuta la puesta al día para registrar actividad." />
           ) : (
             <div className="overflow-x-auto">
@@ -149,7 +159,7 @@ export default async function AdminPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {bitacora.map((b) => (
+                  {bitacora.filas.map((b) => (
                     <tr key={b.id} className="border-b border-borde/60 last:border-0">
                       <td className="py-2 pr-4 text-xs text-texto-suave">{fechaHora(b.created_at)}</td>
                       <td className="py-2 pr-4 font-medium">{b.accion.replaceAll("_", " ")}</td>

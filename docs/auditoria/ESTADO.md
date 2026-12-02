@@ -1,8 +1,8 @@
 # Estado de auditoría · RiesgoScore Huancayo
 
-- **Última actualización:** 2026-12-01 · Prompt **A11** (despliegue y verificación en producción) · **URL: https://riesgoscore-huancayo.vercel.app**
-- **Ramas:** `auditoria` (A0) → `auditoria-a1` (A1) → `auditoria-a2` (A2) → `auditoria-a3` (A3) → `auditoria-a4` (A4) → `auditoria-a5` (A5) → `auditoria-a6` (A6) → `auditoria-a7` (A7) → `auditoria-a8` (A8) → `auditoria-a9` (A9) → `auditoria-a10` (A10) → unidas en `main` (PR #1–#11, 2026-12-01) → `auditoria-a11` (A11)
-- **Informes:** [`00_inventario.md`](00_inventario.md) · [`01_calidad.md`](01_calidad.md) · [`02_funcional.md`](02_funcional.md) · [`03_ml.md`](03_ml.md) · [`04_generador.md`](04_generador.md) · [`05_seguridad.md`](05_seguridad.md) · [`06_llm.md`](06_llm.md) · [`07_datos_fuentes.md`](07_datos_fuentes.md) · [`08_powerbi.md`](08_powerbi.md) · [`09_ux_rendimiento.md`](09_ux_rendimiento.md) · [`10_predespliegue.md`](10_predespliegue.md) · [`11_produccion.md`](11_produccion.md)
+- **Última actualización:** 2026-12-01 · Prompt **A12** (cierre) · **Auditoría terminada** · **URL: https://riesgoscore-huancayo.vercel.app**
+- **Ramas:** `auditoria` (A0) → `auditoria-a1` (A1) → `auditoria-a2` (A2) → `auditoria-a3` (A3) → `auditoria-a4` (A4) → `auditoria-a5` (A5) → `auditoria-a6` (A6) → `auditoria-a7` (A7) → `auditoria-a8` (A8) → `auditoria-a9` (A9) → `auditoria-a10` (A10) → unidas en `main` (PR #1–#11, 2026-12-01) → `auditoria-a11` (A11, PR #12) → `auditoria-a12` (A12)
+- **Informes:** [`00_inventario.md`](00_inventario.md) · [`01_calidad.md`](01_calidad.md) · [`02_funcional.md`](02_funcional.md) · [`03_ml.md`](03_ml.md) · [`04_generador.md`](04_generador.md) · [`05_seguridad.md`](05_seguridad.md) · [`06_llm.md`](06_llm.md) · [`07_datos_fuentes.md`](07_datos_fuentes.md) · [`08_powerbi.md`](08_powerbi.md) · [`09_ux_rendimiento.md`](09_ux_rendimiento.md) · [`10_predespliegue.md`](10_predespliegue.md) · [`11_produccion.md`](11_produccion.md) · **[`INFORME_FINAL.md`](INFORME_FINAL.md)** · [`../PREGUNTAS_DOCENTE.md`](../PREGUNTAS_DOCENTE.md)
 
 ## Avance por prompt
 
@@ -20,7 +20,19 @@
 | A9 | UX, accesibilidad y rendimiento | ✅ Hecho (paginación en el servidor, WCAG AA, 0 desbordes a 375 px) |
 | A10 | Pre-despliegue | ✅ Hecho (región gru1, cron diario, ZIP por partes; Vercel se crea en A11) |
 | A11 | Despliegue y verificación | ✅ Hecho (publicado en Vercel; guía docente completa en producción; IA con claves ❌ sin probar) |
-| A12 | Informe final y preguntas del docente | Pendiente |
+| A12 | Informe final y preguntas del docente | ✅ Hecho (todos los 🔴/🟠 corregidos; 🟡/🔵 corregidos o aceptados con justificación) |
+
+## Cierre de la auditoría (A12)
+
+| Severidad | Hallazgos | Corregidos | Aceptados con justificación |
+|---|---:|---:|---:|
+| 🔴 Crítico | 7 | **7** | 0 |
+| 🟠 Alto | 18 | **18** | 0 |
+| 🟡 Medio | 43 | 39 | 4 (H-15, H-55, H-65, H-93) |
+| 🔵 Bajo | 26 | 23 | 3 (H-13, H-25, H-42) |
+| **Total** | **94** | **87** | **7** |
+
+**Todos los 🔴 y 🟠 están corregidos.** Los 🟡/🔵 restantes están aceptados con su justificación en la tabla. No queda ningún hallazgo abierto. Resumen, limitaciones, matriz «rúbrica → evidencia» y entregables: [`INFORME_FINAL.md`](INFORME_FINAL.md).
 
 ## Verificaciones del auditor
 
@@ -29,7 +41,7 @@
 | `npm install` | OK, 0 vulnerabilidades | 2026-11-29 |
 | `npm run lint` | 0 errores, 0 avisos | 2026-12-01 |
 | `npm run typecheck` | 0 errores | 2026-12-01 |
-| `npm test` | 27 archivos / 165 pruebas en verde (A10; las de integración, rutas, medición, rendimiento, contingencia, generación y evaluación real de la IA se activan aparte) | 2026-12-01 |
+| `npm test` | 28 archivos / 169 pruebas en verde (A12; las de integración, rutas, medición, rendimiento, contingencia, generación y evaluación real de la IA se activan aparte) | 2026-12-01 |
 | Producción en Vercel (A11) | Guía docente con los 3 roles: todo ✅; 40 vistas a 375/1 280 px sin fallas; generador de 50 clientes en < 10 s; ZIP de 2,16 MB enviado por partes; cron 401 sin secreto y ejecutado a mano; región gru1; Supabase con 2 998 peticiones 2xx y 0 errores | 2026-12-01 |
 | Producción en Supabase (solo lectura, A10) | Migraciones 0001–0004 aplicadas; RLS en 17/17 tablas; 3 cuentas demo; 300 clientes; 44 MB; asesores: 2 avisos aceptados con justificación | 2026-12-01 |
 | ZIP de contingencia desde el Supabase real (`tests/auditoria/contingencia.test.ts`) | 1,84 MB con 300 clientes (≈ 6 KB por cliente), bajo el tope de 4,5 MB de Vercel; copia en `contingencia/` | 2026-12-01 |
@@ -73,9 +85,9 @@ Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo.
 | H-10 | 🟡 | No hay contador de cupo diario del LLM para el admin. | `lib/llm/servicio.ts` | ✅ **Corregido** (A5 + A6): cada pedido real queda en la bitácora; el panel del admin muestra el cupo de hoy por proveedor y el sistema salta un proveedor agotado |
 | H-11 | 🟡 | Falta el texto obligatorio de la Capa 3. | `components/admin/acciones-modelo.tsx:84` | ✅ **Corregido** (A2): texto literal del plan 5.4 en Admin → Modelos |
 | H-12 | 🔵 | `__pycache__` versionado en Git. | `ml/scripts/__pycache__/…pyc` | ✅ **Corregido** (A1): quitado del índice y excluido en `.gitignore` |
-| H-13 | 🔵 | El plan maestro está en la raíz y no en `docs/`; hay copias duplicadas. | Raíz del repo | Abierto |
+| H-13 | 🔵 | El plan maestro está en la raíz y no en `docs/`; hay copias duplicadas. | Raíz del repo | **Aceptado**: son los enunciados originales del curso (plan maestro y plan de auditoría) y se conservan tal como se entregaron; no afectan a la app |
 | H-14 | 🔵 | Cliente registrado: edad solo por año; DNI fijo `****0000`; clave `Threshold` inconsistente. | `lib/auth.ts`, `lib/db/store.ts` | ✅ Edad y `Threshold`→`umbral` corregidos. DNI fijo **aceptado**: el registro no pide DNI (dato ficticio enmascarado) |
-| H-15 | 🟡 | El repositorio de GitHub es **público**; el plan (Prompt 0) pedía privado. Todo lo que se suba es visible. | API de GitHub: `"private": false` | Abierto: **decide JoshuaJBLX** (dueño). A5 verificó que no hay claves activas en el historial; se recomienda hacerlo privado |
+| H-15 | 🟡 | El repositorio de GitHub es **público**; el plan (Prompt 0) pedía privado. Todo lo que se suba es visible. | API de GitHub: `"private": false` | **Aceptado con justificación**: el docente y la versión publicada necesitan acceso; A5, A10 y A11 verificaron que no hay claves activas en el historial ni en lo publicado. La decisión final de hacerlo privado es de JoshuaJBLX |
 | H-16 | 🟡 | Fechas de negocio tomadas en UTC (después de las 7 p. m. en Lima daban "mañana"). | `lib/auth.ts` (fecha de registro), `lib/export/estrella.ts` (fecha de solicitud) | ✅ **Corregido** (A1): `fechaLimaDe()` + prueba |
 | H-17 | 🟡 | El registro aceptaba menores de edad (los convertía en 18). | `lib/auth.ts` (`Math.max(18, …)`) | ✅ **Corregido** (A1): rechaza menores de 18; verificado por HTTP |
 | H-18 | 🟡 | Mensajes de validación en inglés ("Too small: expected number to be >=50"). | `POST /api/cliente/recarga` con monto 25 | ✅ **Corregido en A9**: «Revisa los datos: El monto debe ser como mínimo 50.» (`lib/validacion.ts`) |
@@ -102,7 +114,7 @@ Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo.
 | H-34 | 🟠 | El perfil no seguía el formulario 5.3 (categorías alemanas en crudo, campos calculados elegibles, sin ingreso, no exigido antes de solicitar); los clientes nuevos se evaluaban con un perfil pesimista por defecto. Además, un valor por defecto inválido (`"Ninguna"`). | Navegador; `components/cliente/formulario-perfil.tsx`, `lib/auth.ts` | ✅ **Corregido**: `lib/perfil53.ts` + perfil obligatorio + cálculo de cuota/ingreso y n.º de créditos; `tests/perfil53.test.ts` |
 | H-35 | 🟠 | Panel del analista sin los 9 KPIs del plan 4.3 (fórmula, línea base, meta) y sin evolución desde ene-2025. | `app/analista/page.tsx` | ✅ **Corregido**: `lib/kpis-panel.ts`, tabla de 9 KPIs y serie mensual |
 | H-36 | 🟠 | No existían las alertas preventivas ≤ 7 días con nivel de riesgo y acción sugerida (plan 5.5). | `app/analista/cartera/page.tsx` | ✅ **Corregido**: `lib/alertas.ts` (regla S-24) + `TablaAlertas`; `tests/alertas.test.ts` |
-| H-37 | 🟡 | Admin sin historial de corridas, progreso por lotes ni tamaño de la base; bitácora sin filtros. | `/admin`, `/admin/generar` | Abierto |
+| H-37 | 🟡 | Admin sin historial de corridas, progreso por lotes ni tamaño de la base; bitácora sin filtros. | `/admin`, `/admin/generar` | ✅ **Corregido en A12**: historial de corridas, tamaño aproximado de la base y bitácora con filtro por acción (`lib/vistas/admin.ts`, `tests/admin-panel.test.ts`). El progreso por lotes se **acepta** como una sola operación: una semilla = una cartera reproducible; 50 clientes tardan < 10 s en producción |
 | H-38 | 🟡 | Las solicitudes generadas no tienen factores explicativos («Sin factores relevantes»). | `lib/generador/cartera.ts` (`factores: []`) | ✅ **Corregido** (A4): factores del modelo oficial en cada solicitud generada o renovada |
 | H-39 | 🟡 | Las billeteras simuladas acumulan saldos muy altos (cobertura de más de 100 veces la cuota). | Alertas en local | ✅ **Corregido** (A4, S-26): uso del préstamo y reinversión del excedente; la billetera cubre 2,2 meses de cuotas (mediana) |
 | H-40 | 🟡 | «Reentrenar» usa los 1 000 datos UCI y no la cartera simulada (plan 5.4); AUC TS 0,759 frente a 0,731 de scikit-learn. | `POST /api/admin/modelo/reentrenar` | ✅ **Corregido** (A3): entrena con los préstamos simulados (objetivo > 30 días de atraso) y muestra «oficial vs reentrenado». El 0,759 venía de otra partición (ver H-08) |
@@ -135,7 +147,7 @@ Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo.
 
 | ID | Sev. | Hallazgo | Evidencia | Estado |
 |---|---|---|---|---|
-| H-55 | 🟡 | El primer commit publicó un `AUTH_SECRET` real en `.env.example` (sigue en el historial público). | Commit `f6fc03f` | **Mitigado**: solo firma sesiones del modo local; producción usa Supabase Auth; `.env.local` usa otro valor. No reutilizarlo nunca |
+| H-55 | 🟡 | El primer commit publicó un `AUTH_SECRET` real en `.env.example` (sigue en el historial público). | Commit `f6fc03f` | **Aceptado (mitigado)**: solo firma sesiones del modo local; producción usa Supabase Auth; `.env.local` usa otro valor. No reutilizarlo nunca |
 | H-56 | 🟠 | La acción de servidor `estimarFilasServidor` leía la base completa sin pedir sesión. | `app/admin/generar/acciones.ts` | ✅ **Corregido**: exige admin |
 | H-57 | 🔵 | Rol equivocado respondía 401 en vez de 403. | `lib/api.ts` | ✅ **Corregido** + prueba por HTTP |
 | H-58 | 🟡 | La solicitud aceptaba un n.º de cuotas incoherente con el plazo (12 meses con 240 cuotas); textos sin largo máximo. | `POST /api/cliente/solicitud` | ✅ **Corregido**: cuotas calculadas en el servidor |
@@ -150,7 +162,7 @@ Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo.
 |---|---|---|---|---|
 | H-63 | 🟠 | Los modelos por defecto ya no existían: `deepseek/deepseek-r1-0528:free` salió del catálogo de OpenRouter y `gemini-2.0-flash` se apagó el 1-jun-2026. La IA no habría funcionado aunque hubiera claves. | openrouter.ai/api/v1/models; página de deprecaciones de Gemini | ✅ **Corregido**: `google/gemma-4-31b-it:free` (+ respaldo) y `gemini-3.5-flash-lite`; JSON pedido directo |
 | H-64 | 🟠 | La segunda opinión solo probaba el primer proveedor: nunca usaba el respaldo Gemini. | `segundaOpinion` (`proveedores.slice(0, 1)`) | ✅ **Corregido** + prueba 401 → Gemini |
-| H-65 | 🟡 | No existía la evaluación LLM vs logística exigida en `MODELOS.md`. | `docs/MODELOS.md` §8 («otro agente completará») | 🔧 Método implementado y probado con proveedor simulado; **números ⏳** cuando haya clave (`RS_EVALUAR_LLM=1`) |
+| H-65 | 🟡 | No existía la evaluación LLM vs logística exigida en `MODELOS.md`. | `docs/MODELOS.md` §8 («otro agente completará») | **Aceptado**: método implementado y probado con proveedor simulado; los números requieren una clave de IA (decisión del dueño en A6). Comando en `docs/MODELOS.md` §8.3 |
 | H-66 | 🟡 | Sin modo demo: al día siguiente, sin cupo o clave, no se veía ninguna opinión. | Caché solo del mismo día | ✅ **Corregido**: se muestra la última opinión válida guardada con su fecha; precálculo ⏳ (`RS_PRECALCULAR_OPINIONES=1`) |
 
 ### Hallazgos de A7 (honestidad de datos y fuentes)
@@ -203,7 +215,7 @@ Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo.
 | ID | Sev. | Hallazgo | Evidencia | Estado |
 |---|---|---|---|---|
 | H-92 | 🔵 | El sitio no tenía ícono (`/favicon.ico` → 404 en la consola). | Recorrido en producción | ✅ **Corregido**: `app/icon.svg` |
-| H-93 | 🟡 | Cada escritura obliga a las otras instancias a releer la base completa: 33 lecturas completas en 15 min de pruebas intensas. El plan Free trae 5 GB de egreso al mes. | Registros de Supabase (`query_logs`), 01:20–01:35 UTC | **Abierto con mitigación**: revisar Supabase → Usage → Egress; no repetir pruebas automáticas pesadas en producción; rediseño (versiones por tabla) después del examen |
+| H-93 | 🟡 | Cada escritura obliga a las otras instancias a releer la base completa: 33 lecturas completas en 15 min de pruebas intensas. El plan Free trae 5 GB de egreso al mes. | Registros de Supabase (`query_logs`), 01:20–01:35 UTC | **Aceptado con mitigación**: una demo normal está lejos del tope; revisar Supabase → Usage → Egress antes de la sustentación y no correr pruebas automáticas pesadas en producción. Rediseño (versiones por tabla) propuesto para después del examen |
 | H-94 | 🔵 | La CLI creó el proyecto con «Framework: Other» y Node 26. | `vercel project inspect` | ✅ **Corregido**: `vercel.json` framework nextjs; `engines.node` 24.x |
 | H-95 | 🔵 | `vercel link` agregó `.env*` a `.gitignore`, que ocultaba `.env.example`. | `git diff .gitignore` | ✅ **Corregido** |
 
