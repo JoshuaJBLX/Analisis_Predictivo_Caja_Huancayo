@@ -160,7 +160,15 @@ Por tres razones:
 - **El LLM puede variar o inventar,** y depende de un servicio externo con cupo.
 - **Su papel es complementario:** da otra mirada con una explicación en español y avisa si «coincide o no coincide con el modelo ML». Nunca cambia la decisión, que la toma el analista.
 
-La app trae el método para compararlo con la logística en los mismos casos de prueba (`docs/MODELOS.md` §8.3). Los números se completan cuando haya una clave de IA.
+Medido con 60 casos reales de prueba (`docs/MODELOS.md` §8.3):
+
+| | IA generativa | Logística |
+|---|---|---|
+| Malos pagadores detectados | 44 % | **89 %** |
+| Costo de errores | 61 | **29** |
+| AUC | 0,667 | **0,820** |
+
+La IA es más permisiva: en la banda Media dice «paga» donde el modelo pide revisión.
 
 *Dónde mostrarlo:* botón «Segunda opinión IA» en `/analista/solicitudes`.
 
@@ -274,12 +282,12 @@ Para producción real se pasaría a planes pagados.
 - los datos de entrenamiento son alemanes de 1973–75 y sirven para ordenar el riesgo, no para estimar la mora de la Caja;
 - son solo 1 000 casos, con incertidumbre de ± 0,037 en el AUC;
 - el costo 5:1 es un supuesto;
-- la IA generativa aún no se midió con un proveedor real;
+- la IA generativa es más permisiva que el modelo (44 % contra 89 % de malos detectados), por eso es solo segunda opinión;
 - la app relee la base completa después de cada escritura, lo que consume transferencia.
 
 **Con más tiempo:**
 - datos reales de la Caja y recalibración;
-- evaluación del LLM con clave;
+- evaluar más casos y otros modelos de IA cuando haya cupo;
 - lecturas parciales por tabla;
 - un dashboard de Power BI publicado.
 

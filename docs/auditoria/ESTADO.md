@@ -28,9 +28,9 @@
 |---|---:|---:|---:|
 | 🔴 Crítico | 7 | **7** | 0 |
 | 🟠 Alto | 18 | **18** | 0 |
-| 🟡 Medio | 44 | 40 | 4 (H-15, H-55, H-65, H-93) |
+| 🟡 Medio | 44 | 41 | 3 (H-15, H-55, H-93) |
 | 🔵 Bajo | 26 | 23 | 3 (H-13, H-25, H-42) |
-| **Total** | **95** | **88** | **7** |
+| **Total** | **95** | **89** | **6** |
 
 **Todos los 🔴 y 🟠 están corregidos.** Los 🟡/🔵 restantes están aceptados con su justificación en la tabla. No queda ningún hallazgo abierto. Resumen, limitaciones, matriz «rúbrica → evidencia» y entregables: [`INFORME_FINAL.md`](INFORME_FINAL.md).
 
@@ -162,7 +162,7 @@ Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo.
 |---|---|---|---|---|
 | H-63 | 🟠 | Los modelos por defecto ya no existían: `deepseek/deepseek-r1-0528:free` salió del catálogo de OpenRouter y `gemini-2.0-flash` se apagó el 1-jun-2026. La IA no habría funcionado aunque hubiera claves. | openrouter.ai/api/v1/models; página de deprecaciones de Gemini | ✅ **Corregido**: `google/gemma-4-31b-it:free` (+ respaldo) y `gemini-3.5-flash-lite`; JSON pedido directo |
 | H-64 | 🟠 | La segunda opinión solo probaba el primer proveedor: nunca usaba el respaldo Gemini. | `segundaOpinion` (`proveedores.slice(0, 1)`) | ✅ **Corregido** + prueba 401 → Gemini |
-| H-65 | 🟡 | No existía la evaluación LLM vs logística exigida en `MODELOS.md`. | `docs/MODELOS.md` §8 («otro agente completará») | **Aceptado**: método implementado y probado con proveedor simulado; los números requieren una clave de IA (decisión del dueño en A6). Comando en `docs/MODELOS.md` §8.3 |
+| H-65 | 🟡 | No existía la evaluación LLM vs logística exigida en `MODELOS.md`. | `docs/MODELOS.md` §8 («otro agente completará») | ✅ **Corregido (2026-12-02)**: evaluación real con 60 casos de prueba: IA AUC 0,667 · recall 44 % · costo 61; logística AUC 0,820 · recall 89 % · costo 29; acuerdo 63 % (`ml/evaluacion/llm_vs_logistica.json`, `docs/MODELOS.md` §8.3). 9 opiniones guardadas para el modo demo |
 | H-66 | 🟡 | Sin modo demo: al día siguiente, sin cupo o clave, no se veía ninguna opinión. | Caché solo del mismo día | ✅ **Corregido**: se muestra la última opinión válida guardada con su fecha; precálculo ⏳ (`RS_PRECALCULAR_OPINIONES=1`) |
 
 ### Hallazgos de A7 (honestidad de datos y fuentes)

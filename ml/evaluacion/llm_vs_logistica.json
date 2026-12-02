@@ -1,0 +1,140 @@
+{
+  "fecha": "2026-12-02",
+  "proveedores": [
+    "openrouter",
+    "gemini"
+  ],
+  "muestra": "60 de los 300 créditos de prueba del C2 (estratificada, semilla 40129)",
+  "lotes_fallidos": 0,
+  "casos_pedidos": 60,
+  "casos_respondidos": 60,
+  "llm": {
+    "n": 60,
+    "auc": 0.6666666666666666,
+    "exactitud": 0.65,
+    "recall": 0.4444444444444444,
+    "precision": 0.42105263157894735,
+    "costo": 61
+  },
+  "logistica": {
+    "n": 60,
+    "auc": 0.8201058201058201,
+    "exactitud": 0.65,
+    "recall": 0.8888888888888888,
+    "precision": 0.45714285714285713,
+    "costo": 29
+  },
+  "acuerdo_llm_logistica": 0.6333333333333333,
+  "calidad": [
+    {
+      "id": "9",
+      "banda": "Bajo",
+      "proveedor": "gemini",
+      "modelo": "gemini-3.5-flash-lite",
+      "veredicto": "paga",
+      "prob_no_pago": 0.039,
+      "confianza": "alta",
+      "coincide": true,
+      "explicacion": "A pesar de figurar como desempleado y sin ahorros reportados, el solicitante cuenta con un excelente historial crediticio previo en la entidad y una cuota mensual inferior al 20% de sus ingresos. Estos antecedentes, sumados a la baja probabilidad estimada por el modelo estadístico, respaldan una alta confianza en el cumplimiento de la obligación."
+    },
+    {
+      "id": "30",
+      "banda": "Bajo",
+      "proveedor": "gemini",
+      "modelo": "gemini-3.5-flash-lite",
+      "veredicto": "paga",
+      "prob_no_pago": 0.138,
+      "confianza": "alta",
+      "coincide": true,
+      "explicacion": "El solicitante muestra un excelente comportamiento histórico y estabilidad laboral sólida. Aunque el saldo actual en cuenta es bajo, su capacidad de pago es alta y la relación cuota-ingreso resulta muy favorable, respaldando plenamente el modelo estadístico de bajo riesgo."
+    },
+    {
+      "id": "31",
+      "banda": "Bajo",
+      "proveedor": "gemini",
+      "modelo": "gemini-3.5-flash-lite",
+      "veredicto": "paga",
+      "prob_no_pago": 0.091,
+      "confianza": "alta",
+      "coincide": true,
+      "explicacion": "El solicitante muestra un perfil de bajo riesgo respaldado por estabilidad laboral consolidada, un historial crediticio impecable en la institución y una carga financiera baja en relación con sus ingresos. Aunque no registra ahorros significativos y alquila vivienda, la probabilidad de incumplimiento estimada es mínima y coherente con su sólida capacidad de pago."
+    },
+    {
+      "id": "12",
+      "banda": "Medio",
+      "proveedor": "gemini",
+      "modelo": "gemini-3.5-flash-lite",
+      "veredicto": "paga",
+      "prob_no_pago": 0.268,
+      "confianza": "media",
+      "coincide": false,
+      "explicacion": "El solicitante muestra un excelente comportamiento histórico con el banco y estabilidad laboral consolidada. Aunque la cuota supera el 35% de sus ingresos y los ahorros son bajos, su historial previo reduce significativamente el riesgo de incumplimiento. Se coincide con la estimación del modelo estadístico."
+    },
+    {
+      "id": "15",
+      "banda": "Medio",
+      "proveedor": "gemini",
+      "modelo": "gemini-3.5-flash-lite",
+      "veredicto": "paga",
+      "prob_no_pago": 0.25,
+      "confianza": "alta",
+      "coincide": false,
+      "explicacion": "El solicitante presenta indicadores financieros favorables respaldados por un buen nivel de ahorro y estabilidad laboral. Aunque el nivel de endeudamiento y el propósito del préstamo exigen seguimiento, su perfil general sugiere capacidad y voluntad de pago, coincidiendo con la estimación del modelo estadístico de bajo riesgo."
+    },
+    {
+      "id": "49",
+      "banda": "Medio",
+      "proveedor": "gemini",
+      "modelo": "gemini-3.5-flash-lite",
+      "veredicto": "paga",
+      "prob_no_pago": 0.274,
+      "confianza": "media",
+      "coincide": false,
+      "explicacion": "El solicitante muestra capacidad de pago adecuada al comprometer una fracción baja de sus ingresos mensuales y contar con un buen historial. Aunque sus ahorros actuales son bajos y su antigüedad laboral es menor a un año, el nivel de endeudamiento es manejable, lo que sugiere que cumplirá con las cuotas del préstamo a 24 meses."
+    },
+    {
+      "id": "52",
+      "banda": "Medio",
+      "proveedor": "gemini",
+      "modelo": "gemini-3.5-flash-lite",
+      "veredicto": "paga",
+      "prob_no_pago": 0.212,
+      "confianza": "media",
+      "coincide": false,
+      "explicacion": "El solicitante cuenta con un empleo estable y un buen historial financiero, lo que respalda su capacidad para asumir la cuota mensual. Aunque su saldo actual es bajo y la vivienda es alquilada, el riesgo de impago es reducido. Coincidimos con la estimación estadística del modelo."
+    },
+    {
+      "id": "1",
+      "banda": "Alto",
+      "proveedor": "gemini",
+      "modelo": "gemini-3.5-flash-lite",
+      "veredicto": "no_paga",
+      "prob_no_pago": 0.578,
+      "confianza": "media",
+      "coincide": true,
+      "explicacion": "A pesar de tener un buen historial previo con el banco y una baja carga de cuota sobre ingresos, la combinación de corta edad, empleo reciente de menos de un año y falta de ahorros incrementa el riesgo de incumplimiento, coincidiendo con la estimación estadística de alta probabilidad de no pago."
+    },
+    {
+      "id": "11",
+      "banda": "Alto",
+      "proveedor": "gemini",
+      "modelo": "gemini-3.5-flash-lite",
+      "veredicto": "paga",
+      "prob_no_pago": 0.466,
+      "confianza": "media",
+      "coincide": false,
+      "explicacion": "A pesar de la estimación estadística del modelo, el solicitante muestra un historial crediticio impecable con el banco y estabilidad laboral, lo que reduce significativamente el riesgo de incumplimiento. Se considera viable otorgar el crédito."
+    },
+    {
+      "id": "27",
+      "banda": "Alto",
+      "proveedor": "gemini",
+      "modelo": "gemini-3.5-flash-lite",
+      "veredicto": "no_paga",
+      "prob_no_pago": 0.674,
+      "confianza": "alta",
+      "coincide": true,
+      "explicacion": "A pesar de tener empleo estable y una cuota baja frente a sus ingresos, el solicitante carece de historial financiero formal, cuenta corriente y ahorros, lo que aumenta significativamente el riesgo de incumplimiento. Coincidimos con la estimación del modelo debido a su perfil de vulnerabilidad financiera."
+    }
+  ]
+}
