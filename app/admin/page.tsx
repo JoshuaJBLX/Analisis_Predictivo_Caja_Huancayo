@@ -15,6 +15,9 @@ import { Aviso, EtiquetaOrigen, Kpi, Seccion, Tarjeta, Vacio } from "@/component
 import { fechaHora, numero, porcentaje } from "@/components/formato";
 import { obtenerSesion } from "@/lib/auth";
 import { leerBase } from "@/lib/db/store";
+import { usoDiario } from "@/lib/limites";
+import { usoLLMHoy } from "@/lib/llm/cupo";
+import { modeloGemini, modelosOpenRouter } from "@/lib/llm/proveedores";
 
 
 export const dynamic = "force-dynamic";
@@ -40,6 +43,19 @@ export default async function AdminPage() {
     process.env.GEMINI_API_KEY ? "Google Gemini" : null,
   ].filter((nombre): nombre is string => Boolean(nombre));
   const modoDoble = process.env.LLM_MODO_DOBLE === "true";
+  // Auditoría A6 (H-10): cupo usado hoy por proveedor, consultas de la demo y opiniones guardadas.
+  const usoLLM = usoLLMHoy(db);
+  const consultasIA = usoDiario(db, "consulta_ia");
+  const cupo = {
+    modelos: { openrouter: modelosOpenRouter().join(" → "), gemini: modeloGemini() },
+    proveedores: (["openrouter", "gemini"] as const).map((p) => ({
+      nombre: p === "openrouter" ? "OpenRouter" : "Google Gemini",
+      configurado: p === "openrouter" ? Boolean(process.env.OPENROUTER_API_KEY) : Boolean(process.env.GEMINI_API_KEY),
+      usadas: usoLLM[p].usadas, limite: usoLLM[p].limite,
+    })),
+    consultasHoy: consultasIA.usados, consultasLimite: consultasIA.limite,
+    opinionesGuardadas: new Set(db.opiniones_ia.filter((o) => !o.error && o.veredicto !== "na").map((o) => o.entidad_id)).size,
+  };
 
   return (
     <Seccion
@@ -84,7 +100,7 @@ export default async function AdminPage() {
           </Tarjeta>
 
           <Tarjeta titulo="IA generativa" descripcion="Proveedor opcional, modo doble y prueba de conexión." icono={<Bot size={18} />} className="lg:col-span-2">
-            <PruebaIA proveedores={proveedores} modoDoble={modoDoble} />
+            <PruebaIA proveedores={proveedores} modoDoble={modoDoble} cupo={cupo} />
             {proveedores.length === 0 && (
               <div className="mt-4">
                 <Aviso tipo="alerta">

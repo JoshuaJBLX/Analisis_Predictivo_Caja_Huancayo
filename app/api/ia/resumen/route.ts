@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { autorizar, errorServidor } from "@/lib/api";
-import { leerBase, mutarBase } from "@/lib/db/store";
-import { excedeLimite, registrarUso, respuestaLimite } from "@/lib/limites";
+import { leerBase } from "@/lib/db/store";
+import { excedeLimite, respuestaLimite } from "@/lib/limites";
+import { contextoLLM, guardarUsoLLM } from "@/lib/llm/cupo";
 import { resumenCartera } from "@/lib/llm/servicio";
 
 export const maxDuration = 30;
@@ -11,10 +12,12 @@ export async function POST() {
     const acceso = await autorizar(["analista", "admin"]);
     if ("respuesta" in acceso) return acceso.respuesta;
     // Auditoría A5: tope diario de consultas a la IA (por usuario y para toda la demo).
-    const limite = excedeLimite(await leerBase(), "consulta_ia", acceso.sesion.user_id);
+    // Auditoría A6: el contexto trae los proveedores con cupo hoy; el uso se guarda al final.
+    const baseIA = await leerBase();
+    const limite = excedeLimite(baseIA, "consulta_ia", acceso.sesion.user_id);
     if (limite) return respuestaLimite(limite);
-    await mutarBase((db) => registrarUso(db, "consulta_ia", acceso.sesion.user_id, "resumen"));
-    const db = await leerBase();
+    const ctx = contextoLLM(baseIA);
+    const db = baseIA;
     const ultimo = db.kpi_diario.at(-1);
     const resumen = [
       `Fecha: ${ultimo?.fecha ?? "sin datos"}`,
@@ -24,7 +27,11 @@ export async function POST() {
       `Recordatorios enviados: ${ultimo?.recordatorios ?? 0}`,
       `Clientes: ${db.clientes.length}; préstamos vigentes: ${db.prestamos.filter((p) => p.estado === "vigente").length}`,
     ].join(". ");
-    return NextResponse.json(await resumenCartera(resumen));
+    try {
+      return NextResponse.json(await resumenCartera(resumen, ctx));
+    } finally {
+      await guardarUsoLLM(acceso.sesion.user_id, "resumen", ctx);
+    }
   } catch (error) {
     return errorServidor(error);
   }

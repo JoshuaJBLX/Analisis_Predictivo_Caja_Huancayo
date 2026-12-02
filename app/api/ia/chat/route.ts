@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { autorizar, errorServidor } from "@/lib/api";
-import { leerBase, mutarBase } from "@/lib/db/store";
-import { excedeLimite, registrarUso, respuestaLimite } from "@/lib/limites";
+import { leerBase } from "@/lib/db/store";
+import { excedeLimite, respuestaLimite } from "@/lib/limites";
+import { contextoLLM, guardarUsoLLM } from "@/lib/llm/cupo";
 import { ProveedorNoDisponible } from "@/lib/llm/proveedores";
 import { ejecutarIntencion, redactarRespuesta } from "@/lib/llm/servicio";
 
@@ -15,14 +16,16 @@ export async function POST(request: Request) {
     const acceso = await autorizar(["analista", "admin"]);
     if ("respuesta" in acceso) return acceso.respuesta;
     // Auditoría A5: tope diario de consultas a la IA (por usuario y para toda la demo).
-    const limite = excedeLimite(await leerBase(), "consulta_ia", acceso.sesion.user_id);
+    // Auditoría A6: el contexto trae los proveedores con cupo hoy; el uso se guarda al final.
+    const baseIA = await leerBase();
+    const limite = excedeLimite(baseIA, "consulta_ia", acceso.sesion.user_id);
     if (limite) return respuestaLimite(limite);
-    await mutarBase((db) => registrarUso(db, "consulta_ia", acceso.sesion.user_id, "chat"));
+    const ctx = contextoLLM(baseIA);
     const { mensaje } = esquema.parse(await request.json());
-    const db = await leerBase();
+    const db = baseIA;
     try {
-      const { datos, descripcion, intencion, conLLM } = await ejecutarIntencion(mensaje, db);
-      const texto = await redactarRespuesta(mensaje, datos, intencion);
+      const { datos, descripcion, intencion, conLLM } = await ejecutarIntencion(mensaje, db, ctx);
+      const texto = await redactarRespuesta(mensaje, datos, intencion, ctx);
       return NextResponse.json({
         ok: true, disponible: conLLM, texto,
         descripcion: conLLM ? descripcion : `${descripcion} · sin IA generativa (regla de respaldo)`,
@@ -34,6 +37,8 @@ export async function POST(request: Request) {
         return NextResponse.json({ ok: false, disponible: false, texto: error.message, descripcion: "IA generativa no disponible", datos: null });
       }
       throw error;
+    } finally {
+      await guardarUsoLLM(acceso.sesion.user_id, "chat", ctx);
     }
   } catch (error) {
     return errorServidor(error);
