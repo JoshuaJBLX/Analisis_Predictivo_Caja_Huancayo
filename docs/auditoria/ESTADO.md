@@ -28,9 +28,9 @@
 |---|---:|---:|---:|
 | 🔴 Crítico | 7 | **7** | 0 |
 | 🟠 Alto | 18 | **18** | 0 |
-| 🟡 Medio | 43 | 39 | 4 (H-15, H-55, H-65, H-93) |
+| 🟡 Medio | 44 | 40 | 4 (H-15, H-55, H-65, H-93) |
 | 🔵 Bajo | 26 | 23 | 3 (H-13, H-25, H-42) |
-| **Total** | **94** | **87** | **7** |
+| **Total** | **95** | **88** | **7** |
 
 **Todos los 🔴 y 🟠 están corregidos.** Los 🟡/🔵 restantes están aceptados con su justificación en la tabla. No queda ningún hallazgo abierto. Resumen, limitaciones, matriz «rúbrica → evidencia» y entregables: [`INFORME_FINAL.md`](INFORME_FINAL.md).
 
@@ -41,7 +41,7 @@
 | `npm install` | OK, 0 vulnerabilidades | 2026-11-29 |
 | `npm run lint` | 0 errores, 0 avisos | 2026-12-01 |
 | `npm run typecheck` | 0 errores | 2026-12-01 |
-| `npm test` | 28 archivos / 169 pruebas en verde (A12; las de integración, rutas, medición, rendimiento, contingencia, generación y evaluación real de la IA se activan aparte) | 2026-12-01 |
+| `npm test` | 28 archivos / 171 pruebas en verde (A12; las de integración, rutas, medición, rendimiento, contingencia, generación y evaluación real de la IA se activan aparte) | 2026-12-01 |
 | Producción en Vercel (A11) | Guía docente con los 3 roles: todo ✅; 40 vistas a 375/1 280 px sin fallas; generador de 50 clientes en < 10 s; ZIP de 2,16 MB enviado por partes; cron 401 sin secreto y ejecutado a mano; región gru1; Supabase con 2 998 peticiones 2xx y 0 errores | 2026-12-01 |
 | Producción en Supabase (solo lectura, A10) | Migraciones 0001–0004 aplicadas; RLS en 17/17 tablas; 3 cuentas demo; 300 clientes; 44 MB; asesores: 2 avisos aceptados con justificación | 2026-12-01 |
 | ZIP de contingencia desde el Supabase real (`tests/auditoria/contingencia.test.ts`) | 1,84 MB con 300 clientes (≈ 6 KB por cliente), bajo el tope de 4,5 MB de Vercel; copia en `contingencia/` | 2026-12-01 |
@@ -218,6 +218,12 @@ Severidad: 🔴 crítico · 🟠 alto · 🟡 medio · 🔵 bajo.
 | H-93 | 🟡 | Cada escritura obliga a las otras instancias a releer la base completa: 33 lecturas completas en 15 min de pruebas intensas. El plan Free trae 5 GB de egreso al mes. | Registros de Supabase (`query_logs`), 01:20–01:35 UTC | **Aceptado con mitigación**: una demo normal está lejos del tope; revisar Supabase → Usage → Egress antes de la sustentación y no correr pruebas automáticas pesadas en producción. Rediseño (versiones por tabla) propuesto para después del examen |
 | H-94 | 🔵 | La CLI creó el proyecto con «Framework: Other» y Node 26. | `vercel project inspect` | ✅ **Corregido**: `vercel.json` framework nextjs; `engines.node` 24.x |
 | H-95 | 🔵 | `vercel link` agregó `.env*` a `.gitignore`, que ocultaba `.env.example`. | `git diff .gitignore` | ✅ **Corregido** |
+
+### Hallazgos de A12 (cierre y claves de IA)
+
+| ID | Sev. | Hallazgo | Evidencia | Estado |
+|---|---|---|---|---|
+| H-96 | 🟡 | La segunda opinión pedía `"probabilidad": 0-1` sin decir de qué; con las claves reales, Gemini devolvió la probabilidad de **pagar** (97,2 %) y la app la mostraba y guardaba como de no pago, al lado del 2,8 % del ML. | Producción, 2026-12-01: solicitud de CLI-000001 | ✅ **Corregido**: el pedido dice «probabilidad de NO pago»; `lib/llm/probabilidad.ts` invierte la que contradice el veredicto al guardar y al leer; etiqueta «Prob. de no pago»; `tests/ia-robustez.test.ts` (2 casos). Verificado en producción |
 
 ## Decisiones del dueño (2026-11-29)
 

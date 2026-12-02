@@ -54,7 +54,7 @@
 | Caso | Resultado | Evidencia |
 |---|---|---|
 | IA sin claves (degradación) | ✅ | «Proveedor configurado: Ninguno · modo degradado», cupo 0/50 y 0/100, sin errores |
-| IA con caché y sin caché | ❌ **No se pudo probar** | No hay clave de OpenRouter ni de Gemini (decisión del dueño en A6). Se prueba cuando haya una, con los comandos de `docs/DESPLEGAMIENTO.md` §6 |
+| IA con caché y sin caché | ✅ (A12, con las claves del dueño) | «Probar conexión IA» devuelve 3 acciones sobre los KPIs reales. La segunda opinión (sin caché) responde Gemini en < 10 s, porque OpenRouter dio 429: sus modelos gratuitos estaban saturados. Pedirla otra vez sale «de caché (sin gastar cupo)». Se encontró y corrigió H-96 (probabilidad invertida) |
 | Exportación Power BI | ✅ | 200, `application/zip`, **2,16 MB** con 350 clientes, ZIP válido, **sin `Content-Length`** (enviado por partes, H-89), 4,1 s |
 | Generador (50 clientes) | ✅ | Corrida `624165a1` completada en **< 10 s** (2 263 ms de cómputo): 50 clientes, 69 préstamos, 4 028 cuotas, 4 743 movimientos. Muy por debajo de los 300 s |
 

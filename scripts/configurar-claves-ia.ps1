@@ -32,11 +32,23 @@ function Probar-OpenRouter([string]$clave) {
   } catch { return $false }
 }
 
+# Devuelve "" si Google acepta la clave; si no, el motivo (codigo HTTP y mensaje de Google, sin la clave).
 function Probar-Gemini([string]$clave) {
   try {
     $null = Invoke-RestMethod -Uri "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1" -Headers @{ "x-goog-api-key" = $clave } -TimeoutSec 20
-    return $true
-  } catch { return $false }
+    return ""
+  } catch {
+    $motivo = $_.Exception.Message
+    try {
+      $respuesta = $_.Exception.Response
+      if ($respuesta) {
+        $lector = New-Object IO.StreamReader($respuesta.GetResponseStream())
+        $cuerpo = $lector.ReadToEnd() | ConvertFrom-Json
+        $motivo = "HTTP $([int]$respuesta.StatusCode): $($cuerpo.error.message)"
+      }
+    } catch { }
+    return ($motivo -replace [regex]::Escape($clave), "***")
+  }
 }
 
 Write-Host ""
@@ -53,11 +65,16 @@ if ($or) {
   else { Write-Host "   ERROR  OpenRouter rechazo la clave (revisa que este completa y activa). Se omite." }
 } else { Write-Host "   (OpenRouter se salta)" }
 
-$ge = Leer-Clave "2) Clave de Google AI Studio / Gemini (empieza con AIza)"
+# Google AI Studio entrega claves en mas de un formato (las antiguas empiezan con AIza y
+# miden 39 caracteres; las nuevas son mas largas). No se exige un prefijo: decide Google.
+$ge = Leer-Clave "2) Clave de Google AI Studio / Gemini"
 if ($ge) {
-  if ($ge -notlike "AIza*") { Write-Host "   AVISO  No parece una clave de Google AI Studio (deberia empezar con AIza). Se omite." }
-  elseif (Probar-Gemini $ge) { Write-Host "   OK     Google acepto la clave"; $claves["GEMINI_API_KEY"] = $ge }
-  else { Write-Host "   ERROR  Google rechazo la clave (revisa que este completa y que la API de Gemini este habilitada). Se omite." }
+  if ($ge -match "\s") { Write-Host "   AVISO  La clave tiene espacios o saltos de linea; copiala de nuevo. Se omite." }
+  else {
+    $motivo = Probar-Gemini $ge
+    if (-not $motivo) { Write-Host "   OK     Google acepto la clave"; $claves["GEMINI_API_KEY"] = $ge }
+    else { Write-Host "   ERROR  Google rechazo la clave. Motivo: $motivo. Se omite." }
+  }
 } else { Write-Host "   (Gemini se salta)" }
 
 if ($claves.Count -eq 0) { Write-Host "`nNo se guardo ninguna clave."; exit 1 }

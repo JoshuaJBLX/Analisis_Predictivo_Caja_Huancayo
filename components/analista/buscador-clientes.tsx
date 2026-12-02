@@ -206,7 +206,7 @@ export function BuscadorClientes({
                         <span>{o.proveedor} · {o.modelo}</span>
                         <span>{fechaHora(o.fecha)}</span>
                         <span>Veredicto: <strong className="text-texto">{o.veredicto.replaceAll("_", " ")}</strong></span>
-                        {o.prob !== null && <span>Prob. {porcentaje(o.prob)}</span>}
+                        {o.prob !== null && <span>Prob. de no pago {porcentaje(o.prob)}</span>}
                         <span>Confianza {o.confianza}</span>
                         <span>¿Coincide con ML? {o.coincideConML === null ? "—" : o.coincideConML ? "sí" : "no"}</span>
                       </div>

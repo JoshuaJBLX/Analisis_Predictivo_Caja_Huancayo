@@ -113,6 +113,21 @@ describe("IA generativa · fallos simulados (A6)", () => {
     expect(mutar).not.toHaveBeenCalled(); // no se guarda una opinión inválida
   });
 
+  it("A12 (H-96): pide la probabilidad de NO pago y corrige la que contradice el veredicto", async () => {
+    // Caso real en producción (2026-12-01): Gemini respondió «paga» con 0,972 (probabilidad de pagar).
+    guion.openrouter = [{ status: 429 }, { status: 429 }];
+    guion.gemini = [okGemini({ ...OPINION_OK, veredicto: "paga", probabilidad: 0.972 })];
+    const { servicio, cupo, db } = await cargar();
+    const r = await servicio.segundaOpinion({ ...ENTRADA, bandaML: "Bajo", probML: 0.028 }, cupo.contextoLLM(db));
+    expect(r.opiniones[0].prob).toBe(0.028);
+    expect(r.opiniones[0].coincide_con_ml).toBe(true);
+    const texto = JSON.stringify(pedidos.at(-1)!.cuerpo);
+    expect(texto).toMatch(/probabilidad de NO pago/);
+    expect(servicio.probabilidadNoPago("no_paga", 0.62)).toBe(0.62); // coherente: no se toca
+    expect(servicio.probabilidadNoPago("paga", 0.1)).toBe(0.1);
+    expect(servicio.probabilidadNoPago("no_paga", 0.2)).toBe(0.8); // contradice: se invierte
+  });
+
   it("pide JSON a los dos proveedores y usa los modelos vigentes", async () => {
     guion.openrouter = [okOpenRouter(OPINION_OK)];
     const { servicio, cupo, db } = await cargar();
@@ -125,6 +140,18 @@ describe("IA generativa · fallos simulados (A6)", () => {
 });
 
 describe("IA generativa · caché, cupo y modo demo (A6)", () => {
+  it("A12 (H-96): una opinión ya guardada con la probabilidad invertida se muestra corregida", async () => {
+    const { hoyLima } = await import("@/lib/config");
+    const guardada = { id: "op-vieja", entidad_id: ENTRADA.entidadId, entidad_tipo: "solicitud", proveedor: "gemini", modelo: "gemini-3.5-flash-lite",
+      veredicto: "paga", prob: 0.972, confianza: "alta", factores: ["a", "b", "c"], explicacion: "x", coincide_con_ml: true,
+      latencia_ms: 1, fecha: hoyLima(), created_at: new Date().toISOString() } as OpinionIA;
+    const { servicio, cupo, db } = await cargar(base([guardada]));
+    const r = await servicio.segundaOpinion(ENTRADA, cupo.contextoLLM(db));
+    expect(r.mensaje).toMatch(/caché/);
+    expect(r.opiniones[0].prob).toBe(0.028);
+    expect(pedidos).toHaveLength(0);
+  });
+
   it("la misma opinión no se vuelve a pedir el mismo día", async () => {
     guion.openrouter = [okOpenRouter(OPINION_OK)];
     const { servicio, cupo, db } = await cargar();

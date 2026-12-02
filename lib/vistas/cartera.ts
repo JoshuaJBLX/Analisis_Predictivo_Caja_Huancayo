@@ -7,6 +7,7 @@ import type { Banda, Database } from "@/lib/types";
 import type { Alerta } from "@/lib/alertas";
 import { obtenerParametros, sumarDias } from "@/lib/config";
 import { artefactoLogistica } from "@/lib/ml/artifacts";
+import { probabilidadNoPago } from "@/lib/llm/probabilidad";
 import { normalizar, opcionUrl, paginaUrl, paginar, textoUrl, type Pagina, type ParametrosUrl } from "@/lib/paginacion";
 
 export const TAM_PAGINA_CARTERA = 50;
@@ -250,7 +251,7 @@ export function fichaCliente(ix: IndicesCartera, clienteId: string): FichaClient
       proveedor: o.proveedor,
       modelo: o.modelo,
       veredicto: o.veredicto,
-      prob: o.prob,
+      prob: probabilidadNoPago(o.veredicto, o.prob), // H-96: siempre de no pago
       confianza: o.confianza,
       factores: o.factores,
       explicacion: o.explicacion,
