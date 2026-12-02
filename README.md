@@ -6,11 +6,13 @@ Sistema web «2 en 1» de evaluación de riesgo crediticio y billetera simulada,
 
 Las cifras reales se citan con su fuente; todo lo demás está rotulado como **supuesto**, **oficial UCI** o **simulado**. No se rehízo el Consolidado 2: se reutilizan su dataset, sus coeficientes y sus métricas.
 
+**Versión publicada:** https://riesgoscore-huancayo.vercel.app (Vercel, región São Paulo, con Supabase; desplegada en la auditoría A11, 2026-12-01). En `/login` hay botones de acceso demo de un clic para los tres roles.
+
 ---
 
 ## 1. Inicio rápido
 
-Requiere **Node 20.9+** (probado con v25.8.1).
+Requiere **Node 24** (`package.json` → `engines`; es la versión con la que pasan las pruebas y la que usa Vercel).
 
 ```bash
 npm install
@@ -39,7 +41,7 @@ Si no hay cartera generada, entra como admin y usa **Generar cartera** y luego *
 |---|---|
 | `npm run dev` | Servidor de desarrollo |
 | `npm run build` / `npm start` | Build de producción y servidor |
-| `npm test` | 11 archivos / 59 pruebas con Vitest (+4 de integración con Supabase, opcionales: ver `docs/DESPLEGAMIENTO.md`) |
+| `npm test` | 27 archivos / 165 pruebas con Vitest (auditoría A10). Las de integración con Supabase y las mediciones se activan aparte: ver `docs/auditoria/ESTADO.md` |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | ESLint |
 | `npm run ml:export` | Regenera artefactos desde `01_Datos/SouthGermanCredit.asc` (Python 3.13 + scikit-learn 1.9.1) |

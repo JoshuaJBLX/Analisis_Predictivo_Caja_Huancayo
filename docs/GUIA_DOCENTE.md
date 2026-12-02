@@ -2,7 +2,14 @@
 
 > **Prototipo académico · Universidad Continental · No es un canal oficial de Caja Huancayo · Clientes y movimientos simulados.**
 
-Recorrido sugerido de **50 a 60 minutos** para demostrar los tres roles, el modelo oficial, la IA opcional y la exportación. Todo se ejecuta en local sin depender de Supabase.
+Recorrido sugerido de **50 a 60 minutos** para demostrar los tres roles, el modelo oficial, la IA opcional y la exportación.
+
+**Dos formas de recorrerlo:**
+
+- **Versión publicada (recomendada para la sustentación):** https://riesgoscore-huancayo.vercel.app. Usa Supabase y no requiere instalar nada; en `/login` los botones «Entrar como cliente / analista / admin» abren cada rol sin escribir la contraseña. Salta el paso 0.
+- **En local:** sigue el paso 0; funciona sin Supabase (modo local con `data/base.json`).
+
+> La base publicada es compartida: lo que hagas (recargas, pagos, decisiones, corridas) queda guardado. La primera visita del día puede tardar unos segundos mientras el servidor se enciende; si la cartera estaba atrasada aparece el aviso «Poniendo la cartera al día…» y los datos se actualizan solos.
 
 ---
 
@@ -90,7 +97,7 @@ Abre `http://localhost:3000`. Si no hay cartera generada, el portal cliente most
 4. Finalmente ejecuta:
 
 ```bash
-npm test        # 8 archivos, 34 pruebas
+npm test        # 27 archivos, 165 pruebas (auditoría A10)
 npm run typecheck
 npm run lint
 npm run build
