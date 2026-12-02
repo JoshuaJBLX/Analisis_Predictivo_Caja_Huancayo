@@ -312,6 +312,10 @@ export interface Simulacion {
   dias_castigo: number;
   /** S-22: proporción de clientes generados con un préstamo en curso a la fecha de generación. */
   proporcion_clientes_activos: number;
+  /** S-26: meses de cuotas que el cliente guarda al usar su préstamo. */
+  reserva_prestamo_meses: number;
+  /** S-26: saldo que el cliente mantiene en la billetera (en meses de ingreso); el excedente se reinvierte. */
+  reserva_billetera_meses_ingreso: number;
   region_por_defecto: string;
   max_clientes_por_corrida: number;
   definicion_mora_simulada: string;

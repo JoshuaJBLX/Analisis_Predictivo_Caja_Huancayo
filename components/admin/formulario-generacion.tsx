@@ -10,6 +10,7 @@ import { fechaHora, leerRespuesta, mensajeError, numero, porcentaje } from "@/co
 type Estimacion = {
   filas: number;
   mbAproximados: number;
+  mbBaseDespues: number;
   detalle: Record<string, number>;
   aviso: string | null;
 };
@@ -151,6 +152,7 @@ export function FormularioGeneracion({
                 <div className="mt-3 grid grid-cols-2 gap-3">
                   <Dato etiqueta="Filas totales" valor={numero(estimacion.filas)} />
                   <Dato etiqueta="Tamaño aproximado" valor={`${numero(estimacion.mbAproximados, 2)} MB`} />
+                  <Dato etiqueta="Base después de generar" valor={`≈ ${numero(estimacion.mbBaseDespues, 0)} de 500 MB`} />
                 </div>
                 <ul className="mt-4 space-y-1 text-xs text-texto-suave">
                   {Object.entries(estimacion.detalle).map(([tabla, porCliente]) => (
